@@ -1,0 +1,9 @@
+# Sistema / editor
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+
+# Pruebas locales
+responsive-test.html
+responsive-battle-test.html

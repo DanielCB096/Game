@@ -1,0 +1,53 @@
+# Battle Mon
+
+Simulador de combate en tiempo real entre dos equipos de criaturas controladas por IA. Un solo archivo, sin dependencias externas.
+
+## Abrir
+
+Abre `index.html` en un navegador moderno (Chrome, Edge, Firefox). No hace falta servidor.
+
+Si quieres que el navegador conserve los equipos y el tema de forma fiable, sírvelo por HTTP:
+
+```powershell
+cd C:\proyectos\Game
+python -m http.server 8765
+```
+
+Y entra en `http://127.0.0.1:8765/index.html`.
+
+> El juego usa `localStorage`. Algunos navegadores aíslan el almacenamiento de los archivos `file://` entre recargas; en ese caso el guardado no persiste hasta servirlo por HTTP. No afecta al combate.
+
+## Cómo se juega
+
+1. Elige arena.
+2. Arma el Equipo A y el Equipo B con 1–6 criaturas: especie, personalidad y nombre.
+3. Pulsa **Iniciar combate**.
+4. Observa: no controlas a nadie durante la pelea.
+
+### Controles
+
+- `Espacio`: pausa / continuar.
+- `1`, `2`, `3`, `4`: velocidad 0.5×, 1×, 2×, 4×.
+- `R`: repetir combate.
+- `Esc`: volver a configuración.
+- Botones de la cabecera: pausa, velocidad, repetir, equipos y tema claro/oscuro/automático.
+
+## Qué hay dentro
+
+- 7 criaturas originales: Brasal, Magmón, Aqualis, Salpico, Verdín, Tronzano y Lumín.
+- Tipos Fuego, Agua y Planta con ventaja ×2 / desventaja ×0.5.
+- Suelos tipados, lava, charcos, rocas y muros.
+- 4 movimientos por criatura, efectos de estado, curación, buffs y empuje.
+- Golpe letal del 1% por impacto, anunciado en pantalla y registro.
+- IA de utilidad con seis estados: pelear, huir, recuperar, pedir ayuda, reposicionar y recoger.
+- Personalidades Valiente, Cobarde, Astuto y Leal.
+- Cooperación: foco de equipo, llamadas de ayuda, tanques que se interponen y absorben daño, aliados que se cubren detrás de ellos.
+- Sanador Lumín: cura, potencia ataque, protege y ataca cuando puede.
+- Objetos periódicos: esencia de poder, guardia, néctar vital, energía y cristal de evolución.
+- Registro, pausa, velocidad, resultado con MVP, guardado local y temas.
+- Responsive para escritorio, tablet y móvil.
+
+## Documentación
+
+- [`DISENO.md`](DISENO.md): decisiones, fórmulas, estado de implementación, pruebas y pendientes.
+- [`PROMPT.md`](PROMPT.md): encargo original y resumen de decisiones.

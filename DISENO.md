@@ -1,0 +1,399 @@
+# Battle Mon — Documento de diseño y estado
+
+> Documento vivo. Todo lo que se decide, se implementa o se propone debe quedar aquí para no perderlo.
+> Última actualización: 2026-11-27
+
+---
+
+## 1. Ficha del proyecto
+
+- **Nombre:** Battle Mon.
+- **Formato:** un solo archivo `index.html` con HTML, CSS y JavaScript; canvas 2D; sin dependencias externas.
+- **Género:** simulador de combate entre dos equipos de criaturas controladas por IA.
+- **Jugador:** no controla durante el combate. Arma equipos, elige arena y observa.
+- **Idioma:** español.
+- **Persistencia:** `localStorage` para equipos, arena y tema.
+- **Atajos:** `Espacio` pausa, `1–4` velocidad, `R` repetir, `Esc` volver a equipos.
+- **Pantallas:** configuración → combate → resultado (revancha / cambiar equipos).
+
+### Nota sobre Pokémon
+
+El usuario pidió inicialmente reutilizar modelos de Pokémon. No se copian sprites, modelos, nombres ni personajes reales de Pokémon: el juego usa **criaturas originales** con estética de pixel art de RPG de monstruos (homenaje, no reproducción). La decisión se mantiene aunque el uso sea privado.
+
+---
+
+## 2. Decisiones cerradas
+
+| Tema | Decisión |
+|---|---|
+| Estilo | Pixel art original dibujado por código, paleta de RPG de monstruos. |
+| Movimiento | Continuo y libre, colisiones circulares, sin cuadrícula. |
+| Arena | Fija, visible entera, escalada al contenedor; sin scroll ni cámara. |
+| Observación | Registro de eventos + pausa + velocidades 0.5×/1×/2×/4× + razonamiento sobre cada criatura y panel “Equipos y mentes”. |
+| Tamaño de equipo | 1 a 6 criaturas por equipo. |
+| Balance de equipos | Libre, sin restricciones; se permiten especies y personalidades repetidas. |
+| Duración | Hasta que un equipo se queda sin criaturas. Sin límite duro; hay furia y colapso para evitar estancamientos. |
+| Guardado | Equipos, arena y tema en `localStorage`. |
+| Tema | Claro / oscuro / automático con variables CSS. |
+| Nombre | Battle Mon. |
+
+---
+
+## 3. Reglas del juego
+
+### 3.1 Tipos
+
+- **Fuego** vence a **Planta**.
+- **Agua** vence a **Fuego**.
+- **Planta** vence a **Agua**.
+- Ventaja: daño ×2. Desventaja: ×0.5. Neutro: ×1.
+- Se pueden añadir tipos en el futuro; el diseño debe permitirlo.
+
+### 3.2 Criaturas
+
+Cada criatura tiene:
+
+- Vida, energía (100), velocidad, ataque y defensa.
+- 4 movimientos con potencia, coste, alcance, enfriamiento y efecto opcional.
+- Tipo, personalidad y nombre.
+- Rol visible: Equilibrado, Tanque, Veloz, Apoyo o Sanador.
+
+### 3.3 Estados
+
+- **Quemar:** daño por segundo durante unos segundos.
+- **Ralentizar:** reduce velocidad temporalmente.
+- **Aturdir:** pierde unos instantes de acción.
+- **Curar:** recupera vida propia o de un aliado.
+- **Aumentar defensa:** reduce el daño recibido.
+- **Potenciar ataque:** aumenta el daño infligido (nuevo, para el Sanador).
+- **Empujar:** desplaza al objetivo.
+- **Golpe letal:** **1% por cada golpe que hace daño**; mata al instante, sin importar la vida. No se aplica a daño por quemadura, lava ni colapso. Se anuncia con banner, flash, sacudida, partículas, texto grande y entrada de registro.
+
+### 3.4 Suelos y peligros
+
+- Suelo del mismo tipo que la criatura: daño ×1.3 y velocidad ×1.15.
+- Suelo del tipo que vence a la criatura: daño ×0.85 y velocidad ×0.9.
+- Suelos mezclados mediante ruido; arena predefinida o aleatoria.
+- **Lava:** daño continuo; las criaturas de Fuego son inmunes.
+- **Charco:** ralentiza; las criaturas de Agua son inmunes.
+- **Rocas y muros:** bloquean movimiento, bloquean proyectiles y sirven de cobertura (línea de visión).
+
+### 3.5 Arenas
+
+- Volcán, Laguna, Bosque, Ruinas y Aleatoria.
+- Generación con semilla; la misma semilla reproduce la misma arena y combate.
+- Obstáculos y peligros se colocan evitando zonas de salida y solapamientos.
+
+### 3.6 Movimiento y combate
+
+- Movimiento continuo con aceleración, separación entre criaturas y resolución de colisiones.
+- Proyectiles con velocidad, radio, alcance y posible área.
+- Los proyectiles pueden ser **bloqueados por el cuerpo de un aliado del objetivo**: la intercepción física ya funciona porque el proyectil impacta a cualquier criatura del equipo contrario al lanzador.
+- Los ataques cuerpo a cuerpo requieren línea de visión.
+- Energía se regenera con el tiempo; recuperarse la acelera y da vida por segundo.
+- **Furia:** a los 72 s todo el daño aumenta progresivamente.
+- **Colapso:** a los 125 s toda la arena hace daño porcentual creciente, la regeneración de recuperarse se detiene y las curas se reducen al 35 % para garantizar que el combate termina.
+
+---
+
+## 4. Personalidades
+
+| Personalidad | Rasgo | Efecto |
+|---|---|---|
+| Valiente | Casi nunca huye | Umbral de huida muy bajo, más agresividad, menos precaución. |
+| Cobarde | Huye ante cualquier desventaja | Umbral de huida alto, mucha precaución, poca agresión. |
+| Astuto | Busca terreno favorable | Prioriza suelo propio, ventaja de tipo y mejores posiciones; más peso al terreno. |
+| Leal | Protege a los aliados | Prioriza cubrir y acudir a llamadas de ayuda. |
+
+La personalidad modifica umbrales de huida/recuperación, agresividad, precaución, peso del terreno, probabilidad de pedir ayuda y peso de protección. Todos los valores están en `PERSONALITIES`.
+
+---
+
+## 5. IA
+
+### 5.1 Ciclo de decisión
+
+- Cada criatura reevalúa cada **0.34 s** (con variación).
+- Calcula una puntuación de utilidad para los estados.
+- Aplica **histéresis** (+0.22 al estado actual) y un tiempo mínimo de **0.8 s** para evitar dudas constantes.
+- Estados actuales: **pelear, huir, recuperarse, pedir ayuda, reposicionarse y recoger** (objetos del mapa).
+- El texto de razonamiento es real: sale del mismo cálculo que elige el estado.
+
+### 5.2 Factores
+
+- Vida y energía.
+- Ventaja de tipo contra rivales cercanos.
+- Suelo actual y suelo disponible alrededor.
+- Número de aliados y enemigos cercanos.
+- Peligros, obstáculos y cobertura.
+- Personalidad.
+- Estado de aliados (heridos, amenazados, cubiertos).
+- Objetos del mapa (pendiente).
+
+### 5.3 Objetivos y coordinación
+
+- **Foco de equipo:** se recalcula periódicamente; se prioriza el enemigo más rentable (vida baja, cerca, aturdido).
+- **Astuto:** puede desviarse del foco para atacar una ventaja de tipo.
+- **Rodear:** los atacantes reciben un ángulo de asedio alrededor del objetivo según su número e identificador.
+- **Cubrir aliados heridos:** el Leal y los tanques pueden interponerse.
+- **Llamada de ayuda:** una criatura herida avisa; los aliados cercanos responden y acuden.
+- **Cobertura:** se buscan puntos con línea de visión bloqueada, rocas y suelo favorable.
+- **Obstáculos:** el movimiento usa repulsión, waypoints de desvío y detección de atascos.
+
+### 5.4 Nueva cooperación tanque ↔ aliado (en implementación)
+
+Objetivo: que los tanques **razonen sobre el daño que recibiría un compañero** y se interpongan, y que los compañeros **decidan cubrirse detrás de un aliado más resistente**.
+
+- Solo criaturas con rol Tanque o defensa ≥17 actúan como bloqueadoras.
+- Para cada aliado amenazado se calcula el daño esperado del enemigo más peligroso:
+  - Con las fórmulas reales de tipo, defensa, suelo y buffs.
+  - `dañoAliado` vs `dañoTanque`.
+- El tanque se ofrece como cobertura si:
+  - Reduce el daño de forma significativa, o tiene mucha más durabilidad.
+  - El golpe recibido no supera un porcentaje razonable de su vida actual.
+  - El aliado está relativamente cerca y el enemigo está dentro de rango de amenaza.
+  - No hay otro tanque ya cubriendo al mismo aliado.
+  - Su personalidad lo permite (Leal y Valiente se implican más; Cobarde menos).
+- Punto de intercepción: entre el peligro y el aliado, con separación lateral para no amontonarse.
+- Si hay un proyectil en vuelo hacia el aliado, se detecta su trayectoria y el tanque intenta meterse en ella.
+- El tanque puede seguir atacando desde la posición de cobertura.
+- Los aliados frágiles eligen a un compañero más resistente y se colocan **detrás** de él respecto al enemigo; estado `reposicionar` con razón “me cubro tras X”.
+- Se dibuja una línea/tether tenue y un escudo entre el que cubre y el cubierto.
+- Si el aliado cubierto recibe un golpe, el guardián **absorbe el 52% del daño** (calculado con la defensa/tipo del guardián) cuando está a menos de ~104 px y sobre la línea del ataque. El golpe se reparte en dos números flotantes y puede matar al guardián.
+- Registro: “X se interpone para cubrir a Y”, “Y se cubre tras X”, “X amortigua el golpe dirigido a Y”, “X cae protegiendo a un aliado”.
+- Los tanques cubriendo a un aliado que se esconde detrás de ellos sí cuentan como guardianes (sin bloquear la cooperación).
+- Se añadió un tether visual con icono de escudo.
+- Riesgos a controlar: oscilación, dos tanques cubriendo al mismo aliado, pasividad y estancamiento. Mitigación: histéresis, penalización por duplicado, límites de distancia, furia/colapso.
+
+**Estado:** implementado y probado en batallas simuladas: hay intercepción física de proyectiles, reparto de daño, registros de “amortigua”, tether y coberturas de soporte. Queda afinar el equilibrio y comprobar que no se produzcan estancamientos en composiciones extremas.
+
+---
+
+## 6. Nuevo rol: Sanador / potenciador — “Lumín”
+
+- **Especie:** Lumín.
+- **Tipo:** Planta.
+- **Rol:** Sanador.
+- **Estadísticas:** 134 PV, 94 velocidad, 15 ataque, 11 defensa.
+- **Diseño:** flor luminosa pequeña, pétalos alrededor de la cabeza, cuerpo pálido y ojos grandes; sprite procedural original.
+- **Comportamiento:** se mantiene atrás, busca cubrirse tras tanques, cura y potencia; cuando no tiene apoyo disponible, ataca.
+
+### Movimientos
+
+| Movimiento | Potencia | Coste | Alcance | Enfriamiento | Efecto |
+|---|---:|---:|---:|---:|---|
+| Polen | 11 | 5 | 305 | 1.65 s | Proyectil; ralentiza 1.4 s. |
+| Remedio | 0 | 25 | 365 | 8 s | Cura 58 PV a un aliado. |
+| Fervor | 0 | 20 | 345 | 9 s | +38% ataque durante 7 s a un aliado. |
+| Barrera de polen | 0 | 18 | 345 | 10 s | -42% daño durante 7 s y cura 16 PV a un aliado. |
+
+### Reglas de IA del Sanador
+
+- Cura al aliado (o a sí mismo) con más vida faltante y dentro de alcance.
+- Potencia preferentemente al atacante con más ataque y sin el buff activo.
+- Protege al aliado más expuesto o herido.
+- No repite buffs ya activos.
+- Si no hay cura/buff disponible por enfriamiento o energía, usa Polen.
+- Se comporta como criatura frágil: evita melee y busca cobertura.
+- Su acción se muestra en el razonamiento: “curo a X”, “potencio a X”, “protejo a X”.
+
+**Estado:** implementado. La IA cura al aliado más necesitado, potencia al mejor atacante, protege al más expuesto, no repite buffs y ataca con Polen cuando no hay apoyo disponible. Se muestran “curo a X”, “potencio a X” y “protejo a X” sobre la criatura y en el panel. Los buffs tienen icono y aura. Lumín entra en el roster, en el selector y en los equipos por defecto.
+
+
+---
+
+## 7. Objetos del mapa (implementado)
+
+Objetivo: que cada cierto tiempo aparezcan elementos que ayuden a evolucionar ataques o a mejorar estadísticas (ataque, defensa, vida y energía).
+
+### 7.1 Reglas implementadas
+
+- Primera aparición a los **4 s**.
+- Nueva aparición cada **8.5–12.5 s**.
+- Máximo **4 objetos activos**.
+- Desaparecen a los **26 s** con parpadeo de aviso en los últimos 4 s.
+- Posición aleatoria transitable, fuera de obstáculos, lava y charcos, a cierta distancia de otras criaturas y objetos.
+- Ambos equipos pueden recogerlos; la IA decide si merece la pena por valor, distancia, riesgo y estado.
+- Se recogen al pasar por encima (radio ~31 incluyendo el cuerpo).
+- Cada objeto tiene cristal, icono, etiqueta, aura, haz de luz y partículas.
+- Registro al aparecer y al recogerse, con texto flotante.
+
+### 7.2 Tipos implementados
+
+| Objeto | Efecto | Uso de IA |
+|---|---|---|
+| Esencia de poder | +3 ataque permanente (tope +12). | Prioridad media; más para atacantes. |
+| Esencia de guardia | +3 defensa permanente (tope +12). | Prioridad media; más para tanques. |
+| Néctar vital | Cura 35 PV + 8 PV máximos (tope +40 PV máximos). | Alta si vida baja. |
+| Cristal de energía | +55 energía; si ya está llena, cura 14 PV. | Alta si energía baja. |
+| Cristal de evolución | Evoluciona un ataque con potencia: +35% potencia y -15% enfriamiento. | Alta a partir del medio combate. |
+
+### 7.3 Límites anti-snowball
+
+- Como máximo una evolución por criatura y movimiento.
+- Topes: +12 ataque, +12 defensa, +40 PV máximos por criatura.
+- Si no quedan movimientos evolucionables, el cristal de evolución da +2 ataque (o cura 20 PV si el ataque también está al tope).
+- Al alcanzar un tope de ataque/defensa, el objeto cura 18 PV.
+
+### 7.4 IA de recogida
+
+- Nuevo estado **`recoger`** con razones “recojo poder / guardia / vitalidad / energía / evolución”.
+- Puntuación según tipo de objeto, vida/energía, distancia, riesgo de enemigos cerca del objeto y coste de abandonar una cobertura.
+- El estado es pegajoso mientras el objeto exista para evitar oscilaciones.
+- Al recoger: aplicar, mostrar partículas/texto, registrar y volver a decidir.
+- Los objetos de evolución hacen que la criatura muestre un aura violeta y partículas.
+- La IA puede atacar mientras se desplaza a recoger.
+
+**Estado:** implementado y probado en simulaciones; las criaturas recogen objetos y se ven los avisos. Pendiente de ajustar frecuencia/impacto de balance tras nuevas pruebas.
+
+---
+
+## 8. Arquitectura técnica
+
+### 8.1 Un solo archivo
+
+`index.html` contiene:
+
+1. CSS con variables para tema claro/oscuro.
+2. Estructura de pantallas y paneles.
+3. JavaScript con secciones:
+   - Balance y datos.
+   - Utilidades.
+   - Arenas y suelos.
+   - Combate.
+   - IA.
+   - Sprites y render.
+   - Interfaz y arranque.
+
+### 8.2 Constantes centralizadas
+
+- `BALANCE`: daño, tipos, terreno, efectos, tiempos de IA, furia, colapso, partículas, registro.
+- `TYPES`: colores, iconos y ventajas.
+- `PERSONALITIES`: umbrales y pesos.
+- `SPECIES`: estadísticas, rol, movimientos y descripción.
+- `MOVES`: potencia, coste, alcance, enfriamiento, efecto y tipo de lanzamiento.
+- `ARENAS` y `THEME_CONFIG`: temas, peligros y obstáculos.
+
+### 8.3 Separación IA / render
+
+- La simulación no depende del canvas.
+- `BattleMon.simulate(setup, segundos)` ejecuta combates sin render para pruebas de balance.
+- `BattleMon.app` está expuesto temporalmente para pruebas; se puede retirar al final.
+
+### 8.4 Depuración
+
+```js
+BattleMon.simulate({
+  teams: { A: [...], B: [...] },
+  arena: "aleatoria"
+}, 180);
+```
+
+Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de cada criatura.
+
+---
+
+## 9. Estado de implementación
+
+| Sistema | Estado |
+|---|---|
+| Pantalla de configuración 1–6 vs 1–6 | ✅ |
+| Selección de especie/personalidad/nombre | ✅ |
+| Arenas predefinidas + aleatoria + semilla | ✅ |
+| Suelos, lava, charcos, rocas y muros | ✅ |
+| Combate en tiempo real y proyectiles | ✅ |
+| Tipos, ventaja/desventaja, suelo | ✅ |
+| 4 movimientos por especie | ✅ |
+| Efectos: quemar, ralentizar, aturdir, curar, defender, empujar | ✅ |
+| Letal 1% con aviso claro | ✅ |
+| IA de 5 estados + histéresis | ✅ |
+| Personalidades | ✅ |
+| Foco, ayuda y cobertura de aliados | ✅ base |
+| Cooperación tanque ↔ aliado (bloqueo, guardia y esconderse) | ✅ implementado; falta pulir equilibrio |
+| Sanador Lumín | ✅ implementado |
+| Objetos del mapa | ✅ implementado |
+| Buff de ataque y protección de aliados | ✅ |
+| Recolección de objetos por IA (`recoger`) | ✅ |
+| Registro, pausa, velocidad, resultado | ✅ |
+| Guardado local y atajos | ✅ |
+| Tema claro/oscuro/auto | ✅ |
+| Responsive | ✅ 390/768/1000; cabecera de batalla en dos filas en móvil |
+| Balance | 🟡 30 sims de los defaults: A 18 / B 12; alta varianza. Sigue en ajuste |
+| Documentación | ✅ este archivo |
+
+---
+
+## 10. Pruebas realizadas
+
+- 20 simulaciones 3v3 iniciales: todas terminaron; media ~30 s; 7 letales de 1%.
+- Aparición real de estados: pelear, huir, recuperar, ayuda, reposicionar y recoger.
+- Registro de “pido ayuda”, “acudo a”, “cubro a”, “busco suelo de…”.
+- Nuevo soporte: Lumín cura, potencia, protege y ataca; se ve “curo/potencio/protejo a X”.
+- Guardia: se registran “amortigua el golpe dirigido a…” y “cae protegiendo a un aliado”. El tanque absorbe el 52% del daño.
+- Tether de escudo visible entre guardián y protegido.
+- Objetos: aparecen, se recogen, aplican stats/energía/evolución y aparecen en el registro. Una batalla registró evolución de “Ola de marea”.
+- Lumín sobrevivió en una prueba gracias a cubrirse tras Tronzano y a la guardia.
+- Banner de golpe letal verificado visualmente.
+- Pantalla de resultado y revancha verificadas.
+- Sin errores de consola tras varias batallas y cambios de pantalla.
+- Captura de configuración en 390 px, 768 px y 1000 px; cabecera móvil corregida a dos filas.
+- Captura de batalla en 390 px: arena pequeña, pero registro y panel de mentes legibles.
+- Balance de composiciones: hay variaciones fuertes; los defaults actuales son A (Brasal/Tronzano/Lumín) vs B (Magmón/Salpico/Verdín). En 30 simulaciones: A 18 / B 12, media 30.7 s; en otras 10: 5/5. Sigue en ajuste.
+- 10 combates con guardia y pickups: 27 intercepciones de proyectil, 41 absorciones de guardia, 18 objetos recogidos y 4 evoluciones de ataque. Sin errores.
+- Colapso probado forzando el tiempo: activa daño creciente y termina una partida de sanadores en ~12 s desde el colapso.
+- Prueba de UI: añadir/quitar criaturas, equipo vacío desactiva el botón, aleatorio repuebla a 3 y el botón vuelve a activarse.
+
+---
+
+## 11. Pendientes inmediatos (orden de trabajo)
+
+1. ~~Terminar el Sanador Lumín~~ ✅.
+2. ~~Probar y ajustar la cooperación tanque ↔ aliado~~ ✅ base; queda:
+   - Medir impacto real de la guardia en varias composiciones.
+   - Detectar y corregir posibles estancamientos en equipos extremos.
+3. ~~Implementar objetos del mapa~~ ✅; queda:
+   - Ajustar frecuencia/cantidad y valor de los objetos.
+   - Verificar que la IA no se obsesiona con un objeto inalcanzable.
+4. **Rebalancear**: los defaults y algunas composiciones siguen muy descompensados. Probar 50+ combates por composición y ajustar stats, curación, guardia y pickups.
+5. QA final: consola, rendimiento, responsive, guardado, atajos, partidas largas (furia/colapso).
+6. Limpiar archivos de prueba (`responsive-test.html`, `responsive-battle-test.html`) cuando ya no se necesiten.
+7. Añadir un README breve de uso si se quiere separar de este documento.
+
+---
+
+## 12. Registro de decisiones y cambios
+
+### 2026-11-27
+
+- Se crea el proyecto y la base de un solo archivo.
+- Se implementan tipos, arenas, combate, IA de utilidad, personalidades, efectos, letal 1%, registro, pausa/velocidad, resultado, guardado y temas.
+- Se decide usar criaturas originales en vez de modelos de Pokémon.
+- Se añade cooperación tanque ↔ aliado: intercepción, guardia del 52% del daño, esconderse tras aliados y tether visual.
+- Se añade Lumín, rol Sanador / potenciador, con cura, buff de ataque, buff de defensa, ataque básico y razonamiento de acción.
+- Se implementan objetos del mapa: poder, guardia, vitalidad, energía y evolución; generación periódica, recogida por IA y límites.
+- Se añade el estado `recoger` y su representación en UI.
+- Se corrige la cabecera móvil (dos filas en batalla) y se probó el layout 390/768/1000.
+- Se actualizan los equipos por defecto para mostrar a Lumín.
+- Se crea este documento para conservar todas las decisiones.
+
+---
+
+## 13. Cómo ejecutar
+
+Abrir `C:\proyectos\Game\index.html` en un navegador moderno. No requiere servidor ni instalación.
+
+El guardado usa `localStorage`. Algunos navegadores aíslan el almacenamiento de `file://` entre recargas; si se quiere persistencia garantizada, servir la carpeta por HTTP:
+
+```powershell
+cd C:\proyectos\Game
+python -m http.server 8765
+# http://127.0.0.1:8765/index.html
+```
+
+Controles durante el combate:
+
+- `Espacio`: pausa / continuar.
+- `1`, `2`, `3`, `4`: velocidad 0.5×, 1×, 2×, 4×.
+- `R`: repetir combate.
+- `Esc`: volver a configuración.
+- Botones: pausa, velocidad, repetir, equipos, tema.
