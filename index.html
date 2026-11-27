@@ -644,6 +644,8 @@ main { max-width: 1520px; margin: 0 auto; padding: clamp(16px, 2.4vw, 28px) clam
 }
 .unit-card.dead { opacity: .42; filter: grayscale(.85); padding: 6px 9px; }
 .unit-card.dead .mini-bars, .unit-card.dead .ureason { display: none; }
+.unit-card.evolved { border-left-color: var(--accent); box-shadow: inset 0 0 0 1px rgba(255,209,102,.12); }
+.unit-card.evolved .uname { color: #ffd98a; }
 .unit-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .unit-top .uname { font-size: 11.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .unit-top .utype { font-size: 10px; flex: none; }
@@ -1264,6 +1266,16 @@ const SPECIES = {
 };
 const SPECIES_IDS = Object.keys(SPECIES);
 
+const EVOLUTION_FORMS = {
+  brasal: "Brasal Ígneo",
+  magmon: "Magmón Volcánico",
+  aqualis: "Aqualis Abisal",
+  salpico: "Salpico Tormenta",
+  verdin: "Verdín Florecido",
+  tronzano: "Tronzano Ancestral",
+  lumin: "Lumín Radiante",
+};
+
 const ARENAS = {
   volcan:  { id: "volcan",  name: "Volcán",  icon: "🌋", tag: "Lava y roca",        desc: "Suelo de Fuego, charcos de lava y rocas de cobertura." },
   laguna:  { id: "laguna",  name: "Laguna",  icon: "🌊", tag: "Agua y barro",       desc: "Suelo de Agua, charcos que frenan y muros de piedra." },
@@ -1306,7 +1318,7 @@ const PICKUP_TYPES = {
   },
   evolucion: {
     id: "evolucion", name: "Cristal de evolución", icon: "✦", label: "EVO",
-    color: "#c9a7ff", weight: 26, desc: "evoluciona un ataque",
+    color: "#c9a7ff", weight: 26, desc: "mejora ataques; 2 = evolución",
   },
 };
 
@@ -1696,6 +1708,7 @@ function createBattle(setup) {
     flash: 0,
     flashColor: "255,70,50",
     lethal: null,
+    evo: null,
     stats: { lethalKills: 0, deaths: 0, damageA: 0, damageB: 0 },
     helpFx: [],
     lastLogTime: 0,
@@ -1747,6 +1760,10 @@ function makeCreature(battle, team, slot, index) {
     moveUpgrades: {},
     pickupsCollected: 0,
     pickupId: null,
+    evoCharge: 0,
+    evolved: false,
+    evolutionCount: 0,
+    formTitle: EVOLUTION_FORMS[sp.id] || (sp.name + " Evolucionado"),
     vx: 0,
     vy: 0,
     kx: 0,
@@ -1984,6 +2001,9 @@ function killCreature(c, battle, source, cause, skipLog) {
   battle.shake = Math.max(battle.shake, 0.45);
   addBurst(battle, c.x, c.y - 8, TYPES[c.type].color, 20, 150);
   if (source) source.stats.kills++;
+  if (source && source.alive && !source.evolved && source.stats.kills >= BALANCE.evolutionKills) {
+    evolveCreature(source, battle, "combate", true);
+  }
   if (!skipLog) {
     if (cause === "lava") pushLog(battle, "🔥 La lava consume a " + c.name, "death");
     else if (cause === "colapso") pushLog(battle, "💥 " + c.name + " cae por el colapso de la arena", "death");
@@ -2402,6 +2422,40 @@ function evolveMove(c, battle) {
   return move;
 }
 
+function evolveCreature(c, battle, cause, grantMove) {
+  if (!c || !c.alive || c.evolved) return false;
+  c.evolved = true;
+  c.evolutionCount++;
+  c.evoCharge = 0;
+  c.maxHp = Math.round(c.maxHp * BALANCE.evolutionHpMult);
+  c.baseMaxHp = Math.round(c.baseMaxHp * BALANCE.evolutionHpMult);
+  c.hp = Math.min(c.maxHp, c.hp + Math.round(c.maxHp * BALANCE.evolutionHealPct));
+  c.atk = Math.round(c.atk * BALANCE.evolutionAtkMult);
+  c.baseAtk = Math.round(c.baseAtk * BALANCE.evolutionAtkMult);
+  c.def = Math.round(c.def * BALANCE.evolutionDefMult);
+  c.baseDef = Math.round(c.baseDef * BALANCE.evolutionDefMult);
+  c.baseSpeed = Math.round(c.baseSpeed * BALANCE.evolutionSpeedMult);
+  c.radius = 18;
+  let move = null;
+  if (grantMove !== false) move = evolveMove(c, battle);
+  if (!move && grantMove !== false) {
+    c.atk += 2;
+    c.baseAtk += 2;
+  }
+  c.actionText = "¡he evolucionado!";
+  c.actionUntil = battle.time + 1.7;
+  battle.evo = { t: 1.9, name: c.name, form: c.formTitle };
+  battle.flash = 0.4;
+  battle.flashColor = "255,209,102";
+  battle.shake = Math.max(battle.shake, 0.55);
+  addRing(battle, c.x, c.y - 4, 62, "#ffd166");
+  addBurst(battle, c.x, c.y - 8, "#ffd166", 32, 180);
+  addBurst(battle, c.x, c.y - 8, "#fff3bf", 18, 90);
+  pushLog(battle, "🌟 " + c.name + " evoluciona a " + c.formTitle +
+    " (+18% PV, +12% ATK, +10% DEF)" + (move ? " y mejora " + move.name : ""), "help");
+  return true;
+}
+
 function collectPickup(c, pickup, battle) {
   const type = pickup.type;
   let text = "";
@@ -2454,14 +2508,25 @@ function collectPickup(c, pickup, battle) {
       detail = "recupera " + gain + " de energía";
     }
   } else if (type.id === "evolucion") {
+    let evolvedNow = false;
+    if (!c.evolved) {
+      c.evoCharge = (c.evoCharge || 0) + 1;
+      if (c.evoCharge >= BALANCE.evolutionCrystals) {
+        evolvedNow = evolveCreature(c, battle, "cristal", false);
+      }
+    }
     const move = evolveMove(c, battle);
-    if (move) {
+    if (evolvedNow) {
+      text = "¡EVOLUCIÓN!";
+      detail = "evoluciona a " + c.formTitle + (move ? " y mejora " + move.name : "");
+    } else if (move) {
       text = "EVO " + move.name;
-      detail = "evoluciona " + move.name + " (+35% potencia, -15% enfriamiento)";
+      detail = "evoluciona " + move.name + " (+35% potencia, -15% enfriamiento)" +
+        (!c.evolved ? " · evolución de criatura " + c.evoCharge + "/" + BALANCE.evolutionCrystals : "");
       c.actionText = "evoluciono " + move.name;
       c.actionUntil = battle.time + 1.1;
       addBurst(battle, c.x, c.y - 12, "#c9a7ff", 24, 140);
-      addText(battle, c.x, c.y - 58, "¡" + move.name + " evoluciona!", "#c9a7ff", 13, 1.2);
+      addText(battle, c.x, c.y - 58, "✦ " + move.name + " evoluciona", "#c9a7ff", 13, 1.2);
     } else {
       const room = Math.max(0, c.baseAtk + PICKUP_LIMITS.statCapAtk - c.atk);
       if (room > 0) { c.atk += 2; text = "+2 ATK"; detail = "todos sus ataques ya están evolucionados (+2 ataque)"; }
@@ -3653,6 +3718,10 @@ function stepBattle(battle, dt) {
     battle.lethal.t -= dt;
     if (battle.lethal.t <= 0) battle.lethal = null;
   }
+  if (battle.evo) {
+    battle.evo.t -= dt;
+    if (battle.evo.t <= 0) battle.evo = null;
+  }
   for (let i = battle.helpFx.length - 1; i >= 0; i--) {
     battle.helpFx[i].t += dt;
     if (battle.helpFx[i].t > battle.helpFx[i].life) battle.helpFx.splice(i, 1);
@@ -4232,6 +4301,7 @@ function drawBattle(battle, timeSec) {
   }
 
   if (battle.paused) drawPause(g);
+  if (battle.evo) drawEvolutionBanner(g, battle);
   if (battle.lethal) drawLethalBanner(g, battle);
   if (battle.collapse && !battle.over && !battle.paused) {
     g.fillStyle = "rgba(255,190,130,.85)";
@@ -4506,15 +4576,29 @@ function drawCreature(g, c, battle, t) {
   // sombra
   g.fillStyle = "rgba(0,0,0,.34)";
   g.beginPath();
-  g.ellipse(c.x, c.y + 21 + sink * 0.2, 21, 7, 0, 0, Math.PI * 2);
+  g.ellipse(c.x, c.y + 21 + sink * 0.2, c.evolved ? 24 : 21, c.evolved ? 8 : 7, 0, 0, Math.PI * 2);
   g.fill();
 
   // anillo de equipo
   g.strokeStyle = c.team === "A" ? "rgba(94,200,255,.55)" : "rgba(255,134,99,.55)";
   g.lineWidth = 1.6;
   g.beginPath();
-  g.ellipse(c.x, c.y + 20 + sink * 0.2, 19, 6, 0, 0, Math.PI * 2);
+  g.ellipse(c.x, c.y + 20 + sink * 0.2, c.evolved ? 22 : 19, c.evolved ? 7 : 6, 0, 0, Math.PI * 2);
   g.stroke();
+
+  if (c.alive && c.evolved) {
+    const pulse = 0.5 + Math.sin(t * 3 + c.seedOffset) * 0.18;
+    g.strokeStyle = "rgba(255,209,102," + pulse.toFixed(2) + ")";
+    g.lineWidth = 1.6;
+    g.beginPath();
+    g.arc(c.x, c.y - 4, 33, 0, Math.PI * 2);
+    g.stroke();
+    g.strokeStyle = "rgba(255,238,170,.75)";
+    g.lineWidth = 1.4;
+    g.beginPath();
+    g.ellipse(c.x, c.y - 38, 13, 3.4, 0, 0, Math.PI * 2);
+    g.stroke();
+  }
 
   // auras de estado
   if (c.alive && c.effects.defup > 0) {
@@ -4549,8 +4633,23 @@ function drawCreature(g, c, battle, t) {
   g.scale(facing, 1);
   if (c.hurt > 0) g.filter = "brightness(2.4) saturate(.4)";
   const spr = SPRITE_CACHE[c.speciesId];
-  if (spr) g.drawImage(spr, -26, -30, 52, 52);
+  const sprSize = c.evolved ? 58 : 52;
+  if (spr) g.drawImage(spr, -sprSize / 2, c.evolved ? -33 : -30, sprSize, sprSize);
   g.filter = "none";
+
+  if (c.alive && c.evolved) {
+    // corona de tres puntas sobre la criatura evolucionada
+    g.fillStyle = "#ffd166";
+    poly(g, [[-8, -32], [-5, -40], [-2, -32]], "#ffd166");
+    poly(g, [[-2, -33], [1, -43], [4, -33]], "#ffe08a");
+    poly(g, [[4, -32], [7, -39], [10, -32]], "#ffd166");
+    for (let i = 0; i < 2; i++) {
+      const a = t * 2 + i * Math.PI + c.seedOffset;
+      g.beginPath();
+      g.arc(Math.cos(a) * 26, -20 + Math.sin(a * 1.5) * 8, 1.6, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
 
   // estrellas de aturdimiento
   if (c.alive && c.effects.stun > 0) {
@@ -4569,7 +4668,7 @@ function drawCreature(g, c, battle, t) {
 }
 
 function drawCreatureUI(g, c, battle, t, labelRects, showLabel) {
-  const name = shortName(c.name);
+  const name = (c.evolved ? "✦ " : "") + shortName(c.name);
   const action = c.actionText && battle.time < c.actionUntil ? c.actionText : null;
   const reason = c.effects.stun > 0 ? "aturdido" : (action || c.reason);
   const label = name + " · " + reason;
@@ -4635,10 +4734,10 @@ function drawCreatureUI(g, c, battle, t, labelRects, showLabel) {
     }
     g.fillStyle = "rgba(5,9,15,.86)";
     rr(g, c.x - pw / 2, py, pw, 17, 8); g.fill();
-    g.strokeStyle = c.team === "A" ? "rgba(94,200,255,.55)" : "rgba(255,134,99,.55)";
+    g.strokeStyle = c.evolved ? "rgba(255,209,102,.82)" : c.team === "A" ? "rgba(94,200,255,.55)" : "rgba(255,134,99,.55)";
     g.lineWidth = 1;
     rr(g, c.x - pw / 2, py, pw, 17, 8); g.stroke();
-    g.fillStyle = c.team === "A" ? "#bfeaff" : "#ffd0c2";
+    g.fillStyle = c.evolved ? "#ffe8a3" : c.team === "A" ? "#bfeaff" : "#ffd0c2";
     g.textAlign = "center";
     g.textBaseline = "middle";
     g.fillText(text, c.x, py + 9);
@@ -4773,6 +4872,30 @@ function drawLethalBanner(g, battle) {
   g.fillStyle = "rgba(255,205,205,.85)";
   g.font = "600 11px " + FONT_STACK;
   g.fillText(l.killer + " → " + l.victim + " · 1% de probabilidad", view.w / 2, y + 46);
+  g.textAlign = "left";
+  g.restore();
+}
+
+function drawEvolutionBanner(g, battle) {
+  const e = battle.evo;
+  const fade = Math.min(1, Math.max(0.35, e.t / 0.32));
+  const w = Math.min(440, view.w - 32);
+  const x = (view.w - w) / 2;
+  const y = Math.max(10, view.h * 0.06) + (battle.lethal ? 70 : 0);
+  g.save();
+  g.globalAlpha = clamp(fade, 0, 1);
+  g.fillStyle = "rgba(24,17,5,.9)";
+  rr(g, x, y, w, 56, 12); g.fill();
+  g.strokeStyle = "rgba(255,209,102,.7)";
+  g.lineWidth = 1.5;
+  rr(g, x, y, w, 56, 12); g.stroke();
+  g.textAlign = "center";
+  g.fillStyle = "#ffd166";
+  g.font = "800 21px " + FONT_STACK;
+  g.fillText("✦ ¡EVOLUCIÓN!", view.w / 2, y + 25);
+  g.fillStyle = "rgba(255,240,200,.88)";
+  g.font = "600 11px " + FONT_STACK;
+  g.fillText(e.name + " → " + e.form, view.w / 2, y + 43);
   g.textAlign = "left";
   g.restore();
 }
@@ -5151,6 +5274,7 @@ function buildTeamsPanel(battle) {
     if (!card) continue;
     app.unitRefs.set(c.uid, {
       card,
+      name: card.querySelector(".uname"),
       hp: card.querySelector(".mini-bar.hp span"),
       en: card.querySelector(".mini-bar.en span"),
       state: card.querySelector(".ustate"),
@@ -5177,6 +5301,8 @@ function updateTeamsPanel() {
     const ref = app.unitRefs.get(c.uid);
     if (!ref) continue;
     ref.card.classList.toggle("dead", !c.alive);
+    ref.card.classList.toggle("evolved", !!c.evolved);
+    if (ref.name) ref.name.textContent = (c.evolved ? "✦ " : "") + c.name;
     ref.hp.style.width = clamp(c.hp / c.maxHp, 0, 1) * 100 + "%";
     ref.en.style.width = clamp(c.energy / c.maxEnergy, 0, 1) * 100 + "%";
     ref.state.textContent = c.alive ? stateLabel(c.aiState) : "fuera";
@@ -5420,7 +5546,7 @@ function boot() {
 /* Hook de depuración / simulación sin render */
 window.BattleMon = {
   BALANCE, TYPES, PERSONALITIES, MOVES, SPECIES, ARENAS,
-  buildArena, createBattle, stepBattle, makeSprite,
+  buildArena, createBattle, stepBattle, makeSprite, evolveCreature,
   get app() { return app; },
   startBattle,
   simulate(setup, maxTime) {

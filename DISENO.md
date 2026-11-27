@@ -199,6 +199,20 @@ Objetivo: que los tanques **razonen sobre el daño que recibiría un compañero*
 
 **Estado:** implementado. La IA cura al aliado más necesitado, potencia al mejor atacante, protege al más expuesto, no repite buffs y ataca con Polen cuando no hay apoyo disponible. Se muestran “curo a X”, “potencio a X” y “protejo a X” sobre la criatura y en el panel. Los buffs tienen icono y aura. Lumín entra en el roster, en el selector y en los equipos por defecto.
 
+### 6.5 Evolución de criatura (implementado)
+
+Cada criatura puede evolucionar **una vez por combate**.
+
+- **Disparadores:** conseguir 2 bajas o recoger 2 Cristales de evolución.
+- **Estadísticas:** +18% PV máximos, +12% ataque, +10% defensa y +5% velocidad. Se cura un 22% de la nueva vida máxima al evolucionar.
+- **Ataques:** la evolución concede además la mejora de un ataque (si ya están todos mejorados, +2 ataque).
+- **Formas:** nombre de forma por especie (Brasal Ígneo, Magmón Volcánico, Aqualis Abisal, Salpico Tormenta, Verdín Florecido, Tronzano Ancestral, Lumín Radiante).
+- **Visual:** sprite más grande, aura dorada, halo, corona de tres puntas, estrella junto al nombre y tarjeta dorada en el panel “Equipos y mentes”.
+- **Aviso:** banner “✦ ¡EVOLUCIÓN!”, flash dorado, anillo y partículas; el estado se muestra como “¡he evolucionado!”.
+- El Cristal de evolución sigue mejorando un ataque en cada recogida; el segundo cristal, además, desbloquea la evolución de criatura.
+- El primer cristal indica el progreso “1/2” en el registro.
+
+**Estado:** implementado. En 20 combates de prueba hubo 14 evoluciones: A 10 / B 10, media 20.6 s. Pendiente de equilibrar el snowball que puede generar.
 
 ---
 
@@ -226,7 +240,7 @@ Objetivo: que cada cierto tiempo aparezcan elementos que ayuden a evolucionar at
 | Esencia de guardia | +3 defensa permanente (tope +12). | Prioridad media; más para tanques. |
 | Néctar vital | Cura 35 PV + 8 PV máximos (tope +40 PV máximos). | Alta si vida baja. |
 | Cristal de energía | +55 energía; si ya está llena, cura 14 PV. | Alta si energía baja. |
-| Cristal de evolución | Evoluciona un ataque con potencia: +35% potencia y -15% enfriamiento. | Alta a partir del medio combate. |
+| Cristal de evolución | Mejora un ataque (+35% potencia, -15% enfriamiento) y suma 1 carga de evolución de criatura; con 2 cargas, la criatura evoluciona. | Alta a partir del medio combate. |
 
 ### 7.3 Límites anti-snowball
 
@@ -314,6 +328,7 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 | Objetos del mapa | ✅ implementado |
 | Buff de ataque y protección de aliados | ✅ |
 | Recolección de objetos por IA (`recoger`) | ✅ |
+| Evolución de criatura (2 bajas / 2 cristales) | ✅ implementado; ajustar snowball |
 | Registro, pausa, velocidad, resultado | ✅ |
 | Guardado local y atajos | ✅ |
 | Tema claro/oscuro/auto | ✅ |
@@ -340,6 +355,8 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 - Captura de batalla en 390 px: arena pequeña, pero registro y panel de mentes legibles.
 - Balance de composiciones: hay variaciones fuertes; los defaults actuales son A (Brasal/Tronzano/Lumín) vs B (Magmón/Salpico/Verdín). En 30 simulaciones: A 18 / B 12, media 30.7 s; en otras 10: 5/5. Sigue en ajuste.
 - 10 combates con guardia y pickups: 27 intercepciones de proyectil, 41 absorciones de guardia, 18 objetos recogidos y 4 evoluciones de ataque. Sin errores.
+- 20 combates con evolución de criatura: 14 evoluciones (7 formas distintas), A 10 / B 10, media 20.6 s.
+- Banner, aura, corona, nombre con ✦ y tarjeta dorada verificados visualmente.
 - Colapso probado forzando el tiempo: activa daño creciente y termina una partida de sanadores en ~12 s desde el colapso.
 - Prueba de UI: añadir/quitar criaturas, equipo vacío desactiva el botón, aleatorio repuebla a 3 y el botón vuelve a activarse.
 
@@ -374,6 +391,8 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 - Se añade el estado `recoger` y su representación en UI.
 - Se corrige la cabecera móvil (dos filas en batalla) y se probó el layout 390/768/1000.
 - Se actualizan los equipos por defecto para mostrar a Lumín.
+- Se añade evolución de criatura por 2 bajas o 2 cristales: formas, stats, aura, corona, banner y tarjeta evolucionada.
+- Se publica el proyecto en GitHub: https://github.com/DanielCB096/Game
 - Se crea este documento para conservar todas las decisiones.
 
 ---
