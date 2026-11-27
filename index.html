@@ -667,6 +667,214 @@ main { max-width: 1520px; margin: 0 auto; padding: clamp(16px, 2.4vw, 28px) clam
 .unit-card .ureason { font-size: 10px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .unit-card .ureason b { color: var(--text); font-weight: 600; }
 
+/* ---------- cinemática de evolución ---------- */
+.evo-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 86;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background:
+    radial-gradient(680px 500px at 50% 42%, rgba(255, 209, 102, .16), transparent 72%),
+    rgba(4, 7, 11, .88);
+  backdrop-filter: blur(10px);
+  animation: fadeIn .25s ease both;
+}
+.evo-card {
+  position: relative;
+  width: min(560px, 94vw);
+  padding: 22px 26px 18px;
+  overflow: hidden;
+  text-align: center;
+  border: 1px solid rgba(255, 209, 102, .38);
+  border-radius: 25px;
+  background:
+    radial-gradient(420px 260px at 50% 10%, rgba(255, 209, 102, .16), transparent 70%),
+    linear-gradient(180deg, #1a1a17, #0d1117);
+  box-shadow: 0 30px 100px rgba(0, 0, 0, .68), inset 0 1px 0 rgba(255,255,255,.08);
+  animation: evoCardIn .38s cubic-bezier(.2,.8,.3,1.08) both;
+}
+.evo-card::before {
+  content: "";
+  position: absolute;
+  inset: -40% -20% auto;
+  height: 260px;
+  background: radial-gradient(closest-side, rgba(255, 209, 102, .16), transparent 72%);
+  pointer-events: none;
+}
+.evo-kicker {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: #c6ad73;
+  margin-bottom: 4px;
+}
+.evo-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 218px;
+  margin: 2px 0 4px;
+}
+.evo-rays {
+  position: absolute;
+  width: 330px;
+  height: 330px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0 40deg, rgba(255,209,102,.14) 42deg 45deg, transparent 47deg 90deg, rgba(255,209,102,.1) 92deg 95deg, transparent 97deg 150deg, rgba(255,209,102,.12) 152deg 155deg, transparent 157deg 220deg, rgba(255,209,102,.1) 222deg 225deg, transparent 227deg 300deg, rgba(255,209,102,.13) 302deg 305deg, transparent 307deg);
+  -webkit-mask-image: radial-gradient(closest-side, transparent 28%, #000 52%, transparent 72%);
+  mask-image: radial-gradient(closest-side, transparent 28%, #000 52%, transparent 72%);
+  animation: evoRays 14s linear infinite;
+  opacity: .9;
+}
+.evo-ring {
+  position: absolute;
+  width: 208px;
+  height: 208px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 209, 102, .68);
+  box-shadow: 0 0 34px rgba(255, 209, 102, .18), inset 0 0 34px rgba(255, 209, 102, .08);
+  animation: evoRing var(--evo-time, 2.6s) ease-out both;
+}
+.evo-portrait {
+  position: relative;
+  width: 168px;
+  height: 168px;
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 24px rgba(255, 209, 102, .72)) saturate(1.18) brightness(1.1);
+  animation: evoPortrait var(--evo-time, 2.6s) cubic-bezier(.2,.8,.25,1) both;
+  z-index: 1;
+}
+.evo-portrait::after {
+  content: "✦";
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #ffe08a;
+  font-size: 24px;
+  text-shadow: 0 0 18px rgba(255, 209, 102, .95);
+  animation: evoCrown var(--evo-time, 2.6s) ease-out both;
+}
+.evo-sparks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+.evo-sparks span {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #ffe6a1;
+  box-shadow: 0 0 8px rgba(255, 209, 102, .9);
+  animation: evoSparks var(--evo-time, 2.6s) ease-out both;
+  animation-delay: var(--d, 0s);
+}
+.evo-title {
+  position: relative;
+  color: #ffd166;
+  font-size: 30px;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -.03em;
+  text-shadow: 0 0 28px rgba(255, 209, 102, .3);
+}
+.evo-line {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 9px;
+  font-size: 14px;
+  color: #9fb0c6;
+}
+.evo-line b { color: #ffe4a3; font-size: 15px; }
+.evo-arrow { color: #ffd166; font-weight: 800; }
+.evo-stats {
+  position: relative;
+  margin-top: 8px;
+  color: #c7b98e;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .04em;
+}
+.evo-progress {
+  position: relative;
+  max-width: 330px;
+  height: 3px;
+  margin: 14px auto 0;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, .1);
+  overflow: hidden;
+}
+.evo-progress i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #c9a7ff, #ffd166);
+  transform-origin: left center;
+  animation: evoProgress var(--evo-time, 2.6s) linear both;
+}
+.evo-skip {
+  position: relative;
+  margin-top: 12px;
+  padding: 6px 11px;
+  font-size: 11px;
+  color: #d6c9a9;
+  border-color: rgba(255, 209, 102, .22);
+  background: rgba(255, 209, 102, .06);
+}
+.evo-skip:hover { color: #ffe4a3; background: rgba(255, 209, 102, .13); }
+.evo-overlay.is-paused .evo-rays,
+.evo-overlay.is-paused .evo-ring,
+.evo-overlay.is-paused .evo-portrait,
+.evo-overlay.is-paused .evo-portrait::after,
+.evo-overlay.is-paused .evo-progress i,
+.evo-overlay.is-paused .evo-sparks span { animation-play-state: paused; }
+
+@keyframes evoCardIn {
+  from { opacity: 0; transform: translateY(16px) scale(.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes evoPortrait {
+  0% { opacity: 0; transform: scale(.58); filter: brightness(2.4) blur(2px) drop-shadow(0 0 0 transparent); }
+  16% { opacity: 1; }
+  38% { transform: scale(1.18); filter: brightness(1.55) saturate(1.3) drop-shadow(0 0 38px rgba(255,209,102,.95)); }
+  58% { transform: scale(.96); }
+  78% { transform: scale(1.06); filter: brightness(1.1) saturate(1.18) drop-shadow(0 0 24px rgba(255,209,102,.72)); }
+  100% { opacity: 1; transform: scale(1); filter: brightness(1.1) saturate(1.18) drop-shadow(0 0 24px rgba(255,209,102,.72)); }
+}
+@keyframes evoCrown {
+  0% { opacity: 0; transform: translateX(-50%) translateY(8px) scale(.6); }
+  30% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1.2); }
+  100% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+}
+@keyframes evoRing {
+  0% { opacity: 0; transform: scale(.45); }
+  16% { opacity: 1; }
+  75% { opacity: .65; }
+  100% { opacity: 0; transform: scale(1.55); }
+}
+@keyframes evoRays { to { transform: rotate(360deg); } }
+@keyframes evoProgress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes evoSparks {
+  0% { opacity: 0; transform: translate(-50%, -50%) translate(0, 0) scale(.4); }
+  18% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -50%) translate(var(--x), var(--y)) scale(0); }
+}
+
 /* ---------- overlay resultado ---------- */
 .overlay {
   position: fixed;
@@ -791,6 +999,14 @@ main { max-width: 1520px; margin: 0 auto; padding: clamp(16px, 2.4vw, 28px) clam
   .seg { padding: 2px; }
   .seg button { padding: 6px 6px; }
   .stage-hint { display: none; }
+  .evo-card { padding: 18px 16px 14px; border-radius: 20px; }
+  .evo-stage { height: 172px; }
+  .evo-portrait { width: 132px; height: 132px; }
+  .evo-ring { width: 168px; height: 168px; }
+  .evo-rays { width: 260px; height: 260px; }
+  .evo-title { font-size: 25px; }
+  .evo-line { font-size: 12px; }
+  .evo-line b { font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
@@ -892,6 +1108,23 @@ main { max-width: 1520px; margin: 0 auto; padding: clamp(16px, 2.4vw, 28px) clam
     </div>
   </section>
 </main>
+
+<div class="evo-overlay hidden" id="evolutionOverlay" role="dialog" aria-modal="true" aria-labelledby="evoTitle">
+  <div class="evo-card">
+    <div class="evo-kicker">La simulación está en pausa</div>
+    <div class="evo-stage">
+      <div class="evo-rays"></div>
+      <div class="evo-ring"></div>
+      <div class="evo-portrait" id="evoPortrait"></div>
+      <div class="evo-sparks" id="evoSparks"></div>
+    </div>
+    <div class="evo-title" id="evoTitle">✦ ¡Evolución!</div>
+    <div class="evo-line"><span id="evoOld">Brasal</span><span class="evo-arrow">→</span><b id="evoNew">Brasal Ígneo</b></div>
+    <div class="evo-stats" id="evoStats">+18% PV · +12% ATK · +10% DEF · +5% VEL</div>
+    <div class="evo-progress"><i></i></div>
+    <button class="btn evo-skip" id="evoSkip">Saltar</button>
+  </div>
+</div>
 
 <div class="overlay hidden" id="resultOverlay" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
   <div class="result-card">
@@ -999,6 +1232,7 @@ const BALANCE = {
   evolutionDefMult: 1.10,
   evolutionSpeedMult: 1.05,
   evolutionHealPct: 0.22,
+  evolutionCinematic: 2.6,
 
   // Observación
   maxLog: 180,
@@ -1709,6 +1943,8 @@ function createBattle(setup) {
     flashColor: "255,70,50",
     lethal: null,
     evo: null,
+    evoQueue: [],
+    cinematics: true,
     stats: { lethalKills: 0, deaths: 0, damageA: 0, damageB: 0 },
     helpFx: [],
     lastLogTime: 0,
@@ -2443,14 +2679,20 @@ function evolveCreature(c, battle, cause, grantMove) {
     c.baseAtk += 2;
   }
   c.actionText = "¡he evolucionado!";
-  c.actionUntil = battle.time + 1.7;
-  battle.evo = { t: 1.9, name: c.name, form: c.formTitle };
+  c.actionUntil = battle.time + 2.2;
   battle.flash = 0.4;
   battle.flashColor = "255,209,102";
   battle.shake = Math.max(battle.shake, 0.55);
   addRing(battle, c.x, c.y - 4, 62, "#ffd166");
   addBurst(battle, c.x, c.y - 8, "#ffd166", 32, 180);
   addBurst(battle, c.x, c.y - 8, "#fff3bf", 18, 90);
+  startEvolutionCinematic(battle, {
+    creatureId: c.uid,
+    speciesId: c.speciesId,
+    oldName: c.name,
+    form: c.formTitle,
+    stats: "+18% PV · +12% ATK · +10% DEF · +5% VEL",
+  });
   pushLog(battle, "🌟 " + c.name + " evoluciona a " + c.formTitle +
     " (+18% PV, +12% ATK, +10% DEF)" + (move ? " y mejora " + move.name : ""), "help");
   return true;
@@ -3709,7 +3951,12 @@ function makeDetour(c, battle) {
 
 /* ---------- bucle de simulación ---------- */
 function stepBattle(battle, dt) {
-  if (!battle || battle.over || battle.paused) return;
+  if (!battle || battle.paused) return;
+  if (battle.evo) {
+    advanceEvolutionCinematic(battle, dt);
+    return;
+  }
+  if (battle.over) return;
   dt = Math.min(0.05, Math.max(0, dt));
   battle.time += dt;
   battle.shake = Math.max(0, battle.shake - dt * 1.7);
@@ -3717,10 +3964,6 @@ function stepBattle(battle, dt) {
   if (battle.lethal) {
     battle.lethal.t -= dt;
     if (battle.lethal.t <= 0) battle.lethal = null;
-  }
-  if (battle.evo) {
-    battle.evo.t -= dt;
-    if (battle.evo.t <= 0) battle.evo = null;
   }
   for (let i = battle.helpFx.length - 1; i >= 0; i--) {
     battle.helpFx[i].t += dt;
@@ -4895,7 +5138,7 @@ function drawEvolutionBanner(g, battle) {
   g.fillText("✦ ¡EVOLUCIÓN!", view.w / 2, y + 25);
   g.fillStyle = "rgba(255,240,200,.88)";
   g.font = "600 11px " + FONT_STACK;
-  g.fillText(e.name + " → " + e.form, view.w / 2, y + 43);
+  g.fillText((e.oldName || e.name || "") + " → " + e.form, view.w / 2, y + 43);
   g.textAlign = "left";
   g.restore();
 }
@@ -5161,6 +5404,7 @@ function startBattle(setup) {
   document.getElementById("logList").innerHTML = "";
   document.getElementById("teamsPanelWrap").innerHTML = "";
   buildTeamsPanel(battle);
+  hideEvolutionOverlay();
   hideResult();
   showScreen("battle");
   setSpeed(1);
@@ -5180,6 +5424,7 @@ function backToSetup(skipConfirm) {
     if (!window.confirm("¿Salir del combate y volver a configurar los equipos?")) return;
   }
   hideResult();
+  hideEvolutionOverlay();
   app.battle = null;
   showScreen("setup");
   renderTeams();
@@ -5196,6 +5441,7 @@ function togglePause() {
   if (!b || b.over) return;
   b.paused = !b.paused;
   updatePauseUI();
+  syncEvolutionPause(b);
   updateChips();
 }
 
@@ -5335,6 +5581,7 @@ function updateChips() {
 /* ---------- resultado ---------- */
 function showResult(battle) {
   app.endShown = true;
+  hideEvolutionOverlay();
   const duration = battle.overAt || battle.time;
   const survivorsA = countLiving(battle, "A");
   const survivorsB = countLiving(battle, "B");
@@ -5375,6 +5622,87 @@ function showResult(battle) {
 
 function hideResult() {
   document.getElementById("resultOverlay").classList.add("hidden");
+}
+
+/* ---------- cinemática de evolución ---------- */
+function showEvolutionOverlay(battle, data) {
+  const ov = document.getElementById("evolutionOverlay");
+  if (!ov) return;
+  const duration = BALANCE.evolutionCinematic || 2.6;
+  ov.style.setProperty("--evo-time", duration + "s");
+  const portrait = document.getElementById("evoPortrait");
+  const url = SPRITE_URLS[data.speciesId] || "";
+  portrait.style.backgroundImage = url ? 'url("' + url + '")' : "none";
+  document.getElementById("evoOld").textContent = data.oldName || data.name || "";
+  document.getElementById("evoNew").textContent = data.form || "";
+  document.getElementById("evoStats").textContent = data.stats || "+18% PV · +12% ATK · +10% DEF · +5% VEL";
+  const sparkBox = document.getElementById("evoSparks");
+  sparkBox.innerHTML = "";
+  for (let i = 0; i < 18; i++) {
+    const s = document.createElement("span");
+    const ang = Math.random() * Math.PI * 2;
+    const dist = 70 + Math.random() * 105;
+    s.style.setProperty("--x", Math.cos(ang) * dist + "px");
+    s.style.setProperty("--y", Math.sin(ang) * dist + "px");
+    s.style.setProperty("--d", (i * 0.025 + Math.random() * 0.25).toFixed(2) + "s");
+    sparkBox.appendChild(s);
+  }
+  ov.classList.remove("hidden", "is-paused");
+  void ov.offsetWidth;
+  ov.classList.add("evo-enter");
+  syncEvolutionPause(battle);
+}
+
+function hideEvolutionOverlay() {
+  const ov = document.getElementById("evolutionOverlay");
+  if (!ov) return;
+  ov.classList.add("hidden");
+  ov.classList.remove("evo-enter", "is-paused");
+  const sparks = document.getElementById("evoSparks");
+  if (sparks) sparks.innerHTML = "";
+}
+
+function syncEvolutionPause(battle) {
+  const ov = document.getElementById("evolutionOverlay");
+  if (!ov) return;
+  ov.classList.toggle("is-paused", !!(battle && battle.paused && battle.evo));
+}
+
+function beginEvolutionCinematic(battle, data) {
+  battle.evo = Object.assign({}, data, {
+    t: BALANCE.evolutionCinematic,
+    max: BALANCE.evolutionCinematic,
+  });
+  if (app.battle === battle && app.screen === "battle") showEvolutionOverlay(battle, battle.evo);
+}
+
+function startEvolutionCinematic(battle, data) {
+  if (!battle || battle.cinematics === false) return;
+  if (!battle.evoQueue) battle.evoQueue = [];
+  if (battle.evo) {
+    battle.evoQueue.push(data);
+    return;
+  }
+  beginEvolutionCinematic(battle, data);
+}
+
+function advanceEvolutionCinematic(battle, dt) {
+  if (!battle || !battle.evo) return;
+  battle.evo.t -= dt;
+  if (battle.evo.t > 0) return;
+  hideEvolutionOverlay();
+  battle.evo = null;
+  if (battle.evoQueue && battle.evoQueue.length) {
+    const next = battle.evoQueue.shift();
+    beginEvolutionCinematic(battle, next);
+  }
+}
+
+function skipEvolutionCinematic() {
+  const battle = app.battle;
+  if (!battle || !battle.evo) return;
+  battle.evo.t = 0;
+  advanceEvolutionCinematic(battle, 0);
 }
 
 /* ---------- eventos ---------- */
@@ -5434,6 +5762,7 @@ function bindEvents() {
   });
   document.getElementById("btnTheme").addEventListener("click", cycleTheme);
   document.getElementById("btnPause").addEventListener("click", togglePause);
+  document.getElementById("evoSkip").addEventListener("click", skipEvolutionCinematic);
   document.getElementById("btnRestart").addEventListener("click", restartBattle);
   document.getElementById("btnSetup").addEventListener("click", () => backToSetup(false));
   document.getElementById("btnRematch").addEventListener("click", () => {
@@ -5466,6 +5795,13 @@ function bindEvents() {
   document.addEventListener("keydown", e => {
     if (e.target && e.target.matches("input, select, textarea")) return;
     if (app.screen !== "battle") return;
+    if (app.battle && app.battle.evo) {
+      if (e.code === "Space" || e.key === " " || e.key === "Spacebar" || e.key === "Escape") {
+        e.preventDefault();
+        skipEvolutionCinematic();
+      }
+      return;
+    }
     if (e.code === "Space" || e.key === " " || e.key === "Spacebar") {
       e.preventDefault();
       togglePause();
@@ -5497,13 +5833,17 @@ function loop(now) {
   lastFrame = now;
   const battle = app.battle;
 
-  if (battle && !battle.paused && !battle.over) {
-    let sim = realDt * (battle.speed || 1);
-    let guard = 0;
-    while (sim > 0.0001 && guard++ < 24 && !battle.over) {
-      const h = Math.min(1 / 60, sim);
-      stepBattle(battle, h);
-      sim -= h;
+  if (battle && !battle.paused) {
+    if (battle.evo) {
+      advanceEvolutionCinematic(battle, realDt);
+    } else if (!battle.over) {
+      let sim = realDt * (battle.speed || 1);
+      let guard = 0;
+      while (sim > 0.0001 && guard++ < 24 && !battle.over && !battle.evo) {
+        const h = Math.min(1 / 60, sim);
+        stepBattle(battle, h);
+        sim -= h;
+      }
     }
   }
 
@@ -5518,10 +5858,10 @@ function loop(now) {
       updateTeamsPanel();
       renderLogFrame(false);
     }
-    if (battle.over) {
+    if (battle.over && !battle.evo) {
       if (!app.overSince) app.overSince = now;
       if (!app.endShown && now - app.overSince > 1150) showResult(battle);
-    } else {
+    } else if (!battle.over) {
       app.overSince = 0;
     }
   }
@@ -5551,6 +5891,7 @@ window.BattleMon = {
   startBattle,
   simulate(setup, maxTime) {
     const b = createBattle(setup);
+    b.cinematics = false;
     const limit = maxTime || 180;
     let steps = 0;
     while (!b.over && b.time < limit && steps++ < 40000) {

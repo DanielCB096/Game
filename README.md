@@ -46,7 +46,7 @@ Y entra en `http://127.0.0.1:8765/index.html`.
 - Cooperación: foco de equipo, llamadas de ayuda, tanques que se interponen y absorben daño, aliados que se cubren detrás de ellos.
 - Sanador Lumín: cura, potencia ataque, protege y ataca cuando puede.
 - Objetos periódicos: esencia de poder, guardia, néctar vital, energía y cristal de evolución.
-- Evolución de criatura por 2 bajas o 2 cristales: nueva forma, estadísticas, aura, corona y aviso.
+- Evolución de criatura por 2 bajas o 2 cristales: nueva forma, estadísticas, aura, corona y cinemática que pausa el combate.
 - Registro, pausa, velocidad, resultado con MVP, guardado local y temas.
 - Responsive para escritorio, tablet y móvil.
 

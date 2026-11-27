@@ -208,11 +208,14 @@ Cada criatura puede evolucionar **una vez por combate**.
 - **Ataques:** la evolución concede además la mejora de un ataque (si ya están todos mejorados, +2 ataque).
 - **Formas:** nombre de forma por especie (Brasal Ígneo, Magmón Volcánico, Aqualis Abisal, Salpico Tormenta, Verdín Florecido, Tronzano Ancestral, Lumín Radiante).
 - **Visual:** sprite más grande, aura dorada, halo, corona de tres puntas, estrella junto al nombre y tarjeta dorada en el panel “Equipos y mentes”.
-- **Aviso:** banner “✦ ¡EVOLUCIÓN!”, flash dorado, anillo y partículas; el estado se muestra como “¡he evolucionado!”.
-- El Cristal de evolución sigue mejorando un ataque en cada recogida; el segundo cristal, además, desbloquea la evolución de criatura.
+- **Aviso:** cinemática a pantalla completa con retrato grande, anillo, rayos, chispas, nombre antiguo → forma nueva, bonus y barra de progreso.
+- **La simulación se congela** durante la cinemática (2.6 s reales, independiente de la velocidad 2×/4×). La partida no avanza hasta que termina o se pulsa **Saltar**.
+- Varias evoluciones simultáneas se encolan: se muestran una detrás de otra y el juego sigue congelado entre ellas.
+- Si el combate termina con una evolución, la pantalla de resultado espera a que acabe la cinemática.
+- El estado de la criatura se muestra como “¡he evolucionado!”; el Cristal de evolución sigue mejorando un ataque en cada recogida.
 - El primer cristal indica el progreso “1/2” en el registro.
 
-**Estado:** implementado. En 20 combates de prueba hubo 14 evoluciones: A 10 / B 10, media 20.6 s. Pendiente de equilibrar el snowball que puede generar.
+**Estado:** implementado y verificado visualmente. En 20 combates de prueba hubo 14 evoluciones: A 10 / B 10, media 20.6 s. Pendiente de equilibrar el snowball que puede generar.
 
 ---
 
@@ -357,6 +360,8 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 - 10 combates con guardia y pickups: 27 intercepciones de proyectil, 41 absorciones de guardia, 18 objetos recogidos y 4 evoluciones de ataque. Sin errores.
 - 20 combates con evolución de criatura: 14 evoluciones (7 formas distintas), A 10 / B 10, media 20.6 s.
 - Banner, aura, corona, nombre con ✦ y tarjeta dorada verificados visualmente.
+- Cinemática de evolución verificada: el tiempo de batalla queda congelado, el overlay se muestra 2.6 s, se puede saltar, se encolan dos evoluciones y la partida se reanuda después.
+- `BattleMon.simulate` desactiva las cinemáticas para que las pruebas de balance no se detengan.
 - Colapso probado forzando el tiempo: activa daño creciente y termina una partida de sanadores en ~12 s desde el colapso.
 - Prueba de UI: añadir/quitar criaturas, equipo vacío desactiva el botón, aleatorio repuebla a 3 y el botón vuelve a activarse.
 
