@@ -261,7 +261,7 @@ main { max-width: 1520px; margin: 0 auto; padding: clamp(16px, 2.4vw, 28px) clam
 
 .arena-picker {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
   gap: 9px;
 }
 .arena-opt { position: relative; display: block; cursor: pointer; }
@@ -1146,7 +1146,7 @@ main { max-width: 1520px; margin: 0 auto; padding: clamp(16px, 2.4vw, 28px) clam
   .battle-layout { grid-template-columns: 1fr; }
   .side { position: static; height: 400px; min-height: 0; }
   .stage-wrap { max-height: none; }
-  .arena-picker { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .arena-picker { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
   .arena-copy small { display: none; }
   .pickup-legend { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .setup-hero { flex-direction: column; align-items: flex-start; gap: 16px; }
@@ -1154,6 +1154,7 @@ main { max-width: 1520px; margin: 0 auto; padding: clamp(16px, 2.4vw, 28px) clam
 }
 @media (max-width: 900px) {
   .teams-grid { grid-template-columns: 1fr; }
+  .arena-picker { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {
   .topbar { padding: 10px 13px; gap: 8px; }
@@ -1265,6 +1266,8 @@ main { max-width: 1520px; margin: 0 auto; padding: clamp(16px, 2.4vw, 28px) clam
         <span class="hero-badge">🔥 <b>Fuego</b> vence a 🌿 <b>Planta</b></span>
         <span class="hero-badge">💧 <b>Agua</b> vence a 🔥 <b>Fuego</b></span>
         <span class="hero-badge">🌿 <b>Planta</b> vence a 💧 <b>Agua</b></span>
+        <span class="hero-badge">⚡ <b>Eléctrico</b> vence a 💧 <b>Agua</b></span>
+        <span class="hero-badge">🌿 <b>Planta</b> vence a ⚡ <b>Eléctrico</b></span>
       </div>
     </div>
 
@@ -1481,9 +1484,10 @@ const BALANCE = {
 };
 
 const TYPES = {
-  fuego:  { id: "fuego",  name: "Fuego",  icon: "🔥", color: "#ff7a3d", strong: "planta" },
-  agua:   { id: "agua",   name: "Agua",   icon: "💧", color: "#4fb3ff", strong: "fuego" },
-  planta: { id: "planta", name: "Planta", icon: "🌿", color: "#7ed957", strong: "agua" },
+  fuego:    { id: "fuego",    name: "Fuego",    icon: "🔥", color: "#ff7a3d", strong: ["planta"] },
+  agua:     { id: "agua",     name: "Agua",     icon: "💧", color: "#4fb3ff", strong: ["fuego"] },
+  planta:   { id: "planta",   name: "Planta",   icon: "🌿", color: "#7ed957", strong: ["agua", "electrico"] },
+  electrico:{ id: "electrico", name: "Eléctrico", icon: "⚡", color: "#ffe14d", strong: ["agua"] },
 };
 const TYPE_IDS = Object.keys(TYPES);
 
@@ -1692,6 +1696,58 @@ const MOVES = {
     effect: { type: "defup", duration: 7, mult: 0.58, heal: 16 },
     target: "ally", desc: "Protege a un aliado y le devuelve algo de vida.",
   },
+
+  // --- Chispín (Eléctrico, veloz) ---
+  chispazo: {
+    id: "chispazo", name: "Chispazo", power: 12, cost: 5, range: 300, cooldown: 1.4,
+    kind: "projectile", speed: 680, radius: 7, color: "#ffe14d",
+    effect: { type: "slow", duration: 1.2 },
+    target: "enemy", desc: "Descarga rápida y molesta.",
+  },
+  rayo: {
+    id: "rayo", name: "Rayo", power: 31, cost: 27, range: 420, cooldown: 6.5,
+    kind: "projectile", speed: 900, radius: 34, color: "#fff176",
+    effect: { type: "stun", duration: 0.8 },
+    target: "enemy", desc: "Relámpago recto que aturde.",
+  },
+  cadenaElectrica: {
+    id: "cadenaElectrica", name: "Cadena eléctrica", power: 19, cost: 22, range: 0, radius: 145, cooldown: 5.5,
+    kind: "areaSelf", color: "#ffe14d",
+    effect: { type: "stun", duration: 0.6 },
+    target: "enemy", desc: "Descarga en cadena alrededor.",
+  },
+  sobrecarga: {
+    id: "sobrecarga", name: "Sobrecarga", power: 0, cost: 18, range: 0, cooldown: 10,
+    kind: "self", color: "#fff59d",
+    effect: { type: "atkup", duration: 6, mult: 1.4 },
+    target: "self", desc: "Se sobrecarga: +40% de ataque temporal.",
+  },
+
+  // --- Voltán (Eléctrico, tanque) ---
+  punoEstatico: {
+    id: "punoEstatico", name: "Puño estático", power: 20, cost: 7, range: 88, cooldown: 2.0,
+    kind: "melee", color: "#ffe14d",
+    effect: { type: "stun", duration: 0.3 },
+    target: "enemy", desc: "Golpe cargado que paraliza al contacto.",
+  },
+  descarga: {
+    id: "descarga", name: "Descarga", power: 28, cost: 26, range: 360, cooldown: 7,
+    kind: "projectile", speed: 420, radius: 65, color: "#fff176",
+    effect: { type: "stun", duration: 0.7 },
+    target: "enemy", desc: "Bomba eléctrica con área y aturdimiento.",
+  },
+  campoElectrico: {
+    id: "campoElectrico", name: "Campo eléctrico", power: 18, cost: 24, range: 0, radius: 160, cooldown: 7,
+    kind: "areaSelf", color: "#ffe14d",
+    effect: { type: "stun", duration: 0.9 },
+    target: "enemy", desc: "Electrifica el suelo a su alrededor.",
+  },
+  jaulaFaraday: {
+    id: "jaulaFaraday", name: "Jaula de Faraday", power: 0, cost: 18, range: 0, cooldown: 11,
+    kind: "self", color: "#b0bec5",
+    effect: { type: "defup", duration: 7, mult: 0.55 },
+    target: "self", desc: "Blindaje eléctrico: reduce el daño recibido.",
+  },
 };
 
 const SPECIES = {
@@ -1737,6 +1793,18 @@ const SPECIES = {
     blurb: "Flor luminosa. Cura, potencia y protege a su equipo sin dejar de picar.",
     moves: ["polen", "remedio", "fervor", "barrera"],
   },
+  chispin: {
+    id: "chispin", name: "Chispín", type: "electrico", role: "Veloz",
+    hp: 126, speed: 124, atk: 21, def: 9,
+    blurb: "Chispa inquieta. Entra, paraliza y sale antes de que la atrapen.",
+    moves: ["chispazo", "rayo", "cadenaElectrica", "sobrecarga"],
+  },
+  voltan: {
+    id: "voltan", name: "Voltán", type: "electrico", role: "Tanque",
+    hp: 192, speed: 70, atk: 18, def: 19,
+    blurb: "Golem de tormenta. Acumula carga y descarga el campo entero.",
+    moves: ["punoEstatico", "descarga", "campoElectrico", "jaulaFaraday"],
+  },
 };
 const SPECIES_IDS = Object.keys(SPECIES);
 
@@ -1748,6 +1816,8 @@ const EVOLUTION_FORMS = {
   verdin: "Verdín Florecido",
   tronzano: "Tronzano Ancestral",
   lumin: "Lumín Radiante",
+  chispin: "Chispín Tormenta",
+  voltan: "Voltán Galvánico",
 };
 
 const ARENAS = {
@@ -1755,6 +1825,7 @@ const ARENAS = {
   laguna:  { id: "laguna",  name: "Laguna",  icon: "🌊", tag: "Agua y barro",       desc: "Suelo de Agua, charcos que frenan y muros de piedra." },
   bosque:  { id: "bosque",  name: "Bosque",  icon: "🌳", tag: "Vegetación densa",   desc: "Suelo de Planta, sombra, rocas y algún charco." },
   ruinas:  { id: "ruinas",  name: "Ruinas",  icon: "🏛️", tag: "Suelo mixto",        desc: "Terreno neutral con restos de muros y bolsas de magma." },
+  tormenta:{ id: "tormenta", name: "Tormenta", icon: "🌩️", tag: "Carga eléctrica",   desc: "Suelo eléctrico, charcos conductores y muros de contención." },
   aleatoria:{ id: "aleatoria", name: "Aleatoria", icon: "🎲", tag: "Sorpresa",        desc: "Se genera una arena nueva cada combate." },
 };
 const ARENA_IDS = Object.keys(ARENAS);
@@ -1764,6 +1835,7 @@ const THEME_CONFIG = {
   laguna: { base: "agua", alt1: "planta", alt2: "neutral", lava: 0, puddle: 4, rocks: 2, walls: 2 },
   bosque: { base: "planta", alt1: "agua", alt2: "neutral", lava: 0, puddle: 3, rocks: 4, walls: 1 },
   ruinas: { base: "neutral", alt1: "fuego", alt2: "agua", lava: 1, puddle: 1, rocks: 2, walls: 3 },
+  tormenta: { base: "electrico", alt1: "agua", alt2: "neutral", lava: 0, puddle: 3, rocks: 3, walls: 2 },
 };
 
 const GROUND_COLORS = {
@@ -1771,6 +1843,7 @@ const GROUND_COLORS = {
   fuego:   ["#6b3328", "#793a2c", "#5d2c22"],
   agua:    ["#244c5b", "#2b5767", "#1e4350"],
   planta:  ["#35522d", "#3d5d34", "#2d4827"],
+  electrico:["#4d4724", "#57502a", "#443f20"],
 };
 
 const PICKUP_TYPES = {
@@ -1860,9 +1933,9 @@ function noise2(x, y, seed) {
 }
 
 function typeMultiplier(attType, defType) {
-  if (!attType || !defType) return 1;
-  if (TYPES[attType].strong === defType) return BALANCE.typeAdvantage;
-  if (TYPES[defType].strong === attType) return BALANCE.typeDisadvantage;
+  if (!attType || !defType || !TYPES[attType] || !TYPES[defType]) return 1;
+  if (TYPES[attType].strong.includes(defType)) return BALANCE.typeAdvantage;
+  if (TYPES[defType].strong.includes(attType)) return BALANCE.typeDisadvantage;
   return 1;
 }
 
@@ -1886,8 +1959,8 @@ function buildArena(themeId, seed) {
   const cols = BALANCE.cols, rows = BALANCE.rows;
   const tile = BALANCE.tile;
   const ground = new Uint8Array(cols * rows);
-  const groundIndex = { neutral: 0, fuego: 1, agua: 2, planta: 3 };
-  const groundIds = ["neutral", "fuego", "agua", "planta"];
+  const groundIndex = { neutral: 0, fuego: 1, agua: 2, planta: 3, electrico: 4 };
+  const groundIds = ["neutral", "fuego", "agua", "planta", "electrico"];
 
   const spawns = makeSpawns();
   const arena = {
@@ -2027,7 +2100,7 @@ function groundMods(arena, creatureType, x, y) {
   if (gt === creatureType) {
     return { type: gt, dmg: BALANCE.groundDamageBonus, spd: BALANCE.groundSpeedBonus, bonus: true, penalty: false };
   }
-  if (TYPES[gt].strong === creatureType) {
+  if (TYPES[gt].strong.includes(creatureType)) {
     return { type: gt, dmg: BALANCE.groundDamagePenalty, spd: BALANCE.groundSpeedPenalty, bonus: false, penalty: true };
   }
   return { type: gt, dmg: 1, spd: 1, bonus: false, penalty: false };
@@ -2143,7 +2216,7 @@ function pointHazardFor(arena, type, x, y) {
 let UID = 1;
 
 function pickRandomTheme(rng) {
-  return pick(rng, ["volcan", "laguna", "bosque", "ruinas"]);
+  return pick(rng, ["volcan", "laguna", "bosque", "ruinas", "tormenta"]);
 }
 
 function createBattle(setup) {
@@ -3538,6 +3611,11 @@ function chooseBestCast(c, battle, mode) {
         const missing = (1 - ctx.hp) * c.maxHp;
         score = (missing * 1.25 + (ctx.hp < 0.35 ? 22 : 0)) * modeUtil;
         castTarget = c;
+      } else if (move.effect && move.effect.type === "atkup") {
+        if (c.effects.atkup > 0) continue;
+        if (ctx.nearEnemies === 0) continue;
+        score = (12 + ctx.nearEnemies * 4.5 + (1 - ctx.hp) * 9) * modeUtil;
+        castTarget = c;
       }
     } else if (move.target === "ally") {
       const effect = move.effect;
@@ -4356,6 +4434,16 @@ const SPRITE_PALETTES = {
     belly: "#fffbe0", petal: "#ffd166", petal2: "#ffa8c8", center: "#fff6d6",
     leaf: "#8fdd54", leafDark: "#5a9b35", eye: "#ffffff", pupil: "#3a3a16", mouth: "#6b5a28",
   },
+  chispin: {
+    outline: "#2b2305", body: "#ffd93d", light: "#fff2a1", dark: "#d6a100",
+    belly: "#fff8cf", cheek: "#7fdbff", bolt: "#fff176",
+    eye: "#ffffff", pupil: "#2b2305", mouth: "#6b4a00",
+  },
+  voltan: {
+    outline: "#101820", body: "#6d7f96", light: "#9fb1c7", dark: "#425166",
+    front: "#8fa3ba", coil: "#ffe14d", coilLight: "#fff59d",
+    core: "#ffd166", eye: "#ffe14d", pupil: "#1b1b12", mouth: "#1b1b12",
+  },
 };
 
 function ell(g, x, y, rx, ry, color) {
@@ -4494,6 +4582,38 @@ function drawSpriteBase(g, id, P) {
     rect(g, 8, 17, 1.6, 1.6, P.center);
     rect(g, 31, 20, 1.4, 1.4, P.center);
     rect(g, 5, 12, 1.2, 1.2, P.petal);
+  } else if (id === "chispin") {
+    poly(g, [[8, 31], [3, 24], [8, 24], [5, 17], [12, 22], [9, 27], [14, 27]], P.bolt);
+    ell(g, 20, 27, 9.5, 8, P.body);
+    ell(g, 20, 29, 5.5, 4.5, P.belly);
+    ell(g, 19, 16, 9, 8, P.body);
+    poly(g, [[11, 11], [12, 2], [18, 9]], P.body);
+    poly(g, [[22, 9], [26, 2], [28, 11]], P.body);
+    poly(g, [[13, 9], [14, 5], [17, 9]], P.dark);
+    poly(g, [[24, 9], [26, 5], [26, 10]], P.dark);
+    ell(g, 13, 35, 4, 2.5, P.dark);
+    ell(g, 27, 35, 4, 2.5, P.dark);
+    ell(g, 8, 27, 3.2, 4.5, P.body);
+    ell(g, 32, 27, 3.2, 4.5, P.body);
+    poly(g, [[18, 9], [21, 13], [19, 13], [21, 17], [16, 13], [18, 13]], P.bolt);
+  } else if (id === "voltan") {
+    ell(g, 20, 29, 11.5, 9.5, P.dark);
+    ell(g, 9, 20, 5.5, 5.5, P.dark);
+    ell(g, 31, 20, 5.5, 5.5, P.dark);
+    ell(g, 20, 14, 9, 7.5, P.body);
+    ell(g, 6, 30, 4.5, 6.5, P.dark);
+    ell(g, 34, 30, 4.5, 6.5, P.dark);
+    ell(g, 6, 36, 4.5, 3, P.body);
+    ell(g, 34, 36, 4.5, 3, P.body);
+    ell(g, 14, 37, 4.5, 2.5, P.dark);
+    ell(g, 26, 37, 4.5, 2.5, P.dark);
+    ell(g, 20, 28, 7, 6, P.front);
+    rect(g, 15, 23, 2, 8, P.coil);
+    rect(g, 24, 25, 2, 6, P.coil);
+    rect(g, 18, 31, 4, 2, P.coilLight);
+    poly(g, [[12, 9], [9, 2], [14, 5], [16, 0], [19, 7]], P.coil);
+    poly(g, [[21, 7], [24, 1], [26, 6], [29, 3], [27, 10]], P.coil);
+    ell(g, 20, 28, 4, 4, P.core);
   } else if (id === "tronzano") {
     ell(g, 11, 36, 6, 3, P.barkDark);
     ell(g, 29, 36, 6, 3, P.barkDark);
@@ -4559,6 +4679,20 @@ function drawSpriteDetails(g, id, P) {
     ell(g, 28.5, 21, 2.1, 1.2, P.petal2);
     rect(g, 18.5, 7, 1.4, 1.4, P.center);
     rect(g, 23, 4.5, 1.2, 1.2, P.center);
+  } else if (id === "chispin") {
+    eye(g, 15, 16, 3, 3.6, P, 0.5, 0.3);
+    eye(g, 23, 16, 3, 3.6, P, 0.5, 0.3);
+    ell(g, 11, 20.5, 2, 1.2, P.cheek);
+    ell(g, 28, 20.5, 2, 1.2, P.cheek);
+    rect(g, 19, 20, 1.6, 1.1, P.mouth);
+    rect(g, 17.5, 10, 1.2, 2, P.bolt);
+    rect(g, 21, 24, 2, 1, P.bolt);
+  } else if (id === "voltan") {
+    eye(g, 16, 14, 2.4, 2.2, P, 0.2, 0.2);
+    eye(g, 24, 14, 2.4, 2.2, P, 0.2, 0.2);
+    rect(g, 17.5, 18.5, 5, 1.3, P.mouth);
+    rect(g, 11, 32, 2, 1.5, P.coilLight);
+    rect(g, 27, 33, 1.5, 1.2, P.coilLight);
   }
 }
 
@@ -4655,6 +4789,9 @@ function buildArenaArt(arena) {
         } else if (gt === "planta") {
           g.fillStyle = rng() < 0.5 ? "rgba(150,210,110,.16)" : "rgba(20,40,18,.24)";
           g.fillRect(px, py, 1, rng() < 0.4 ? 2 : 1);
+        } else if (gt === "electrico") {
+          g.fillStyle = rng() < 0.6 ? "rgba(255,225,77,.28)" : "rgba(255,248,170,.16)";
+          g.fillRect(px, py, rng() < 0.25 ? 2 : 1, 1);
         } else {
           g.fillStyle = rng() < 0.5 ? "rgba(255,255,255,.05)" : "rgba(0,0,0,.16)";
           g.fillRect(px, py, 1, 1);
@@ -6827,6 +6964,7 @@ function boot() {
 window.BattleMon = {
   BALANCE, TYPES, PERSONALITIES, MOVES, SPECIES, ARENAS,
   buildArena, createBattle, stepBattle, makeSprite, evolveCreature,
+  typeMultiplier, groundMods,
   get app() { return app; },
   startBattle, startTournament, startTournamentRound,
   simulate(setup, maxTime) {

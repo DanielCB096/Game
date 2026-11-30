@@ -45,9 +45,11 @@ El usuario pidió inicialmente reutilizar modelos de Pokémon. No se copian spri
 
 - **Fuego** vence a **Planta**.
 - **Agua** vence a **Fuego**.
-- **Planta** vence a **Agua**.
+- **Planta** vence a **Agua** y a **Eléctrico**.
+- **Eléctrico** vence a **Agua**.
+- Fuego ↔ Eléctrico es neutro en ambos sentidos.
 - Ventaja: daño ×2. Desventaja: ×0.5. Neutro: ×1.
-- Se pueden añadir tipos en el futuro; el diseño debe permitirlo.
+- La tabla se implementa con listas de ventajas (`strong`), así que se pueden añadir más relaciones o tipos sin reescribir la lógica.
 
 ### 3.2 Criaturas
 
@@ -80,7 +82,8 @@ Cada criatura tiene:
 
 ### 3.5 Arenas
 
-- Volcán, Laguna, Bosque, Ruinas y Aleatoria.
+- Volcán, Laguna, Bosque, Ruinas, Tormenta y Aleatoria.
+- **Tormenta:** suelo eléctrico con parches de agua, charcos conductores, rocas y muros de contención.
 - Generación con semilla; la misma semilla reproduce la misma arena y combate.
 - Obstáculos y peligros se colocan evitando zonas de salida y solapamientos.
 
@@ -93,6 +96,36 @@ Cada criatura tiene:
 - Energía se regenera con el tiempo; recuperarse la acelera y da vida por segundo.
 - **Furia:** a los 72 s todo el daño aumenta progresivamente.
 - **Colapso:** a los 125 s toda la arena hace daño porcentual creciente, la regeneración de recuperarse se detiene y las curas se reducen al 35 % para garantizar que el combate termina.
+
+### 3.7 Cuarto tipo: Eléctrico
+
+- **Ventaja:** Eléctrico vence a Agua.
+- **Desventaja:** Planta vence a Eléctrico.
+- **Neutro:** Fuego ↔ Eléctrico; el resto de combinaciones con Eléctrico son neutras.
+- **Suelo eléctrico:** daño ×1.3 y velocidad ×1.15 para criaturas eléctricas; penaliza a las de Agua (×0.85 daño, ×0.9 velocidad).
+- **Arena Tormenta:** base eléctrica con parches de Agua y Neutral, 3 charcos, 3 rocas y 2 muros.
+
+#### Chispín
+
+- Tipo Eléctrico, rol Veloz.
+- 126 PV, 124 velocidad, 21 ataque, 9 defensa.
+- Movimientos:
+  - **Chispazo:** ataque básico a distancia; ralentiza.
+  - **Rayo:** proyectil rápido y potente; aturde.
+  - **Cadena eléctrica:** descarga circular a su alrededor; aturde.
+  - **Sobrecarga:** +40% ataque durante 6 s.
+- Forma evolucionada: **Chispín Tormenta**.
+
+#### Voltán
+
+- Tipo Eléctrico, rol Tanque.
+- 192 PV, 70 velocidad, 18 ataque, 19 defensa.
+- Movimientos:
+  - **Puño estático:** golpe cuerpo a cuerpo; aturde brevemente.
+  - **Descarga:** proyectil con área y aturdimiento.
+  - **Campo eléctrico:** daño y aturdimiento en área alrededor.
+  - **Jaula de Faraday:** reduce el daño recibido.
+- Forma evolucionada: **Voltán Galvánico**.
 
 ---
 
@@ -206,7 +239,7 @@ Cada criatura puede evolucionar **una vez por combate**.
 - **Disparadores:** conseguir 2 bajas o recoger 2 Cristales de evolución.
 - **Estadísticas:** +18% PV máximos, +12% ataque, +10% defensa y +5% velocidad. Se cura un 22% de la nueva vida máxima al evolucionar.
 - **Ataques:** la evolución concede además la mejora de un ataque (si ya están todos mejorados, +2 ataque).
-- **Formas:** nombre de forma por especie (Brasal Ígneo, Magmón Volcánico, Aqualis Abisal, Salpico Tormenta, Verdín Florecido, Tronzano Ancestral, Lumín Radiante).
+- **Formas:** nombre de forma por especie (Brasal Ígneo, Magmón Volcánico, Aqualis Abisal, Salpico Tormenta, Verdín Florecido, Tronzano Ancestral, Lumín Radiante, Chispín Tormenta, Voltán Galvánico).
 - **Visual:** sprite más grande, aura dorada, halo, corona de tres puntas, estrella junto al nombre y tarjeta dorada en el panel “Equipos y mentes”.
 - **Aviso:** cinemática a pantalla completa con retrato grande, anillo, rayos, chispas, nombre antiguo → forma nueva, bonus y barra de progreso.
 - **La simulación se congela** durante la cinemática (2.6 s reales, independiente de la velocidad 2×/4×). La partida no avanza hasta que termina o se pulsa **Saltar**.
@@ -355,11 +388,12 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 | Arenas predefinidas + aleatoria + semilla | ✅ |
 | Suelos, lava, charcos, rocas y muros | ✅ |
 | Combate en tiempo real y proyectiles | ✅ |
-| Tipos, ventaja/desventaja, suelo | ✅ |
+| Tipos, ventaja/desventaja, suelo | ✅ 4 tipos: Fuego, Agua, Planta, Eléctrico |
+| Eléctrico: Chispín, Voltán, arena Tormenta | ✅ implementado |
 | 4 movimientos por especie | ✅ |
 | Efectos: quemar, ralentizar, aturdir, curar, defender, empujar | ✅ |
 | Letal 1% con aviso claro | ✅ |
-| IA de 5 estados + histéresis | ✅ |
+| IA de 6 estados + histéresis | ✅ |
 | Personalidades | ✅ |
 | Foco, ayuda y cobertura de aliados | ✅ base |
 | Cooperación tanque ↔ aliado (bloqueo, guardia y esconderse) | ✅ implementado; falta pulir equilibrio |
@@ -410,6 +444,10 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 - Sin errores de consola en las pruebas de torneo.
 - Laboratorio probado con 20 combates: resultados, tabla por criatura, winrate, progreso y cierre sin errores.
 - Cambio laboratorio → combate único → equipos visibles verificado.
+- Eléctrico: multiplicadores comprobados (Eléctrico→Agua ×2, Planta→Eléctrico ×2, Eléctrico→Planta ×0.5, Fuego↔Eléctrico ×1).
+- Arena Tormenta generada con los 4 tipos de suelo; bonus eléctrico ×1.3/×1.15 y penalización de Agua ×0.85/×0.9.
+- Combate 3v3 con Chispín/Voltán/Lumín vs Aqualis/Salpico/Verdín en Tormenta: terminó, ganó A, sin errores de consola.
+- Sprites de Chispín y Voltán generados correctamente.
 
 ---
 
@@ -446,6 +484,7 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 - Se añade cinemática de evolución que pausa la simulación, con cola y botón Saltar.
 - Se añade el modo torneo de 3 rondas: equipo persistente, rivales automáticos, recompensas, reintento y campeón.
 - Se añade el laboratorio de balance con 20/50/100 simulaciones, winrate y rendimiento por criatura.
+- Se añade el cuarto tipo elemental Eléctrico, Chispín, Voltán y la arena Tormenta.
 - Se publica el proyecto en GitHub: https://github.com/DanielCB096/Game
 - Se crea este documento para conservar todas las decisiones.
 

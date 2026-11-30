@@ -36,9 +36,9 @@ Y entra en `http://127.0.0.1:8765/index.html`.
 
 ## Qué hay dentro
 
-- 7 criaturas originales: Brasal, Magmón, Aqualis, Salpico, Verdín, Tronzano y Lumín.
-- Tipos Fuego, Agua y Planta con ventaja ×2 / desventaja ×0.5.
-- Suelos tipados, lava, charcos, rocas y muros.
+- 9 criaturas originales: Brasal, Magmón, Aqualis, Salpico, Verdín, Tronzano, Lumín, Chispín y Voltán.
+- Tipos Fuego, Agua, Planta y Eléctrico con ventaja ×2 / desventaja ×0.5.
+- Suelos tipados, lava, charcos, rocas y muros; arena Tormenta con suelo eléctrico.
 - 4 movimientos por criatura, efectos de estado, curación, buffs y empuje.
 - Golpe letal del 1% por impacto, anunciado en pantalla y registro.
 - IA de utilidad con seis estados: pelear, huir, recuperar, pedir ayuda, reposicionar y recoger.
