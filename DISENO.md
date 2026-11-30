@@ -241,13 +241,17 @@ Cada criatura puede llevar **una reliquia**. Es una decisión de configuración,
 | 🧿 Amuleto sereno | Estados negativos duran 30% menos |
 | 🦷 Colmillo cruel | +20% daño a rivales por debajo del 35% de vida |
 | 💗 Corazón de combate | Cura un 6% de la vida máxima al derribar a un rival |
+| 🩸 Espinas | Al recibir un golpe, devuelve un 15% del daño al atacante |
+| 💞 Vínculo | Al curar a un aliado, recupera un 35% de la curación realizada |
+| 🧭 Brújula | Al recoger un objeto: +12 energía y +3% de vida máxima |
 
 - La reliquia se elige con un tercer desplegable en cada criatura y se guarda en `localStorage`, torneo, laboratorio y repeticiones.
 - Los efectos pasivos se aplican al crear la criatura. Los que dependen del objetivo (`colmillo`) entran en el cálculo de daño y en la estimación de la IA; `amuleto` reduce solo estados negativos, no buffs aliados; `corazón` cura al atacante tras la baja.
+- **Disparadores:** `espinas` reacciona al golpe recibido (si sobrevive) y puede matar al atacante; `vínculo` convierte una parte de la curación a aliados en autocuración; `brújula` añade energía y vida al recoger cualquier objeto. Todos muestran texto y partículas propios.
 - La ficha de configuración muestra HP/velocidad ya modificados. En batalla, la reliquia aparece junto al nombre en la etiqueta del canvas y en el panel "Equipos y mentes".
 - **Defaults:** A lleva Coraza (Tronzano) y Batería (Lumín); B lleva Brasa (Magmón), Colmillo (Chispín) y Corazón (Verdín). La asignación es asimétrica a propósito: con 3 reliquias por bando el equipo A ganaba cerca del 60%.
 - Los rivales de torneo reciben reliquias desde la ronda 2 (50%) y todos en la ronda 3, para que el modo no se vuelva trivial.
-- **Reliquias con cargas y Expedición** quedan como fases posteriores; esta primera versión es deliberadamente estática y fácil de medir.
+- **Reliquias con cargas y más disparadores** quedan como fases posteriores; esta versión ya cubre golpe, curación y recogida de objetos.
 
 ### 3.14 Sinergias de equipo (implementado)
 
@@ -581,7 +585,7 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 | Curas/buffs de área y ataques multiobjetivo | ✅ implementado |
 | Semillas, enlaces de repetición y paso fijo determinista | ✅ implementado |
 | Contratos de combate, reto del día y modo aleatorio | ✅ implementado |
-| Reliquias por criatura (8 + sin reliquia) | ✅ implementado |
+| Reliquias por criatura (11 + sin reliquia; 3 con disparadores) | ✅ implementado |
 | Sinergias automáticas por tipo/rol | ✅ implementado |
 | Expedición roguelite de 5 nodos | ✅ implementado |
 | 4 movimientos por especie | ✅ |
@@ -670,6 +674,10 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 - Colmillo cruel: el daño estimado a un rival al 30% de vida fue exactamente ×1,20 respecto al mismo rival a vida completa.
 - Amuleto sereno: una quemadura de 4,2 s pasó a 2,94 s (−30%), sin acortar buffs aliados.
 - Corazón de combate: un derribo curó 8 PV a un Brasal de 138 PV máximos (6%).
+- Espinas: un golpe de 30 daño devolvió 5 al atacante (15%) y no se encadenó con otra reacción.
+- Vínculo: una curación de 52 PV a un aliado curó 18 PV al lanzador (35%) y no se activó al autocurarse.
+- Brújula: recoger un objeto dio +12 energía y +4 PV (3% de 138) además del efecto normal.
+- Las tres reliquias de disparador muestran texto y partículas propios; 300 combates 3v3 aleatorios con las 11 reliquias terminan sin errores.
 - Estado de torneo: exportar e importar una criatura con reliquia mantiene HP/ATK/DEF/VEL/energía sin aplicar la reliquia dos veces.
 - Replay: el enlace conserva contrato y reliquia de cada criatura; el laboratorio muestra el icono de reliquia junto a cada una.
 - 400 combates 3v3 con reliquias aleatorias: especies entre 44,6% y 56,2%; reliquias entre 46,6% y 50,9% de winrate.
@@ -705,12 +713,13 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 6. ~~Reliquias~~ ✅ primera fase (8 pasivas).
 7. ~~Sinergias de equipo por tipo/rol~~ ✅ primera fase (8 automáticas); queda vigilar el meta aleatorio y valorar sinergias de 3 piezas.
 8. ~~Expedición roguelite~~ ✅ primera versión de 5 nodos con arenas y contratos propios.
-9. Siguientes partes, en orden:
-   - Reliquias con disparadores (al recibir golpe, al curar, al recoger objeto).
-   - Nodos alternativos de expedición (descanso, tienda, evento) y guardado de la run.
-10. QA final: consola, rendimiento, responsive, guardado, atajos, partidas largas (furia/colapso).
-11. Limpiar archivos de prueba (`responsive-test.html`, `responsive-battle-test.html`) cuando ya no se necesiten.
-12. Añadir un README breve de uso si se quiere separar de este documento.
+9. ~~Reliquias con disparadores~~ ✅ Espinas, Vínculo y Brújula.
+10. Siguientes partes, en orden:
+   - Nodos alternativos de expedición (descanso, tienda, evento).
+   - Guardado de la run de expedición en `localStorage`.
+11. QA final: consola, rendimiento, responsive, guardado, atajos, partidas largas (furia/colapso).
+12. Limpiar archivos de prueba (`responsive-test.html`, `responsive-battle-test.html`) cuando ya no se necesiten.
+13. Añadir un README breve de uso si se quiere separar de este documento.
 
 ---
 
@@ -761,7 +770,10 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 - Se ajustan con pruebas controladas (misma composición, sinergia en un bando) y los defaults quedan en A 52,7% / B 47,3% sobre 600 combates.
 - **Fase 4:** se añade la Expedición roguelite de 5 nodos con ruta de arenas y contratos, recompensas entre nodos, vida/evoluciones persistentes y pantalla de victoria/derrota.
 - La expedición usa hasta 3 criaturas del Equipo A, oculta Equipo B y las barras de semilla/contrato, y muestra el progreso con un chip propio.
-- Se valida con 10 runs automáticas: 5 completadas, derrotas en nodos 3–5. Queda como siguiente parte las reliquias con disparadores y los nodos alternativos.
+- Se valida con 10 runs automáticas: 5 completadas, derrotas en nodos 3-5.
+- **Fase 5:** se añaden 3 reliquias con disparadores: Espinas (refleja daño al recibir golpe), Vínculo (autocura al curar aliados) y Brújula (bonus al recoger objetos).
+- Se prueba cada disparador por separado y 300 combates 3v3 con las 11 reliquias, sin errores de consola.
+- Queda como siguiente parte los nodos alternativos de expedición y el guardado de runs.
 
 ---
 

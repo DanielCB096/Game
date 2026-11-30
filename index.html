@@ -2312,6 +2312,19 @@ const RELICS = {
     id: "corazon", name: "Corazón de combate", icon: "💗", color: "#ff7d9c",
     desc: "Cura un 6% de la vida máxima al derribar a un rival.", healOnKill: 0.06,
   },
+  espinas: {
+    id: "espinas", name: "Espinas", icon: "🩸", color: "#ff7d9c",
+    desc: "Al recibir un golpe, devuelve un 15% del daño al atacante.", thorns: 0.15,
+  },
+  vinculo: {
+    id: "vinculo", name: "Vínculo", icon: "💞", color: "#ffb3c1",
+    desc: "Al curar a un aliado, recupera un 35% de la curación realizada.", healOnHeal: 0.35,
+  },
+  brujula: {
+    id: "brujula", name: "Brújula", icon: "🧭", color: "#8fe3ff",
+    desc: "Al recoger un objeto: +12 energía y +3% de vida máxima.",
+    pickupBonus: { energy: 12, healPct: 0.03 },
+  },
 };
 const RELIC_IDS = Object.keys(RELICS);
 
@@ -3153,6 +3166,7 @@ function hitWithMove(source, target, move, battle, opts) {
   }
 
   if (move.effect) applyMoveEffect(source, target, move, battle, { hitX: target.x, hitY: target.y });
+  relicOnHit(source, target, battle, dmg);
   if (typeMult > 1 && move.power >= 20 && dmg >= 26) {
     addText(battle, target.x, target.y - 54, "¡Ventaja!", "#ffd166", 11, 0.9);
   }
@@ -3183,6 +3197,30 @@ function relicHealOnKill(source, battle) {
   source.stats.heal += healed;
   addText(battle, source.x, source.y - 54, "💗 +" + healed, "#ff9fba", 12, 1);
   addBurst(battle, source.x, source.y - 10, "#ff9fba", 12, 80);
+}
+
+function relicOnHit(source, target, battle, dmg) {
+  const relic = target && target.relic;
+  if (!source || !target || !source.alive || !target.alive || !relic || !relic.thorns) return;
+  if (source.id === target.id) return;
+  const reflected = Math.max(1, Math.round(dmg * relic.thorns));
+  addText(battle, target.x, target.y - 58, "🩸 " + reflected, "#ff9fba", 11, 0.85);
+  addBurst(battle, target.x, target.y - 10, "#ff9fba", 8, 60);
+  applyDirectDamage(source, reflected, battle, target, "espinas");
+}
+
+function relicOnHeal(source, target, healed, battle) {
+  const relic = source && source.relic;
+  if (!source || !target || source.id === target.id || !source.alive || !relic || !relic.healOnHeal) return;
+  if (healed <= 0) return;
+  const amount = Math.max(1, Math.round(healed * relic.healOnHeal));
+  const before = source.hp;
+  source.hp = Math.min(source.maxHp, source.hp + amount);
+  const actual = Math.round(source.hp - before);
+  if (actual <= 0) return;
+  source.stats.heal += actual;
+  addText(battle, source.x, source.y - 52, "💞 +" + actual, "#ffb3c1", 11, 0.9);
+  addBurst(battle, source.x, source.y - 8, "#ffb3c1", 8, 60);
 }
 
 function killCreature(c, battle, source, cause, skipLog) {
@@ -3267,6 +3305,7 @@ function applyMoveEffect(source, target, move, battle, ctx) {
         const healed = Math.round(target.hp - before);
         if (healed > 0) {
           target.stats.heal += healed;
+          relicOnHeal(source, target, healed, battle);
           addText(battle, target.x, target.y - 36, "+" + healed, "#7df0a4", 15, 0.9);
         }
       }
@@ -3299,6 +3338,7 @@ function applyMoveEffect(source, target, move, battle, ctx) {
       const healed = Math.round(target.hp - before);
       if (healed > 0) {
         target.stats.heal += healed;
+        relicOnHeal(source, target, healed, battle);
         addText(battle, target.x, target.y - 36, "+" + healed, "#7df0a4", 16, 1.0);
         addBurst(battle, target.x, target.y - 8, "#7df0a4", 10, 50);
         if (source.id !== target.id) {
@@ -3822,6 +3862,23 @@ function collectPickup(c, pickup, battle) {
         text = "+" + heal + " PV";
         detail = "recupera " + heal + " PV";
       }
+    }
+  }
+  const bonus = c.relic && c.relic.pickupBonus;
+  if (bonus) {
+    const beforeE = c.energy;
+    c.energy = Math.min(c.maxEnergy, c.energy + (bonus.energy || 0));
+    const gainedE = Math.round(c.energy - beforeE);
+    const beforeH = c.hp;
+    c.hp = Math.min(c.maxHp, c.hp + Math.round(c.maxHp * (bonus.healPct || 0) * battle.mods.healMult));
+    const gainedH = Math.round(c.hp - beforeH);
+    if (gainedH > 0) c.stats.heal += gainedH;
+    const bits = [];
+    if (gainedE > 0) bits.push("+" + gainedE + " EN");
+    if (gainedH > 0) bits.push("+" + gainedH + " PV");
+    if (bits.length) {
+      addText(battle, c.x, c.y - 70, "🧭 " + bits.join(" · "), "#8fe3ff", 11, 0.9);
+      detail += " · Brújula " + bits.join(" ");
     }
   }
   addBurst(battle, pickup.x, pickup.y - 8, type.color, 20, 130);
@@ -9219,7 +9276,7 @@ window.BattleMon = {
   BALANCE, TYPES, PERSONALITIES, MOVES, SPECIES, ARENAS, RELICS, RELIC_IDS,
   TEAM_SYNERGIES, teamSynergies, synergyMultipliers,
   buildArena, createBattle, stepBattle, makeSprite, evolveCreature, castMove,
-  typeMultiplier, groundMods, estimateDamage, applyMoveEffect, killCreature,
+  typeMultiplier, groundMods, estimateDamage, applyMoveEffect, killCreature, hitWithMove, collectPickup,
   get app() { return app; },
   startBattle, startTournament, startTournamentRound, handleTournamentBattleEnd, exportTournamentCreature,
   startExpedition, startExpeditionNode, handleExpeditionBattleEnd, applyExpeditionReward,

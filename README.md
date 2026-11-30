@@ -47,7 +47,7 @@ En el selector de modo también están **Torneo** (3 rondas) y **Expedición** (
 - Eventos vivos: lluvia de meteoros, tormenta eléctrica y lluvia vital.
 - **Contratos de combate:** 6 reglas globales (furia temprana, sequía, estados persistentes, viento solar, sobrecarga y clima vivo) más el combate limpio, con banner, chip de HUD y registro.
 - **Reto del día:** misma semilla, contrato y equipos deterministas para todos los que abran el juego esa fecha.
-- **Reliquias:** 8 objetos pasivos por criatura (+ataque, +defensa, +vida, +velocidad, +energía, resistencia a estados, ejecución y cura al derribar), visibles en configuración, canvas y panel de combate.
+- **Reliquias:** 11 objetos por criatura: pasivas de stats y disparadores al recibir golpe, curar aliados o recoger objetos, visibles en configuración, canvas y panel de combate.
 - **Sinergias de equipo automáticas:** 2+ del mismo tipo o rol activan bonus (Combustión, Marea, Raíces, Circuito, Muralla, Vanguardia, Coro); 3 tipos distintos activan Armonía. Se muestran en configuración, panel y registro.
 - Semilla manual, enlaces de repetición compartibles y combates deterministas; la repetición guarda también el contrato.
 - 4 movimientos por criatura, efectos de estado, curación, buffs y empuje.
