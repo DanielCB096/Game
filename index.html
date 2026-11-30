@@ -7186,6 +7186,7 @@ function drawEvolutionBanner(g, battle) {
    ========================================================================== */
 const STORE_KEY = "battlemon.v1";
 const THEME_KEY = "battlemon.theme";
+const EXPEDITION_STORE_KEY = "battlemon.expedition.v1";
 
 const DEFAULT_TEAMS = {
   A: [
@@ -7632,6 +7633,7 @@ function backToSetup(skipConfirm) {
   hideEvolutionOverlay();
   hideTournamentOverlay();
   app.tournament = null;
+  if (app.expedition) clearExpeditionSave();
   app.expedition = null;
   app.battle = null;
   showScreen("setup");
@@ -8504,6 +8506,168 @@ function expeditionRoute(t) {
   return html + "</div>";
 }
 
+function cleanExpeditionState(st) {
+  if (!st || typeof st !== "object") return null;
+  const num = (v, d) => {
+    const n = Number(v);
+    return Number.isFinite(n) ? Math.max(0, Math.round(n)) : d;
+  };
+  const state = {
+    relic: RELICS[st.relic] ? st.relic : "none",
+    synergy: typeof st.synergy === "string" ? st.synergy.slice(0, 80) : "",
+    hp: num(st.hp, 1),
+    maxHp: num(st.maxHp, 1),
+    baseMaxHp: num(st.baseMaxHp, num(st.maxHp, 1)),
+    atk: num(st.atk, 1),
+    baseAtk: num(st.baseAtk, num(st.atk, 1)),
+    def: num(st.def, 1),
+    baseDef: num(st.baseDef, num(st.def, 1)),
+    baseSpeed: num(st.baseSpeed, 1),
+    evolved: !!st.evolved,
+    formTitle: typeof st.formTitle === "string" ? st.formTitle.slice(0, 40) : "",
+    evoCharge: num(st.evoCharge, 0),
+    moveUpgrades: {},
+  };
+  if (st.moveUpgrades && typeof st.moveUpgrades === "object") {
+    for (const key of Object.keys(st.moveUpgrades).slice(0, 20)) {
+      if (MOVES[key]) state.moveUpgrades[key] = 1;
+    }
+  }
+  state.maxHp = Math.max(1, state.maxHp);
+  state.baseMaxHp = Math.max(1, state.baseMaxHp);
+  state.hp = Math.min(state.maxHp, state.hp);
+  return state;
+}
+
+function saveExpedition() {
+  const t = app.expedition;
+  if (!t || !t.active) return;
+  try {
+    const data = {
+      v: 1,
+      active: true,
+      seed: t.seed,
+      round: t.round,
+      maxRounds: t.maxRounds,
+      phase: t.phase || "combat",
+      coins: t.coins || 0,
+      lastCoinGain: t.lastCoinGain || 0,
+      team: t.team.map(s => ({
+        tid: s.tid,
+        species: s.species,
+        personality: s.personality,
+        relic: s.relic || "none",
+        name: s.name,
+        dead: !!s.dead,
+        state: s.state ? JSON.parse(JSON.stringify(s.state)) : null,
+      })),
+      nodes: JSON.parse(JSON.stringify(t.nodes || [])),
+      synergies: (t.synergies || []).map(s => s.id),
+      shop: t.shop ? JSON.parse(JSON.stringify(t.shop)) : null,
+      history: JSON.parse(JSON.stringify(t.history || [])),
+    };
+    localStorage.setItem(EXPEDITION_STORE_KEY, JSON.stringify(data));
+  } catch (e) { /* sin almacenamiento */ }
+}
+
+function clearExpeditionSave() {
+  try { localStorage.removeItem(EXPEDITION_STORE_KEY); } catch (e) { /* sin almacenamiento */ }
+}
+
+function loadExpeditionSave() {
+  try {
+    const raw = localStorage.getItem(EXPEDITION_STORE_KEY);
+    if (!raw) return null;
+    const d = JSON.parse(raw);
+    if (!d || d.v !== 1 || !d.active || !Array.isArray(d.team) || !Array.isArray(d.nodes)) return null;
+    if (d.nodes.length !== 7) return null;
+    const team = [];
+    for (const s of d.team.slice(0, 3)) {
+      if (!s || !SPECIES[s.species]) continue;
+      team.push({
+        tid: typeof s.tid === "string" ? s.tid.slice(0, 30) : "x" + team.length,
+        species: s.species,
+        personality: PERSONALITIES[s.personality] ? s.personality : "valiente",
+        relic: RELICS[s.relic] ? s.relic : "none",
+        name: typeof s.name === "string" ? s.name.slice(0, 18) : SPECIES[s.species].name,
+        dead: !!s.dead,
+        state: cleanExpeditionState(s.state),
+      });
+    }
+    if (!team.length) return null;
+    const nodes = [];
+    for (let i = 0; i < d.nodes.length; i++) {
+      const n = d.nodes[i];
+      if (!n || typeof n !== "object") return null;
+      const kind = ["normal", "elite", "boss", "rest", "shop", "event"].includes(n.kind) ? n.kind : "normal";
+      const combat = kind === "normal" || kind === "elite" || kind === "boss";
+      const node = {
+        index: i + 1,
+        label: typeof n.label === "string" ? n.label.slice(0, 20) : "Nodo",
+        kind,
+        cleared: !!n.cleared,
+      };
+      if (combat) {
+        node.enemies = Math.max(1, Math.min(6, Math.round(Number(n.enemies) || 2)));
+        node.boost = Math.max(0.5, Math.min(1.5, Number(n.boost) || 1));
+        node.arena = ARENAS[n.arena] ? n.arena : "ruinas";
+        node.contract = MATCH_MUTATORS[n.contract] ? n.contract : "none";
+      }
+      nodes.push(node);
+    }
+    const maxRounds = nodes.length;
+    const round = Math.max(1, Math.min(maxRounds, Math.round(Number(d.round) || 1)));
+    const allowedPhases = ["briefing", "combat", "reward", "next", "rest", "shop", "event"];
+    let phase = allowedPhases.includes(d.phase) ? d.phase : "combat";
+    const currentNode = nodes[round - 1];
+    if (phase === "rest" && currentNode.kind !== "rest") phase = "combat";
+    if (phase === "shop" && currentNode.kind !== "shop") phase = "combat";
+    if (phase === "event" && currentNode.kind !== "event") phase = "combat";
+    if (phase === "briefing" && round !== 1) phase = "combat";
+    const synergies = Array.isArray(d.synergies)
+      ? d.synergies.map(id => TEAM_SYNERGIES[id]).filter(Boolean)
+      : teamSynergies(team);
+    const shop = d.shop && Array.isArray(d.shop.items)
+      ? {
+          node: Math.round(Number(d.shop.node) || round),
+          message: typeof d.shop.message === "string" ? d.shop.message.slice(0, 200) : "",
+          items: d.shop.items.filter(i => i && typeof i.id === "string").slice(0, 6).map(i => ({
+            id: i.id.slice(0, 20),
+            icon: typeof i.icon === "string" ? i.icon.slice(0, 8) : "·",
+            title: typeof i.title === "string" ? i.title.slice(0, 30) : "Objeto",
+            desc: typeof i.desc === "string" ? i.desc.slice(0, 120) : "",
+            price: Math.max(0, Math.round(Number(i.price) || 0)),
+            bought: !!i.bought,
+          })),
+        }
+      : null;
+    const history = Array.isArray(d.history) ? d.history.slice(-20).map(h => ({
+      round: Math.max(1, Math.round(Number(h && h.round) || 1)),
+      winner: h && h.winner === "A" ? "A" : h && h.winner === "B" ? "B" : "draw",
+      duration: Math.max(0, Number(h && h.duration) || 0),
+      survivorsA: Math.max(0, Math.round(Number(h && h.survivorsA) || 0)),
+      survivorsB: Math.max(0, Math.round(Number(h && h.survivorsB) || 0)),
+      damageA: Math.max(0, Number(h && h.damageA) || 0),
+    })) : [];
+    return {
+      active: true,
+      seed: Number(d.seed) >>> 0,
+      round,
+      maxRounds,
+      phase,
+      coins: Math.max(0, Math.round(Number(d.coins) || 0)),
+      lastCoinGain: Math.max(0, Math.round(Number(d.lastCoinGain) || 0)),
+      team,
+      nodes,
+      synergies,
+      shop,
+      history,
+    };
+  } catch (e) {
+    return null;
+  }
+}
+
 function startExpedition() {
   if (!app.teams.A.length) return;
   const squad = app.teams.A.slice(0, 3).map((s, i) => ({
@@ -8537,7 +8701,9 @@ function startExpedition() {
     synergies: teamSynergies(squad),
     coins: 0,
     history: [],
+    phase: "briefing",
   };
+  saveExpedition();
   showExpeditionBriefing(app.expedition);
 }
 
@@ -8567,10 +8733,55 @@ function showExpeditionBriefing(t) {
   });
   const setup = document.getElementById("expSetup");
   if (setup) setup.addEventListener("click", () => {
+    clearExpeditionSave();
     hideTournamentOverlay();
     app.expedition = null;
     backToSetup(true);
   });
+}
+
+function showExpeditionResume(t) {
+  const node = t.nodes[t.round - 1] || t.nodes[0];
+  showTournamentCard(
+    '<div class="result-kicker">Expedición guardada</div>' +
+    '<h2 class="result-title" id="tournamentTitle">🧭 Continuar la run</h2>' +
+    '<p class="tourney-sub">Nodo ' + t.round + " de " + t.maxRounds + " · " + esc(node.label) +
+      " · 🪙 " + (t.coins || 0) + " chispas.</p>" +
+    expeditionRoute(t) +
+    tournamentSurvivorChips(t) +
+    '<p class="tourney-note">Si cerraste durante un combate, el nodo actual se juega desde el principio.</p>' +
+    '<div class="tournament-actions">' +
+      '<button class="btn btn-primary" id="expResume">Continuar</button>' +
+      '<button class="btn" id="expDiscard">Descartar</button>' +
+    "</div>"
+  );
+  const resume = document.getElementById("expResume");
+  if (resume) resume.addEventListener("click", () => {
+    hideTournamentOverlay();
+    resumeExpedition(t);
+  });
+  const discard = document.getElementById("expDiscard");
+  if (discard) discard.addEventListener("click", () => {
+    clearExpeditionSave();
+    app.expedition = null;
+    hideTournamentOverlay();
+    renderTeams();
+  });
+}
+
+function resumeExpedition(t) {
+  app.expedition = t;
+  app.mode = "expedition";
+  app.endShown = false;
+  saveState();
+  renderTeams();
+  if (t.phase === "briefing") showExpeditionBriefing(t);
+  else if (t.phase === "reward") showExpeditionRewards(t);
+  else if (t.phase === "next") showExpeditionNext(t, "La expedición continúa.", "Expedición recuperada");
+  else if (t.phase === "rest") showExpeditionRest(t);
+  else if (t.phase === "shop") showExpeditionShop(t, t.nodes[t.round - 1]);
+  else if (t.phase === "event") showExpeditionEvent(t);
+  else startExpeditionNode(t.round);
 }
 
 function generateExpeditionOpponent(node) {
@@ -8607,6 +8818,8 @@ function startExpeditionNode(round) {
     showExpeditionEnd(t, false);
     return;
   }
+  t.phase = node.kind === "rest" ? "rest" : node.kind === "shop" ? "shop" : node.kind === "event" ? "event" : "combat";
+  saveExpedition();
   if (node.kind === "rest") { showExpeditionRest(t, node); return; }
   if (node.kind === "shop") { showExpeditionShop(t, node); return; }
   if (node.kind === "event") { showExpeditionEvent(t, node); return; }
@@ -8670,6 +8883,8 @@ function handleExpeditionBattleEnd(battle) {
     return;
   }
   t.round++;
+  t.phase = "reward";
+  saveExpedition();
   showExpeditionRewards(t);
 }
 
@@ -8925,6 +9140,7 @@ function buyExpeditionShopItem(t, id) {
     }
   }
   shop.message = "Compraste " + item.title + result + " Te quedan " + t.coins + " chispas.";
+  saveExpedition();
   showExpeditionShop(t, t.nodes[t.round - 1]);
 }
 
@@ -8998,6 +9214,8 @@ function showExpeditionNext(t, message, kicker) {
     showExpeditionEnd(t, true);
     return;
   }
+  t.phase = "next";
+  saveExpedition();
   showTournamentCard(
     '<div class="result-kicker">' + esc(kicker || "Recompensa aplicada") + "</div>" +
     '<h2 class="result-title" id="tournamentTitle">Preparado para el nodo ' + t.round + "</h2>" +
@@ -9020,6 +9238,7 @@ function showExpeditionNext(t, message, kicker) {
 }
 
 function showExpeditionEnd(t, won) {
+  clearExpeditionSave();
   const active = t.team.filter(s => !s.dead);
   const cleared = t.nodes.filter(n => n.cleared).length;
   const totalDamage = t.history.reduce((sum, h) => sum + (h.damageA || 0), 0);
@@ -9048,6 +9267,7 @@ function showExpeditionEnd(t, won) {
   });
   const setup = document.getElementById("expSetup2");
   if (setup) setup.addEventListener("click", () => {
+    clearExpeditionSave();
     hideTournamentOverlay();
     app.expedition = null;
     backToSetup(true);
@@ -9057,6 +9277,7 @@ function showExpeditionEnd(t, won) {
 function abandonExpedition() {
   if (!window.confirm("¿Abandonar la expedición y volver a configuración?")) return;
   if (app.expedition) app.expedition.active = false;
+  clearExpeditionSave();
   hideTournamentOverlay();
   app.expedition = null;
   backToSetup(true);
@@ -9533,6 +9754,11 @@ function boot() {
   buildSprites();
   loadState();
   const replay = loadReplayFromHash();
+  const savedExpedition = replay ? null : loadExpeditionSave();
+  if (savedExpedition) {
+    app.expedition = savedExpedition;
+    app.mode = "expedition";
+  }
   applyTheme();
   renderArenaPicker();
   renderPickupLegend();
@@ -9544,6 +9770,8 @@ function boot() {
     setTimeout(() => {
       startBattle({ teams: replay.teams, arena: replay.arena, seed: replay.seed, mutator: replay.mutator });
     }, 120);
+  } else if (savedExpedition) {
+    setTimeout(() => showExpeditionResume(savedExpedition), 150);
   }
   requestAnimationFrame(loop);
 }
@@ -9557,6 +9785,7 @@ window.BattleMon = {
   get app() { return app; },
   startBattle, startTournament, startTournamentRound, handleTournamentBattleEnd, exportTournamentCreature,
   startExpedition, startExpeditionNode, handleExpeditionBattleEnd, applyExpeditionReward,
+  saveExpedition, loadExpeditionSave, clearExpeditionSave, resumeExpedition,
   buildReplayPayload, parseReplayHash,
   simulate(setup, maxTime) {
     const b = createBattle(setup);

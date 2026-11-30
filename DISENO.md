@@ -301,7 +301,8 @@ Un modo de **7 nodos** que usa hasta las 3 primeras criaturas del Equipo A. Comb
 - **Chispas:** cada victoria da `8 + nodo×2 + supervivientes×2`. El descanso puede dar +8. Se muestran en briefing, tienda, siguiente nodo y resultado final.
 - **Fin de run:** si todo el escuadrón cae, la expedición termina. Si superas los 7 nodos, pantalla de ruta completada con nodos, daño, supervivientes y chispas.
 - **Interfaz:** botón de modo, Equipo B y barras de semilla/contrato ocultos, chip `🧭 Expedición N/7`, briefing, tarjetas de recompensa, descanso, tienda, evento, siguiente nodo y pantalla final.
-- No se guarda en `localStorage`: las runs son cortas y se reinician al recargar. “Nueva expedición” reutiliza el Equipo A y resetea estados.
+- **Guardado:** la run se guarda en `battlemon.expedition.v1` en cada transición (briefing, nodo, recompensa, descanso, tienda, evento y siguiente nodo). Al recargar aparece **“Continuar la run”** con la ruta y el nodo actual. Si se cerró durante un combate, el nodo actual se juega desde el principio (no se guarda el estado interno del combate). El guardado se borra al terminar la run, abandonar, descartar o volver a configuración.
+- “Nueva expedición” reutiliza el Equipo A y resetea estados.
 - **Balance:** 10 runs automáticas con el equipo por defecto, comprando hasta 2 objetos y eligiendo recompensas según la vida: **6 completadas**; las derrotas cayeron en el nodo 5 (élite) y el 7 (jefe).
 
 ---
@@ -591,6 +592,7 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 | Reliquias por criatura (11 + sin reliquia; 3 con disparadores) | ✅ implementado |
 | Sinergias automáticas por tipo/rol | ✅ implementado |
 | Expedición roguelite de 7 nodos con descanso, tienda y evento | ✅ implementado |
+| Guardado y reanudación de expedición | ✅ implementado |
 | 4 movimientos por especie | ✅ |
 | Efectos: quemar, ralentizar, aturdir, curar, defender, empujar | ✅ |
 | Letal 1% con aviso claro | ✅ |
@@ -702,6 +704,11 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 - Abandonar expedición vuelve a configuración y limpia el estado de la run.
 - El estado de cada criatura (vida, stats, evolución, reliquia y sinergia) se conserva entre nodos sin aplicar bonus dos veces.
 - Sin errores de consola en briefing, 7 nodos, recompensas, descanso, tienda, evento, derrota, victoria y abandono.
+- Guardado: al recargar en briefing aparece “Continuar la run” y se recupera la ruta, equipo, estado, chispas y sinergia.
+- Guardado en combate: la run se reanuda en el nodo actual desde el inicio, sin guardar el estado interno del combate.
+- Guardado en recompensa, siguiente nodo y descanso: al recargar se recupera exactamente esa pantalla y no se duplican monedas ni recompensas.
+- Guardado en tienda: se conservan chispas, objetos comprados y el mensaje de compra tras recargar.
+- Descartar elimina el guardado; terminar, abandonar o volver a configuración también lo limpia.
 
 ---
 
@@ -718,13 +725,14 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 5. Contratos: probar combinaciones con torneo completo y equipos de soporte; vigilar Sequía y Sobrecarga. El contrato se fija al empezar el torneo y no cambia entre rondas.
 6. ~~Reliquias~~ ✅ primera fase (8 pasivas).
 7. ~~Sinergias de equipo por tipo/rol~~ ✅ primera fase (8 automáticas); queda vigilar el meta aleatorio y valorar sinergias de 3 piezas.
-8. ~~Expedición roguelite~~ ✅ primera versión de 5 nodos con arenas y contratos propios.
+8. ~~Expedición roguelite~~ ✅ versión actual de 7 nodos con arenas, contratos, descanso, evento, tienda y guardado.
 9. ~~Reliquias con disparadores~~ ✅ Espinas, Vínculo y Brújula.
 10. ~~Nodos alternativos de expedición~~ ✅ descanso, tienda con chispas y evento.
-11. Siguiente parte: guardado de la run de expedición en `localStorage` y nodos de tienda/evento adicionales.
-12. QA final: consola, rendimiento, responsive, guardado, atajos, partidas largas (furia/colapso).
-13. Limpiar archivos de prueba (`responsive-test.html`, `responsive-battle-test.html`) cuando ya no se necesiten.
-14. Añadir un README breve de uso si se quiere separar de este documento.
+11. ~~Guardado y reanudación de expedición~~ ✅ en `battlemon.expedition.v1`.
+12. Siguientes partes: más variantes de evento/tienda y, si se quiere, guardado de torneo.
+13. QA final: consola, rendimiento, responsive, guardado, atajos, partidas largas (furia/colapso).
+14. Limpiar archivos de prueba (`responsive-test.html`, `responsive-battle-test.html`) cuando ya no se necesiten.
+15. Añadir un README breve de uso si se quiere separar de este documento.
 
 ---
 
@@ -773,13 +781,16 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 - **Fase 3:** se añaden 8 sinergias automáticas de equipo: 4 por tipo, 3 por rol (Tanque/Veloz/Sanador) y Armonía por diversidad.
 - Las sinergias se muestran en configuración, panel de combate, spawn y registro; se acumulan tipo + rol y Armonía solo actúa como premio de diversidad.
 - Se ajustan con pruebas controladas (misma composición, sinergia en un bando) y los defaults quedan en A 52,7% / B 47,3% sobre 600 combates.
-- **Fase 4:** se añade la Expedición roguelite de 5 nodos con ruta de arenas y contratos, recompensas entre nodos, vida/evoluciones persistentes y pantalla de victoria/derrota.
+- **Fase 4:** se añade la Expedición roguelite (inicialmente 5 nodos; ampliada a 7 en la fase 6) con ruta de arenas y contratos, recompensas entre nodos, vida/evoluciones persistentes y pantalla de victoria/derrota.
 - La expedición usa hasta 3 criaturas del Equipo A, oculta Equipo B y las barras de semilla/contrato, y muestra el progreso con un chip propio.
 - Se valida con 10 runs automáticas: 5 completadas, derrotas en nodos 3-5.
 - **Fase 5:** se añaden 3 reliquias con disparadores: Espinas (refleja daño al recibir golpe), Vínculo (autocura al curar aliados) y Brújula (bonus al recoger objetos).
 - Se prueba cada disparador por separado y 300 combates 3v3 con las 11 reliquias, sin errores de consola.
 - **Fase 6:** la expedición pasa a 7 nodos con descanso, evento y tienda; se añaden chispas, compras múltiples y nodos sin combate intercalados.
-- Se valida el flujo completo de los 7 nodos y 10 runs automáticas con 6 completadas; queda como siguiente parte el guardado de runs.
+- Se valida el flujo completo de los 7 nodos y 10 runs automáticas con 6 completadas.
+- **Fase 7:** se añade guardado de la expedición en `battlemon.expedition.v1`, con reanudación por fase (briefing, combate, recompensa, siguiente nodo, descanso, tienda y evento).
+- Al recargar se ofrece “Continuar la run”; un combate interrumpido se reinicia desde el inicio del nodo. El guardado se borra al terminar, abandonar, descartar o volver a configuración.
+- Se prueba la reanudación en cada fase, incluida una compra de tienda con chispas y objeto ya comprado.
 
 ---
 

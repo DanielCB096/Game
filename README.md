@@ -62,6 +62,7 @@ En el selector de modo también están **Torneo** (3 rondas) y **Expedición** (
 - Curas y buffs de área, además de golpes con alcance múltiple para los movimientos que lo permiten.
 - **Modo torneo de 3 rondas:** equipo y vida persistentes, rivales automáticos, recompensas entre rondas, reintento y pantalla de campeón.
 - **Expedición roguelite de 7 nodos:** escuadrón de hasta 3 criaturas, combates con arena/contrato propios, descanso, evento, tienda con chispas y recompensas; vida, reliquias y evoluciones persisten.
+- **Guardado de expedición:** la run se conserva en `localStorage` y al recargar aparece “Continuar la run” desde el nodo y la fase guardados.
 - **Laboratorio de balance:** 20/50/100 simulaciones, winrate, duración, letales, evoluciones y rendimiento por criatura.
 - Registro, pausa, velocidad, resultado con MVP, guardado local y temas.
 - Responsive para escritorio, tablet y móvil.
