@@ -1074,6 +1074,7 @@ main { max-width: 1520px; margin: 0 auto; padding: clamp(16px, 2.4vw, 28px) clam
 }
 .mode-options {
   display: inline-flex;
+  flex-wrap: wrap;
   padding: 3px;
   gap: 3px;
   border: 1px solid var(--line);
@@ -1194,6 +1195,53 @@ main { max-width: 1520px; margin: 0 auto; padding: clamp(16px, 2.4vw, 28px) clam
   color: var(--muted);
   font-size: 11px;
   line-height: 1.5;
+}
+
+.exp-route {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin: 14px 0 8px;
+}
+.exp-node {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 7px;
+  min-height: 94px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel-2);
+  font-size: 9.5px;
+  color: var(--muted);
+}
+.exp-node.current {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--panel-2));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent) inset;
+}
+.exp-node.done { opacity: .62; }
+.exp-node .exp-index {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  font-family: var(--mono);
+  font-size: 8px;
+  color: var(--faint);
+}
+.exp-node b { color: var(--text); font-size: 10px; }
+.exp-node .exp-arena { font-size: 16px; line-height: 1; }
+.exp-node small { font-size: 9px; line-height: 1.15; }
+.exp-node .exp-contract { font-size: 9px; line-height: 1.2; }
+.exp-node .exp-enemies {
+  margin-top: auto;
+  font-family: var(--mono);
+  font-size: 8px;
+  color: var(--faint);
+}
+@media (max-width: 620px) {
+  .exp-route { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 .lab-options {
@@ -1428,6 +1476,7 @@ main { max-width: 1520px; margin: 0 auto; padding: clamp(16px, 2.4vw, 28px) clam
       <div class="mode-options" role="group" aria-label="Modo de juego">
         <button class="mode-btn active" data-mode="single">⚔ Combate único</button>
         <button class="mode-btn" data-mode="tournament">🏆 Torneo 3 rondas</button>
+        <button class="mode-btn" data-mode="expedition">🧭 Expedición</button>
         <button class="mode-btn" data-mode="lab">🔬 Laboratorio</button>
       </div>
       <p id="modeHint">Dos equipos, un combate. Configura a ambos y observa.</p>
@@ -7099,6 +7148,7 @@ const app = {
   theme: "auto",
   mode: "single",
   tournament: null,
+  expedition: null,
   labCount: 50,
   lab: null,
   seed: "",
@@ -7131,7 +7181,7 @@ function loadState() {
         }
       }
       if (data && ARENAS[data.arena]) app.arena = data.arena;
-      if (data && (data.mode === "single" || data.mode === "tournament" || data.mode === "lab")) app.mode = data.mode;
+      if (data && (data.mode === "single" || data.mode === "tournament" || data.mode === "expedition" || data.mode === "lab")) app.mode = data.mode;
       if (data && [20, 50, 100].includes(Number(data.labCount))) app.labCount = Number(data.labCount);
       if (data && (typeof data.seed === "string" || typeof data.seed === "number")) app.seed = String(data.seed);
       if (data && MATCH_MUTATORS[data.mutator]) app.mutator = data.mutator;
@@ -7351,11 +7401,13 @@ function renderMode() {
     b.classList.toggle("active", b.dataset.mode === app.mode);
   });
   const grid = document.getElementById("teamsGrid");
-  if (grid) grid.classList.toggle("solo", app.mode === "tournament");
+  if (grid) grid.classList.toggle("solo", app.mode === "tournament" || app.mode === "expedition");
   const labOptions = document.getElementById("labOptions");
   if (labOptions) labOptions.classList.toggle("hidden", app.mode !== "lab");
   const seedBar = document.getElementById("seedBar");
   if (seedBar) seedBar.classList.toggle("hidden", app.mode !== "single");
+  const contractBar = document.getElementById("contractBar");
+  if (contractBar) contractBar.classList.toggle("hidden", app.mode === "expedition");
   const seedInput = document.getElementById("seedInput");
   if (seedInput && seedInput.value !== (app.seed || "")) seedInput.value = app.seed || "";
   renderMutatorPicker();
@@ -7366,22 +7418,32 @@ function renderMode() {
   if (hint) {
     hint.textContent = app.mode === "tournament"
       ? "Tu Equipo A se enfrenta a 3 rivales automáticos. La vida y las evoluciones persisten entre rondas."
-      : app.mode === "lab"
-        ? "Simula el enfrentamiento actual muchas veces y mide winrate, duración y rendimiento por criatura."
-        : "Dos equipos, un combate. Configura a ambos y observa.";
+      : app.mode === "expedition"
+        ? "5 nodos con arena y contrato propios. Vida, reliquias y evoluciones persisten; elige recompensa tras cada victoria."
+        : app.mode === "lab"
+          ? "Simula el enfrentamiento actual muchas veces y mide winrate, duración y rendimiento por criatura."
+          : "Dos equipos, un combate. Configura a ambos y observa.";
   }
 }
 
 function updateSummary() {
   const a = app.teams.A.length, b = app.teams.B.length;
   const tournament = app.mode === "tournament";
+  const expedition = app.mode === "expedition";
   const lab = app.mode === "lab";
-  const ready = tournament ? a >= 1 : a >= 1 && b >= 1;
+  const ready = tournament || expedition ? a >= 1 : a >= 1 && b >= 1;
   const title = document.getElementById("lineupTitle");
   const summary = document.getElementById("lineupSummary");
   const btn = document.getElementById("btnStart");
   const arena = ARENAS[app.arena] || ARENAS.aleatoria;
-  if (tournament) {
+  if (expedition) {
+    const squad = Math.min(3, a);
+    title.textContent = "Expedición · " + squad + (squad === 1 ? " criatura" : " criaturas") + " · 5 nodos";
+    summary.textContent = ready
+      ? "Usa hasta 3 criaturas del Equipo A. Cada nodo tiene arena y contrato propios; vida, reliquias y evoluciones persisten. Elige recompensa tras cada victoria."
+      : "Necesitas al menos una criatura en el Equipo A para iniciar la expedición.";
+    btn.textContent = "🧭 Iniciar expedición";
+  } else if (tournament) {
     title.textContent = "Torneo · " + a + (a === 1 ? " criatura" : " criaturas") + " · 3 rondas";
     summary.textContent = ready
       ? "Tu equipo se enfrenta a rivales automáticos. Entre rondas eliges recompensa; vida y evoluciones persisten."
@@ -7471,6 +7533,7 @@ function startBattle(setup, options) {
   if (setup.synergies) snapshot.synergies = JSON.parse(JSON.stringify(setup.synergies));
   const battle = createBattle(snapshot);
   battle.isTournament = !!opts.tournament;
+  battle.isExpedition = !!opts.expedition;
   buildArenaArt(battle.arena);
   app.battle = battle;
   app.lastSetup = snapshot;
@@ -7511,6 +7574,7 @@ function backToSetup(skipConfirm) {
   hideEvolutionOverlay();
   hideTournamentOverlay();
   app.tournament = null;
+  app.expedition = null;
   app.battle = null;
   showScreen("setup");
   renderTeams();
@@ -7518,7 +7582,10 @@ function backToSetup(skipConfirm) {
 
 function restartBattle() {
   if (!app.lastSetup) return;
-  startBattle(app.lastSetup, { tournament: !!(app.tournament && app.tournament.active) });
+  startBattle(app.lastSetup, {
+    tournament: !!(app.tournament && app.tournament.active),
+    expedition: !!(app.expedition && app.expedition.active),
+  });
 }
 
 /* ---------- pausa y velocidad ---------- */
@@ -7672,10 +7739,13 @@ function updateChips() {
   document.getElementById("chipA").innerHTML = "Equipo A <b>" + a + "</b>";
   document.getElementById("chipB").innerHTML = "Equipo B <b>" + bb + "</b>";
   const tour = app.tournament;
+  const exp = app.expedition;
   const tourChip = document.getElementById("chipTournament");
-  const showTour = !!(tour && tour.active && b.isTournament);
-  tourChip.classList.toggle("hidden", !showTour);
-  if (showTour) tourChip.innerHTML = "🏆 Ronda <b>" + tour.round + "/" + tour.maxRounds + "</b>";
+  const showExp = !!(exp && exp.active && b.isExpedition);
+  const showTour = !!(tour && tour.active && b.isTournament) && !showExp;
+  tourChip.classList.toggle("hidden", !showExp && !showTour);
+  if (showExp) tourChip.innerHTML = "🧭 Expedición <b>" + exp.round + "/" + exp.maxRounds + "</b>";
+  else if (showTour) tourChip.innerHTML = "🏆 Ronda <b>" + tour.round + "/" + tour.maxRounds + "</b>";
   const evChip = document.getElementById("chipEvent");
   if (b.event) {
     evChip.classList.remove("hidden");
@@ -8312,6 +8382,352 @@ function abandonTournament() {
   backToSetup(true);
 }
 
+/* ---------- expedición roguelite ---------- */
+const EXPEDITION_LABELS = ["Exploración", "Emboscada", "Travesía", "Élite", "Jefe"];
+const EXPEDITION_BOOSTS = [0.75, 0.85, 0.95, 1.05, 1.15];
+
+function expeditionCounts(squadSize) {
+  if (squadSize >= 3) return [2, 2, 3, 3, 3];
+  if (squadSize === 2) return [2, 2, 2, 2, 3];
+  return [1, 1, 2, 2, 2];
+}
+
+function expeditionRoute(t) {
+  let html = '<div class="exp-route">';
+  for (const n of t.nodes) {
+    const arena = ARENAS[n.arena] || ARENAS.aleatoria;
+    const contract = MATCH_MUTATORS[n.contract] || MATCH_MUTATORS.none;
+    const cls = n.cleared ? "done" : n.index === t.round ? "current" : "";
+    html += '<div class="exp-node ' + cls + '">' +
+      '<span class="exp-index">' + n.index + "</span>" +
+      '<span class="exp-arena">' + (arena.icon || "·") + "</span>" +
+      "<b>" + esc(n.label) + "</b>" +
+      "<small>" + esc(arena.name) + "</small>" +
+      '<span class="exp-contract" style="color:' + contract.color + '">' + contract.icon + " " + esc(contract.name) + "</span>" +
+      '<span class="exp-enemies">' + n.enemies + " rivales</span>" +
+    "</div>";
+  }
+  return html + "</div>";
+}
+
+function startExpedition() {
+  if (!app.teams.A.length) return;
+  const squad = app.teams.A.slice(0, 3).map((s, i) => ({
+    tid: "x" + i + "-" + Math.random().toString(36).slice(2, 8),
+    species: s.species,
+    personality: s.personality,
+    relic: s.relic || "none",
+    name: s.name || SPECIES[s.species].name,
+    state: null,
+    dead: false,
+  }));
+  const seed = (Math.random() * 4294967295) >>> 0;
+  const rng = mulberry32(seed ^ 0x5bf03635);
+  const arenas = shuffle(rng, ARENA_IDS.filter(id => id !== "aleatoria"));
+  const contracts = shuffle(rng, MUTATOR_IDS.filter(id => id !== "none"));
+  const counts = expeditionCounts(squad.length);
+  const nodes = EXPEDITION_LABELS.map((label, i) => ({
+    index: i + 1,
+    label,
+    kind: i === 4 ? "boss" : i === 3 ? "elite" : "normal",
+    arena: arenas[i] || "ruinas",
+    contract: i === 0 ? "none" : (contracts[i - 1] || "none"),
+    enemies: counts[i],
+    boost: EXPEDITION_BOOSTS[i],
+    cleared: false,
+  }));
+  app.expedition = {
+    active: true,
+    seed,
+    round: 1,
+    maxRounds: 5,
+    team: squad,
+    nodes,
+    synergies: teamSynergies(squad),
+    history: [],
+  };
+  showExpeditionBriefing(app.expedition);
+}
+
+function showExpeditionBriefing(t) {
+  const node = t.nodes[0];
+  const arena = ARENAS[node.arena] || ARENAS.aleatoria;
+  const contract = MATCH_MUTATORS[node.contract] || MATCH_MUTATORS.none;
+  const syn = t.synergies.length
+    ? t.synergies.map(s => s.icon + " " + s.name + " (" + s.short + ")").join(" · ")
+    : "Sin sinergia activa";
+  showTournamentCard(
+    '<div class="result-kicker">Expedición · ruta ' + t.seed + "</div>" +
+    '<h2 class="result-title" id="tournamentTitle">🧭 Ruta de 5 nodos</h2>' +
+    '<p class="tourney-sub">Escuadrón de ' + t.team.length +
+      (t.team.length === 1 ? " criatura." : " criaturas.") +
+      " La vida, las reliquias y las evoluciones persisten. Elige una recompensa tras cada victoria.</p>" +
+    expeditionRoute(t) +
+    tournamentSurvivorChips(t) +
+    '<p class="tourney-note">Sinergia del escuadrón: ' + esc(syn) + "</p>" +
+    '<p class="tourney-note">Nodo 1: ' + esc(node.label) + " · " + esc(arena.name) + " · " +
+      contract.icon + " " + esc(contract.name) + " · " + node.enemies + " rivales.</p>" +
+    '<div class="tournament-actions">' +
+      '<button class="btn btn-primary" id="expStart">Comenzar expedición</button>' +
+      '<button class="btn" id="expSetup">Cambiar equipos</button>' +
+    "</div>"
+  );
+  const start = document.getElementById("expStart");
+  if (start) start.addEventListener("click", () => {
+    hideTournamentOverlay();
+    startExpeditionNode(1);
+  });
+  const setup = document.getElementById("expSetup");
+  if (setup) setup.addEventListener("click", () => {
+    hideTournamentOverlay();
+    app.expedition = null;
+    backToSetup(true);
+  });
+}
+
+function generateExpeditionOpponent(node) {
+  const slots = [];
+  const relicChance = node.kind === "boss" ? 1 : node.kind === "elite" ? 0.75 : node.boost >= 0.95 ? 0.45 : 0;
+  for (let i = 0; i < node.enemies; i++) {
+    const sp = SPECIES[pick(Math.random, SPECIES_IDS)];
+    const special = (node.kind === "boss" || node.kind === "elite") && i === 0;
+    const state = makeStateForSpecies(sp, special, node.boost);
+    const relic = Math.random() < relicChance
+      ? pick(Math.random, RELIC_IDS.filter(id => id !== "none"))
+      : "none";
+    slots.push({
+      species: sp.id,
+      personality: pick(Math.random, Object.keys(PERSONALITIES)),
+      relic,
+      name: special ? EVOLUTION_FORMS[sp.id] : sp.name,
+      state,
+      tid: "exp-" + node.index + "-" + i,
+    });
+  }
+  return slots;
+}
+
+function startExpeditionNode(round) {
+  const t = app.expedition;
+  if (!t || !t.active) return;
+  const node = t.nodes[round - 1];
+  if (!node) return;
+  t.round = round;
+  const active = t.team.filter(s => !s.dead && (!s.state || s.state.hp > 0));
+  if (!active.length) {
+    t.active = false;
+    showExpeditionEnd(t, false);
+    return;
+  }
+  t.roundStartTeam = JSON.parse(JSON.stringify(t.team));
+  const opponents = generateExpeditionOpponent(node);
+  const setup = {
+    teams: {
+      A: active.map(s => ({
+        tid: s.tid,
+        species: s.species,
+        personality: s.personality,
+        relic: s.relic || "none",
+        name: s.name,
+        state: s.state,
+      })),
+      B: opponents,
+    },
+    arena: node.arena,
+    mutator: node.contract,
+    synergies: {
+      A: t.synergies || teamSynergies(t.team),
+      B: teamSynergies(opponents),
+    },
+  };
+  startBattle(setup, { expedition: true });
+  updateChips();
+}
+
+function handleExpeditionBattleEnd(battle) {
+  const t = app.expedition;
+  if (!t || !t.active || app.endShown) return;
+  app.endShown = true;
+  for (const slot of t.team) {
+    if (slot.dead) continue;
+    const c = battle.creatures.find(x => x.team === "A" && x.tid === slot.tid);
+    if (!c) continue;
+    slot.state = exportTournamentCreature(c);
+    slot.dead = !c.alive;
+  }
+  const node = t.nodes[t.round - 1];
+  if (node) node.cleared = battle.winner === "A";
+  t.history.push({
+    round: t.round,
+    winner: battle.winner,
+    duration: battle.overAt || battle.time,
+    survivorsA: battle.creatures.filter(c => c.team === "A" && c.alive).length,
+    survivorsB: battle.creatures.filter(c => c.team === "B" && c.alive).length,
+    damageA: battle.stats.damageA,
+  });
+  if (battle.winner !== "A") {
+    t.active = false;
+    showExpeditionEnd(t, false);
+    return;
+  }
+  if (t.round >= t.maxRounds) {
+    t.active = false;
+    showExpeditionEnd(t, true);
+    return;
+  }
+  t.round++;
+  showExpeditionRewards(t);
+}
+
+function buildExpeditionRewards() {
+  return [
+    { id: "heal", icon: "✚", title: "Vendas", desc: "Cura un 45% de la vida máxima a los vivos. Si hay un caído, lo revive al 40%.", tag: "Curación" },
+    { id: "train", icon: "⚔", title: "Entrenamiento", desc: "+2 ATK, +2 DEF y +10 PV máximos para los supervivientes.", tag: "Estadísticas" },
+    { id: "crystal", icon: "✦", title: "Cristal de evolución", desc: "Evoluciona a un superviviente o mejora uno de sus ataques.", tag: "Evolución" },
+  ];
+}
+
+function showExpeditionRewards(t) {
+  const rewards = buildExpeditionRewards(t);
+  const next = t.nodes[t.round - 1];
+  const nextArena = next ? ARENAS[next.arena] || ARENAS.aleatoria : null;
+  const nextContract = next ? MATCH_MUTATORS[next.contract] || MATCH_MUTATORS.none : MATCH_MUTATORS.none;
+  showTournamentCard(
+    '<div class="result-kicker">Expedición · nodo ' + (t.round - 1) + " superado</div>" +
+    '<h2 class="result-title" id="tournamentTitle">Elige una recompensa</h2>' +
+    '<p class="tourney-sub">Quedan ' + t.team.filter(s => !s.dead).length + " criaturas en pie." +
+      (next ? " Próximo nodo: " + esc(next.label) + " · " + esc(nextArena.name) + " · " +
+        nextContract.icon + " " + esc(nextContract.name) + " · " + next.enemies + " rivales." : "") + "</p>" +
+    expeditionRoute(t) +
+    tournamentSurvivorChips(t) +
+    '<div class="reward-grid">' + rewards.map(r =>
+      '<button class="reward-card" data-exp-reward="' + r.id + '">' +
+        '<span class="reward-icon">' + r.icon + "</span>" +
+        "<b>" + esc(r.title) + "</b>" +
+        "<small>" + esc(r.desc) + "</small>" +
+        '<span class="reward-tag">' + esc(r.tag) + "</span>" +
+      "</button>"
+    ).join("") + "</div>" +
+    '<div class="tournament-actions"><button class="btn" id="expAbandon">Abandonar expedición</button></div>'
+  );
+  const card = document.getElementById("tournamentCard");
+  card.querySelectorAll("[data-exp-reward]").forEach(btn => {
+    btn.addEventListener("click", () => applyExpeditionReward(t, btn.dataset.expReward));
+  });
+  const abandon = document.getElementById("expAbandon");
+  if (abandon) abandon.addEventListener("click", abandonExpedition);
+}
+
+function applyExpeditionReward(t, id) {
+  if (!t || !t.active || t.round > t.maxRounds) return;
+  const active = t.team.filter(s => !s.dead);
+  let message = "";
+  if (id === "heal") {
+    for (const s of active) {
+      const st = ensureTournamentState(s);
+      st.hp = Math.min(st.maxHp, Math.round(st.hp + st.maxHp * 0.45));
+    }
+    const dead = t.team.filter(s => s.dead);
+    if (dead.length) {
+      const slot = pick(Math.random, dead);
+      const st = ensureTournamentState(slot);
+      slot.dead = false;
+      st.hp = Math.max(1, Math.round(st.maxHp * 0.4));
+      message = "El escuadrón recupera un 45% de vida y " + slot.name + " vuelve al 40%.";
+    } else {
+      message = "El escuadrón recupera un 45% de su vida máxima.";
+    }
+  } else if (id === "train") {
+    for (const s of active) {
+      const st = ensureTournamentState(s);
+      st.maxHp += 10;
+      st.baseMaxHp += 10;
+      st.hp = Math.min(st.maxHp, st.hp + 10);
+      st.atk += 2;
+      st.baseAtk += 2;
+      st.def += 2;
+      st.baseDef += 2;
+    }
+    message = "Los supervivientes ganan +2 ATK, +2 DEF y +10 PV máximos.";
+  } else if (id === "crystal") {
+    const slot = pick(Math.random, active);
+    message = evolveTournamentSlot(slot);
+  }
+  showExpeditionNext(t, message);
+}
+
+function showExpeditionNext(t, message) {
+  const next = t.nodes[t.round - 1];
+  if (!next) {
+    showExpeditionEnd(t, true);
+    return;
+  }
+  const arena = ARENAS[next.arena] || ARENAS.aleatoria;
+  const contract = MATCH_MUTATORS[next.contract] || MATCH_MUTATORS.none;
+  showTournamentCard(
+    '<div class="result-kicker">Recompensa aplicada</div>' +
+    '<h2 class="result-title" id="tournamentTitle">Preparado para el nodo ' + t.round + "</h2>" +
+    '<p class="tourney-sub">' + esc(message) + "</p>" +
+    expeditionRoute(t) +
+    tournamentSurvivorChips(t) +
+    '<p class="tourney-note">Nodo ' + t.round + ": " + esc(next.label) + " · " + esc(arena.name) +
+      " · " + contract.icon + " " + esc(contract.name) + " · " + next.enemies + " rivales.</p>" +
+    '<div class="tournament-actions">' +
+      '<button class="btn btn-primary" id="expNext">Entrar al nodo ' + t.round + " →</button>" +
+      '<button class="btn" id="expAbandon">Abandonar</button>' +
+    "</div>"
+  );
+  const nextBtn = document.getElementById("expNext");
+  if (nextBtn) nextBtn.addEventListener("click", () => {
+    hideTournamentOverlay();
+    startExpeditionNode(t.round);
+  });
+  const abandon = document.getElementById("expAbandon");
+  if (abandon) abandon.addEventListener("click", abandonExpedition);
+}
+
+function showExpeditionEnd(t, won) {
+  const active = t.team.filter(s => !s.dead);
+  const cleared = t.history.filter(h => h.winner === "A").length;
+  const totalDamage = t.history.reduce((sum, h) => sum + (h.damageA || 0), 0);
+  showTournamentCard(
+    '<div class="result-kicker">' + (won ? "Expedición completada" : "Expedición finalizada") + "</div>" +
+    '<h2 class="result-title" id="tournamentTitle">' + (won ? "🏆 ¡Ruta completada!" : "La ruta termina aquí") + "</h2>" +
+    '<p class="tourney-sub">' + (won
+      ? "Has superado los 5 nodos con " + active.length + (active.length === 1 ? " criatura en pie." : " criaturas en pie.")
+      : "El escuadrón cayó en el nodo " + t.round + " de " + t.maxRounds + ".") + "</p>" +
+    expeditionRoute(t) +
+    tournamentSurvivorChips(t) +
+    '<div class="tourney-result-line"><span>Nodos superados</span><b>' + cleared + "/" + t.maxRounds + "</b></div>" +
+    '<div class="tourney-result-line"><span>Daño total del equipo</span><b>' + Math.round(totalDamage) + "</b></div>" +
+    '<div class="tourney-result-line"><span>Supervivientes</span><b>' + active.length + "/" + t.team.length + "</b></div>" +
+    '<div class="tournament-actions" style="margin-top:18px">' +
+      '<button class="btn btn-primary" id="expRetry">Nueva expedición</button>' +
+      '<button class="btn" id="expSetup2">Cambiar equipos</button>' +
+    "</div>"
+  );
+  const retry = document.getElementById("expRetry");
+  if (retry) retry.addEventListener("click", () => {
+    hideTournamentOverlay();
+    showScreen("setup");
+    startExpedition();
+  });
+  const setup = document.getElementById("expSetup2");
+  if (setup) setup.addEventListener("click", () => {
+    hideTournamentOverlay();
+    app.expedition = null;
+    backToSetup(true);
+  });
+}
+
+function abandonExpedition() {
+  if (!window.confirm("¿Abandonar la expedición y volver a configuración?")) return;
+  if (app.expedition) app.expedition.active = false;
+  hideTournamentOverlay();
+  app.expedition = null;
+  backToSetup(true);
+}
+
 /* ---------- laboratorio de balance ---------- */
 function hideLabOverlay() {
   const ov = document.getElementById("labOverlay");
@@ -8574,7 +8990,7 @@ function bindEvents() {
   document.querySelectorAll(".mode-btn").forEach(btn => {
     btn.addEventListener("click", () => {
       const mode = btn.dataset.mode;
-      app.mode = mode === "tournament" || mode === "lab" ? mode : "single";
+      app.mode = mode === "tournament" || mode === "expedition" || mode === "lab" ? mode : "single";
       saveState();
       renderTeams();
     });
@@ -8640,6 +9056,10 @@ function bindEvents() {
     if (!app.teams.A.length) return;
     if (app.mode === "tournament") {
       startTournament();
+      return;
+    }
+    if (app.mode === "expedition") {
+      startExpedition();
       return;
     }
     if (!app.teams.B.length) return;
@@ -8762,7 +9182,8 @@ function loop(now) {
     if (battle.over && !battle.evo) {
       if (!app.overSince) app.overSince = now;
       if (!app.endShown && now - app.overSince > 1150) {
-        if (battle.isTournament) handleTournamentBattleEnd(battle);
+        if (battle.isExpedition) handleExpeditionBattleEnd(battle);
+        else if (battle.isTournament) handleTournamentBattleEnd(battle);
         else showResult(battle);
       }
     } else if (!battle.over) {
@@ -8801,6 +9222,7 @@ window.BattleMon = {
   typeMultiplier, groundMods, estimateDamage, applyMoveEffect, killCreature,
   get app() { return app; },
   startBattle, startTournament, startTournamentRound, handleTournamentBattleEnd, exportTournamentCreature,
+  startExpedition, startExpeditionNode, handleExpeditionBattleEnd, applyExpeditionReward,
   buildReplayPayload, parseReplayHash,
   simulate(setup, maxTime) {
     const b = createBattle(setup);
