@@ -238,6 +238,21 @@ Cada criatura puede evolucionar **una vez por combate**.
 
 **Estado:** implementado. Verificado: victoria completa con equipo de 6, derrota y reintento de ronda, persistencia de evolución y HP, recompensas y campeón. Pendiente de ajustar dificultad con más partidas y de probar el layout móvil del torneo.
 
+### 6.7 Laboratorio de balance (implementado)
+
+- **Modo:** tercer botón de configuración, “🔬 Laboratorio”.
+- Simula el enfrentamiento actual **20, 50 o 100 veces** con la IA, la arena seleccionada y sin cinemáticas.
+- Progreso en vivo con barra y contador; se puede cancelar.
+- Resultados:
+  - Winrate del Equipo A / B / empates y barra comparativa.
+  - Número de combates, duración media/mín/máx, letales del 1%, evoluciones y objetos recogidos.
+  - Tabla por criatura: combates, daño total, daño medio, bajas, curación, porcentaje de supervivencia y número de evoluciones.
+- Botones para repetir la tanda o cerrar y ajustar equipos.
+- La simulación corre en segundo plano con `setTimeout`, un combate por turno, para no bloquear la interfaz.
+- `BattleMon.simulate` desactiva las cinemáticas de evolución; el laboratorio también.
+
+**Estado:** implementado y verificado con 20 combates. En la muestra: Equipo A 35% / Equipo B 65%, duración media 0:25, 7 letales, 14 evoluciones y 27 objetos. El laboratorio confirma que el balance por defecto sigue siendo mejorable.
+
 ---
 
 ## 7. Objetos del mapa (implementado)
@@ -355,6 +370,7 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 | Evolución de criatura (2 bajas / 2 cristales) | ✅ implementado; ajustar snowball |
 | Modo torneo de 3 rondas | ✅ implementado; ajustar dificultad y móvil |
 | Recompensas y persistencia del torneo | ✅ |
+| Laboratorio de balance (20/50/100 sims) | ✅ implementado |
 | Registro, pausa, velocidad, resultado | ✅ |
 | Guardado local y atajos | ✅ |
 | Tema claro/oscuro/auto | ✅ |
@@ -392,6 +408,8 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 - Reintento probado con un equipo de 1 criatura: restaura la ronda, el historial fallido se descarta y la batalla vuelve a empezar.
 - Modo único sigue funcionando; el Equipo B se oculta en modo torneo y reaparece al cambiarlo.
 - Sin errores de consola en las pruebas de torneo.
+- Laboratorio probado con 20 combates: resultados, tabla por criatura, winrate, progreso y cierre sin errores.
+- Cambio laboratorio → combate único → equipos visibles verificado.
 
 ---
 
@@ -427,6 +445,7 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 - Se añade evolución de criatura por 2 bajas o 2 cristales: formas, stats, aura, corona, banner y tarjeta evolucionada.
 - Se añade cinemática de evolución que pausa la simulación, con cola y botón Saltar.
 - Se añade el modo torneo de 3 rondas: equipo persistente, rivales automáticos, recompensas, reintento y campeón.
+- Se añade el laboratorio de balance con 20/50/100 simulaciones, winrate y rendimiento por criatura.
 - Se publica el proyecto en GitHub: https://github.com/DanielCB096/Game
 - Se crea este documento para conservar todas las decisiones.
 

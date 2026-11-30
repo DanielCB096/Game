@@ -1071,6 +1071,75 @@ main { max-width: 1520px; margin: 0 auto; padding: clamp(16px, 2.4vw, 28px) clam
   line-height: 1.5;
 }
 
+.lab-options {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: -4px 2px 18px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--panel) 82%, transparent);
+}
+.lab-options > span { font-size: 11px; color: var(--muted); }
+.lab-options small { font-size: 10.5px; color: var(--faint); flex: 1 1 260px; }
+.lab-card {
+  width: min(880px, 100%);
+  max-height: min(88vh, 900px);
+  overflow-y: auto;
+  text-align: left;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-2) transparent;
+}
+.lab-card h2 { text-align: center; }
+.lab-progress {
+  height: 8px;
+  margin: 18px auto 8px;
+  max-width: 460px;
+  border-radius: 99px;
+  background: var(--panel-3);
+  overflow: hidden;
+}
+.lab-progress i {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--team-a), var(--accent));
+  transition: width .12s linear;
+}
+.lab-progress-text { text-align: center; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.lab-winbar {
+  display: flex;
+  height: 24px;
+  margin: 16px 0 7px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--panel-3);
+  border: 1px solid var(--line);
+}
+.lab-winbar span { display: grid; place-items: center; min-width: 2px; color: #071018; font-size: 10px; font-weight: 800; overflow: hidden; transition: width .3s ease; }
+.lab-winbar .wa { background: linear-gradient(90deg, #3faadf, #6bdcff); }
+.lab-winbar .wb { background: linear-gradient(90deg, #ff9a76, #ff6b5e); }
+.lab-winbar .wd { background: var(--panel-3); color: var(--muted); }
+.lab-winline { display: flex; justify-content: space-between; gap: 10px; font-size: 11px; color: var(--muted); }
+.lab-winline b { color: var(--text); }
+.lab-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 16px 0 18px; }
+.lab-stat { padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); }
+.lab-stat b { display: block; font-size: 17px; letter-spacing: -.02em; }
+.lab-stat small { display: block; margin-top: 2px; color: var(--faint); font-size: 9px; text-transform: uppercase; letter-spacing: .08em; }
+.lab-table-wrap { max-height: 320px; overflow: auto; border: 1px solid var(--line); border-radius: 11px; }
+.lab-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.lab-table th { position: sticky; top: 0; z-index: 1; background: var(--panel-2); color: var(--muted); text-align: right; padding: 7px 9px; font-weight: 600; white-space: nowrap; }
+.lab-table th:first-child, .lab-table td:first-child { text-align: left; }
+.lab-table td { padding: 7px 9px; border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent); text-align: right; font-variant-numeric: tabular-nums; }
+.lab-table tbody tr:hover { background: var(--panel-2); }
+.lab-team-dot { width: 6px; height: 6px; border-radius: 99px; display: inline-block; margin-right: 5px; }
+.lab-team-dot.a { background: var(--team-a); }
+.lab-team-dot.b { background: var(--team-b); }
+.lab-note { margin: 12px 0 4px; color: var(--faint); font-size: 10.5px; line-height: 1.5; }
+
 
 /* ---------- responsive ---------- */
 @media (max-width: 1180px) {
@@ -1105,6 +1174,10 @@ main { max-width: 1520px; margin: 0 auto; padding: clamp(16px, 2.4vw, 28px) clam
   .reward-card .reward-tag { display: none; }
   .mode-bar { align-items: flex-start; }
   .mode-bar p { flex-basis: 100%; }
+  .lab-options small { flex-basis: 100%; }
+  .lab-stats { grid-template-columns: repeat(2, 1fr); }
+  .lab-table-wrap { max-height: 260px; }
+  .lab-table th, .lab-table td { padding: 6px; }
   .setup-hero { padding-bottom: 16px; }
   .setup-hero p { font-size: 13px; }
   .start-bar { flex-wrap: wrap; padding: 12px; position: static; }
@@ -1209,8 +1282,19 @@ main { max-width: 1520px; margin: 0 auto; padding: clamp(16px, 2.4vw, 28px) clam
       <div class="mode-options" role="group" aria-label="Modo de juego">
         <button class="mode-btn active" data-mode="single">⚔ Combate único</button>
         <button class="mode-btn" data-mode="tournament">🏆 Torneo 3 rondas</button>
+        <button class="mode-btn" data-mode="lab">🔬 Laboratorio</button>
       </div>
       <p id="modeHint">Dos equipos, un combate. Configura a ambos y observa.</p>
+    </div>
+
+    <div class="lab-options hidden" id="labOptions">
+      <span>Combates a simular</span>
+      <div class="seg" id="labCountSeg">
+        <button data-count="20">20</button>
+        <button data-count="50" class="active">50</button>
+        <button data-count="100">100</button>
+      </div>
+      <small>Enfrentamiento actual, arena seleccionada, sin cinemáticas. Mide winrate y rendimiento por criatura.</small>
     </div>
 
     <div class="teams-grid" id="teamsGrid"></div>
@@ -1256,6 +1340,10 @@ main { max-width: 1520px; margin: 0 auto; padding: clamp(16px, 2.4vw, 28px) clam
     </div>
   </section>
 </main>
+
+<div class="overlay hidden" id="labOverlay" role="dialog" aria-modal="true" aria-labelledby="labTitle">
+  <div class="result-card lab-card" id="labCard"></div>
+</div>
 
 <div class="evo-overlay hidden" id="evolutionOverlay" role="dialog" aria-modal="true" aria-labelledby="evoTitle">
   <div class="evo-card">
@@ -5337,6 +5425,8 @@ const app = {
   theme: "auto",
   mode: "single",
   tournament: null,
+  labCount: 50,
+  lab: null,
   screen: "setup",
   battle: null,
   lastSetup: null,
@@ -5364,7 +5454,8 @@ function loadState() {
         }
       }
       if (data && ARENAS[data.arena]) app.arena = data.arena;
-      if (data && (data.mode === "single" || data.mode === "tournament")) app.mode = data.mode;
+      if (data && (data.mode === "single" || data.mode === "tournament" || data.mode === "lab")) app.mode = data.mode;
+      if (data && [20, 50, 100].includes(Number(data.labCount))) app.labCount = Number(data.labCount);
     }
     const th = localStorage.getItem(THEME_KEY);
     if (th === "dark" || th === "light" || th === "auto") app.theme = th;
@@ -5373,7 +5464,7 @@ function loadState() {
 
 function saveState() {
   try {
-    localStorage.setItem(STORE_KEY, JSON.stringify({ teams: app.teams, arena: app.arena, mode: app.mode }));
+    localStorage.setItem(STORE_KEY, JSON.stringify({ teams: app.teams, arena: app.arena, mode: app.mode, labCount: app.labCount }));
     localStorage.setItem(THEME_KEY, app.theme);
   } catch (e) { /* modo privado */ }
 }
@@ -5502,17 +5593,25 @@ function renderMode() {
   });
   const grid = document.getElementById("teamsGrid");
   if (grid) grid.classList.toggle("solo", app.mode === "tournament");
+  const labOptions = document.getElementById("labOptions");
+  if (labOptions) labOptions.classList.toggle("hidden", app.mode !== "lab");
+  document.querySelectorAll("#labCountSeg button").forEach(b => {
+    b.classList.toggle("active", Number(b.dataset.count) === app.labCount);
+  });
   const hint = document.getElementById("modeHint");
   if (hint) {
     hint.textContent = app.mode === "tournament"
       ? "Tu Equipo A se enfrenta a 3 rivales automáticos. La vida y las evoluciones persisten entre rondas."
-      : "Dos equipos, un combate. Configura a ambos y observa.";
+      : app.mode === "lab"
+        ? "Simula el enfrentamiento actual muchas veces y mide winrate, duración y rendimiento por criatura."
+        : "Dos equipos, un combate. Configura a ambos y observa.";
   }
 }
 
 function updateSummary() {
   const a = app.teams.A.length, b = app.teams.B.length;
   const tournament = app.mode === "tournament";
+  const lab = app.mode === "lab";
   const ready = tournament ? a >= 1 : a >= 1 && b >= 1;
   const title = document.getElementById("lineupTitle");
   const summary = document.getElementById("lineupSummary");
@@ -5524,6 +5623,12 @@ function updateSummary() {
       ? "Tu equipo se enfrenta a rivales automáticos. Entre rondas eliges recompensa; vida y evoluciones persisten."
       : "Necesitas al menos una criatura en el Equipo A para iniciar el torneo.";
     btn.textContent = "🏆 Iniciar torneo";
+  } else if (lab) {
+    title.textContent = "Laboratorio · " + a + " vs " + b + " · " + arena.name;
+    summary.textContent = ready
+      ? app.labCount + " combates simulados con la IA actual. Cambia equipos, personalidades o arena y repite."
+      : "El laboratorio necesita al menos una criatura en cada equipo.";
+    btn.textContent = "🔬 Simular " + app.labCount + " combates";
   } else {
     title.textContent = a + " vs " + b + " · " + arena.name;
     summary.textContent = ready
@@ -5608,6 +5713,8 @@ function startBattle(setup, options) {
   document.getElementById("logList").innerHTML = "";
   document.getElementById("teamsPanelWrap").innerHTML = "";
   buildTeamsPanel(battle);
+  if (app.lab) { app.lab.cancelled = true; app.lab = null; }
+  hideLabOverlay();
   hideEvolutionOverlay();
   hideTournamentOverlay();
   hideResult();
@@ -5628,6 +5735,8 @@ function backToSetup(skipConfirm) {
   if (!skipConfirm && app.battle && !app.battle.over && app.battle.time > 2) {
     if (!window.confirm("¿Salir del combate y volver a configurar los equipos?")) return;
   }
+  if (app.lab) { app.lab.cancelled = true; app.lab = null; }
+  hideLabOverlay();
   hideResult();
   hideEvolutionOverlay();
   hideTournamentOverlay();
@@ -6299,6 +6408,203 @@ function abandonTournament() {
   backToSetup(true);
 }
 
+/* ---------- laboratorio de balance ---------- */
+function hideLabOverlay() {
+  const ov = document.getElementById("labOverlay");
+  if (ov) ov.classList.add("hidden");
+}
+
+function showLabCard(html) {
+  const ov = document.getElementById("labOverlay");
+  const card = document.getElementById("labCard");
+  if (!ov || !card) return;
+  hideResult();
+  hideTournamentOverlay();
+  hideEvolutionOverlay();
+  card.innerHTML = html;
+  ov.classList.remove("hidden");
+  card.scrollTop = 0;
+}
+
+function runLabBattle(setup) {
+  const battle = createBattle(setup);
+  battle.cinematics = false;
+  let steps = 0;
+  while (!battle.over && battle.time < 180 && steps++ < 16000) {
+    stepBattle(battle, 1 / 30);
+  }
+  const creatures = battle.creatures.map(c => ({
+    team: c.team,
+    name: c.name,
+    speciesId: c.speciesId,
+    dmg: c.stats.dmg,
+    kills: c.stats.kills,
+    heal: c.stats.heal,
+    alive: c.alive,
+    evolved: c.evolved,
+    hp: c.hp,
+    maxHp: c.maxHp,
+  }));
+  return {
+    winner: battle.over ? battle.winner : "draw",
+    time: battle.time,
+    over: battle.over,
+    survivorsA: battle.creatures.filter(c => c.team === "A" && c.alive).length,
+    survivorsB: battle.creatures.filter(c => c.team === "B" && c.alive).length,
+    damageA: battle.stats.damageA,
+    damageB: battle.stats.damageB,
+    lethal: battle.stats.lethalKills,
+    evolutions: battle.creatures.filter(c => c.evolved).length,
+    pickups: battle.creatures.reduce((sum, c) => sum + c.pickupsCollected, 0),
+    creatures,
+  };
+}
+
+function cloneTeamsForSim() {
+  return {
+    A: app.teams.A.map(s => ({ species: s.species, personality: s.personality, name: s.name })),
+    B: app.teams.B.map(s => ({ species: s.species, personality: s.personality, name: s.name })),
+  };
+}
+
+function startLab() {
+  if (!app.teams.A.length || !app.teams.B.length) return;
+  if (app.lab && app.lab.running) return;
+  app.lab = {
+    running: true,
+    cancelled: false,
+    done: 0,
+    total: app.labCount,
+    results: [],
+    setup: { teams: cloneTeamsForSim(), arena: app.arena },
+  };
+  const arena = ARENAS[app.arena] || ARENAS.aleatoria;
+  showLabCard(
+    '<div class="result-kicker">Laboratorio de balance</div>' +
+    '<h2 class="result-title" id="labTitle">Simulando combates</h2>' +
+    '<p class="tourney-sub">' + arena.name + " · " + app.teams.A.length + " vs " + app.teams.B.length +
+      " · " + app.lab.total + " combates sin cinemáticas. La IA decide todo.</p>" +
+    '<div class="lab-progress"><i id="labBar"></i></div>' +
+    '<p class="lab-progress-text" id="labProgressText">0 / ' + app.lab.total + "</p>" +
+    '<div class="tournament-actions" style="margin-top:14px"><button class="btn" id="labCancel">Cancelar</button></div>'
+  );
+  const cancel = document.getElementById("labCancel");
+  if (cancel) cancel.addEventListener("click", cancelLab);
+  setTimeout(labStep, 40);
+}
+
+function cancelLab() {
+  if (app.lab) app.lab.cancelled = true;
+  app.lab = null;
+  hideLabOverlay();
+}
+
+function labStep() {
+  const lab = app.lab;
+  if (!lab || lab.cancelled) return;
+  const result = runLabBattle(lab.setup);
+  lab.results.push(result);
+  lab.done++;
+  const bar = document.getElementById("labBar");
+  const text = document.getElementById("labProgressText");
+  if (bar) bar.style.width = (lab.done / lab.total * 100).toFixed(1) + "%";
+  if (text) text.textContent = lab.done + " / " + lab.total;
+  if (lab.done >= lab.total) {
+    lab.running = false;
+    showLabResults();
+  } else {
+    setTimeout(labStep, 0);
+  }
+}
+
+function showLabResults() {
+  const lab = app.lab;
+  if (!lab) return;
+  const results = lab.results;
+  const total = results.length;
+  const winsA = results.filter(r => r.winner === "A").length;
+  const winsB = results.filter(r => r.winner === "B").length;
+  const draws = results.filter(r => r.winner !== "A" && r.winner !== "B").length;
+  const pctA = Math.round((winsA / total) * 100);
+  const pctB = Math.round((winsB / total) * 100);
+  const pctD = Math.max(0, 100 - pctA - pctB);
+  const times = results.map(r => r.time).sort((a, b) => a - b);
+  const avgTime = times.reduce((a, b) => a + b, 0) / Math.max(1, times.length);
+  const lethal = results.reduce((sum, r) => sum + r.lethal, 0);
+  const evolutions = results.reduce((sum, r) => sum + r.evolutions, 0);
+  const pickups = results.reduce((sum, r) => sum + r.pickups, 0);
+  const arena = ARENAS[lab.setup.arena] || ARENAS.aleatoria;
+
+  const units = new Map();
+  for (const r of results) {
+    for (const c of r.creatures) {
+      const key = c.team + "|" + c.speciesId + "|" + c.name;
+      if (!units.has(key)) {
+        units.set(key, {
+          team: c.team, name: c.name, speciesId: c.speciesId,
+          battles: 0, dmg: 0, kills: 0, heal: 0, survived: 0, evolved: 0,
+        });
+      }
+      const u = units.get(key);
+      u.battles++;
+      u.dmg += c.dmg;
+      u.kills += c.kills;
+      u.heal += c.heal;
+      if (c.alive) u.survived++;
+      if (c.evolved) u.evolved++;
+    }
+  }
+  const rows = [...units.values()].sort((a, b) => b.dmg - a.dmg);
+  const tableRows = rows.map(u => {
+    const sp = SPECIES[u.speciesId];
+    const icon = sp ? TYPES[sp.type].icon : "";
+    const survive = Math.round((u.survived / Math.max(1, u.battles)) * 100);
+    return "<tr>" +
+      '<td><span class="lab-team-dot ' + u.team.toLowerCase() + '"></span>' + icon + " " + esc(u.name) + "</td>" +
+      "<td>" + u.battles + "</td>" +
+      "<td>" + Math.round(u.dmg) + "</td>" +
+      "<td>" + Math.round(u.dmg / Math.max(1, u.battles)) + "</td>" +
+      "<td>" + u.kills + "</td>" +
+      "<td>" + Math.round(u.heal) + "</td>" +
+      "<td>" + survive + "%</td>" +
+      "<td>" + u.evolved + "</td>" +
+    "</tr>";
+  }).join("");
+
+  showLabCard(
+    '<div class="result-kicker">Laboratorio · ' + total + " combates · " + arena.name + "</div>" +
+    '<h2 class="result-title" id="labTitle">Balance del enfrentamiento</h2>' +
+    '<p class="tourney-sub">Equipo A ' + app.teams.A.length + " vs Equipo B " + app.teams.B.length +
+      " · duración media " + fmtTime(avgTime) + " · mín " + fmtTime(times[0] || 0) + " · máx " + fmtTime(times[times.length - 1] || 0) + "</p>" +
+    '<div class="lab-winbar">' +
+      '<span class="wa" style="width:' + pctA + '%">' + (pctA > 10 ? pctA + "%" : "") + "</span>" +
+      '<span class="wb" style="width:' + pctB + '%">' + (pctB > 10 ? pctB + "%" : "") + "</span>" +
+      '<span class="wd" style="width:' + pctD + '%">' + (pctD > 10 ? pctD + "%" : "") + "</span>" +
+    "</div>" +
+    '<div class="lab-winline"><span class="type-key" style="color:var(--team-a)"><i></i>Equipo A <b>' + pctA + "%</b></span>" +
+      '<span class="type-key" style="color:var(--team-b)"><i></i>Equipo B <b>' + pctB + "%</b></span>" +
+      '<span>Empates <b>' + pctD + "%</b></span></div>" +
+    '<div class="lab-stats">' +
+      '<div class="lab-stat"><b>' + total + "</b><small>Combates</small></div>" +
+      '<div class="lab-stat"><b>' + fmtTime(avgTime) + "</b><small>Duración media</small></div>" +
+      '<div class="lab-stat"><b>' + lethal + "</b><small>Letales 1%</small></div>" +
+      '<div class="lab-stat"><b>' + evolutions + " / " + pickups + "</b><small>Evoluciones / objetos</small></div>" +
+    "</div>" +
+    '<div class="lab-table-wrap"><table class="lab-table"><thead><tr>' +
+      "<th>Criatura</th><th>Combates</th><th>Daño</th><th>Medio</th><th>Bajas</th><th>Curación</th><th>Superv.</th><th>EVO</th>" +
+    "</tr></thead><tbody>" + (tableRows || '<tr><td colspan="8">Sin datos.</td></tr>') + "</tbody></table></div>" +
+    '<p class="lab-note">Los combates se simulan sin cinemáticas. Cambia equipos, personalidad, orden o arena y vuelve a medir.</p>' +
+    '<div class="tournament-actions" style="margin-top:14px">' +
+      '<button class="btn btn-primary" id="labAgain">Repetir ' + total + " combates</button>" +
+      '<button class="btn" id="labClose">Cerrar</button>' +
+    "</div>"
+  );
+  const again = document.getElementById("labAgain");
+  if (again) again.addEventListener("click", () => { hideLabOverlay(); app.lab = null; startLab(); });
+  const close = document.getElementById("labClose");
+  if (close) close.addEventListener("click", () => { hideLabOverlay(); app.lab = null; });
+}
+
 /* ---------- eventos ---------- */
 function bindEvents() {
   document.getElementById("arenaPicker").addEventListener("change", e => {
@@ -6352,9 +6658,19 @@ function bindEvents() {
 
   document.querySelectorAll(".mode-btn").forEach(btn => {
     btn.addEventListener("click", () => {
-      app.mode = btn.dataset.mode === "tournament" ? "tournament" : "single";
+      const mode = btn.dataset.mode;
+      app.mode = mode === "tournament" || mode === "lab" ? mode : "single";
       saveState();
       renderTeams();
+    });
+  });
+
+  document.querySelectorAll("#labCountSeg button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      app.labCount = Number(btn.dataset.count);
+      saveState();
+      renderMode();
+      updateSummary();
     });
   });
 
@@ -6365,6 +6681,10 @@ function bindEvents() {
       return;
     }
     if (!app.teams.B.length) return;
+    if (app.mode === "lab") {
+      startLab();
+      return;
+    }
     startBattle({ teams: app.teams, arena: app.arena });
   });
   document.getElementById("btnTheme").addEventListener("click", cycleTheme);
@@ -6401,6 +6721,14 @@ function bindEvents() {
 
   document.addEventListener("keydown", e => {
     if (e.target && e.target.matches("input, select, textarea")) return;
+    const labOpen = document.getElementById("labOverlay");
+    if (labOpen && !labOpen.classList.contains("hidden")) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        cancelLab();
+      }
+      return;
+    }
     if (app.screen !== "battle") return;
     const tournamentOpen = document.getElementById("tournamentOverlay");
     if (tournamentOpen && !tournamentOpen.classList.contains("hidden")) return;

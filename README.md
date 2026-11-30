@@ -48,6 +48,7 @@ Y entra en `http://127.0.0.1:8765/index.html`.
 - Objetos periódicos: esencia de poder, guardia, néctar vital, energía y cristal de evolución.
 - Evolución de criatura por 2 bajas o 2 cristales: nueva forma, estadísticas, aura, corona y cinemática que pausa el combate.
 - **Modo torneo de 3 rondas:** equipo y vida persistentes, rivales automáticos, recompensas entre rondas, reintento y pantalla de campeón.
+- **Laboratorio de balance:** 20/50/100 simulaciones, winrate, duración, letales, evoluciones y rendimiento por criatura.
 - Registro, pausa, velocidad, resultado con MVP, guardado local y temas.
 - Responsive para escritorio, tablet y móvil.
 
