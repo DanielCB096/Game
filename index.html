@@ -738,17 +738,47 @@ main { max-width: 1520px; margin: 0 auto; padding: clamp(16px, 2.4vw, 28px) clam
   box-shadow: 0 0 34px rgba(255, 209, 102, .18), inset 0 0 34px rgba(255, 209, 102, .08);
   animation: evoRing var(--evo-time, 2.6s) ease-out both;
 }
+.evo-portraits {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 1;
+}
+.evo-portrait-old,
 .evo-portrait {
-  position: relative;
-  width: 168px;
-  height: 168px;
+  grid-area: 1 / 1;
   background-size: contain;
   background-position: center;
   background-repeat: no-repeat;
   image-rendering: pixelated;
+}
+.evo-portrait-old {
+  width: 138px;
+  height: 138px;
+  opacity: 0;
+  filter: drop-shadow(0 0 12px rgba(180, 210, 255, .35)) saturate(.9) brightness(.95);
+  animation: evoOldPortrait var(--evo-time, 2.6s) ease-in-out both;
+  z-index: 1;
+}
+.evo-portrait {
+  position: relative;
+  width: 168px;
+  height: 168px;
   filter: drop-shadow(0 0 24px rgba(255, 209, 102, .72)) saturate(1.18) brightness(1.1);
   animation: evoPortrait var(--evo-time, 2.6s) cubic-bezier(.2,.8,.25,1) both;
-  z-index: 1;
+  z-index: 3;
+}
+.evo-morph-flash {
+  grid-area: 1 / 1;
+  width: 205px;
+  height: 205px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,.95) 0%, rgba(255,225,120,.82) 28%, rgba(255,209,102,0) 70%);
+  opacity: 0;
+  animation: evoMorphFlash var(--evo-time, 2.6s) ease-out both;
+  pointer-events: none;
+  z-index: 2;
 }
 .evo-portrait::after {
   content: "✦";
@@ -840,7 +870,9 @@ main { max-width: 1520px; margin: 0 auto; padding: clamp(16px, 2.4vw, 28px) clam
 .evo-overlay.is-paused .evo-rays,
 .evo-overlay.is-paused .evo-ring,
 .evo-overlay.is-paused .evo-portrait,
+.evo-overlay.is-paused .evo-portrait-old,
 .evo-overlay.is-paused .evo-portrait::after,
+.evo-overlay.is-paused .evo-morph-flash,
 .evo-overlay.is-paused .evo-progress i,
 .evo-overlay.is-paused .evo-sparks span { animation-play-state: paused; }
 
@@ -848,17 +880,32 @@ main { max-width: 1520px; margin: 0 auto; padding: clamp(16px, 2.4vw, 28px) clam
   from { opacity: 0; transform: translateY(16px) scale(.96); }
   to { opacity: 1; transform: none; }
 }
+@keyframes evoOldPortrait {
+  0% { opacity: 0; transform: scale(.82); }
+  8% { opacity: 1; }
+  25% { opacity: 1; transform: scale(1); }
+  31% { opacity: 0; transform: scale(.72); }
+  100% { opacity: 0; transform: scale(.72); }
+}
+@keyframes evoMorphFlash {
+  0% { opacity: 0; transform: scale(.55); }
+  22% { opacity: 0; transform: scale(.7); }
+  30% { opacity: 1; transform: scale(1.05); }
+  44% { opacity: 0; transform: scale(1.32); }
+  100% { opacity: 0; transform: scale(1.32); }
+}
 @keyframes evoPortrait {
-  0% { opacity: 0; transform: scale(.58); filter: brightness(2.4) blur(2px) drop-shadow(0 0 0 transparent); }
-  16% { opacity: 1; }
-  38% { transform: scale(1.18); filter: brightness(1.55) saturate(1.3) drop-shadow(0 0 38px rgba(255,209,102,.95)); }
-  58% { transform: scale(.96); }
-  78% { transform: scale(1.06); filter: brightness(1.1) saturate(1.18) drop-shadow(0 0 24px rgba(255,209,102,.72)); }
+  0% { opacity: 0; transform: scale(.5); filter: brightness(2.5) blur(2px) drop-shadow(0 0 0 transparent); }
+  26% { opacity: 0; transform: scale(.55); }
+  31% { opacity: 1; transform: scale(1.18); filter: brightness(1.8) saturate(1.35) drop-shadow(0 0 40px rgba(255,209,102,.98)); }
+  46% { transform: scale(.97); }
+  64% { transform: scale(1.06); filter: brightness(1.12) saturate(1.18) drop-shadow(0 0 24px rgba(255,209,102,.72)); }
   100% { opacity: 1; transform: scale(1); filter: brightness(1.1) saturate(1.18) drop-shadow(0 0 24px rgba(255,209,102,.72)); }
 }
 @keyframes evoCrown {
   0% { opacity: 0; transform: translateX(-50%) translateY(8px) scale(.6); }
-  30% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1.2); }
+  26% { opacity: 0; }
+  34% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1.2); }
   100% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
 }
 @keyframes evoRing {
@@ -1244,6 +1291,8 @@ main { max-width: 1520px; margin: 0 auto; padding: clamp(16px, 2.4vw, 28px) clam
   .evo-card { padding: 18px 16px 14px; border-radius: 20px; }
   .evo-stage { height: 172px; }
   .evo-portrait { width: 132px; height: 132px; }
+  .evo-portrait-old { width: 108px; height: 108px; }
+  .evo-morph-flash { width: 160px; height: 160px; }
   .evo-ring { width: 168px; height: 168px; }
   .evo-rays { width: 260px; height: 260px; }
   .evo-title { font-size: 25px; }
@@ -1392,7 +1441,11 @@ main { max-width: 1520px; margin: 0 auto; padding: clamp(16px, 2.4vw, 28px) clam
     <div class="evo-stage">
       <div class="evo-rays"></div>
       <div class="evo-ring"></div>
-      <div class="evo-portrait" id="evoPortrait"></div>
+      <div class="evo-portraits">
+        <div class="evo-portrait-old" id="evoPortraitOld"></div>
+        <div class="evo-portrait" id="evoPortrait"></div>
+        <div class="evo-morph-flash"></div>
+      </div>
       <div class="evo-sparks" id="evoSparks"></div>
     </div>
     <div class="evo-title" id="evoTitle">✦ ¡Evolución!</div>
@@ -1631,9 +1684,9 @@ const MOVES = {
   },
   bendicion: {
     id: "bendicion", name: "Bendición marina", power: 0, cost: 22, range: 340, cooldown: 8,
-    kind: "heal", color: "#8be9fd",
+    kind: "heal", color: "#8be9fd", areaRadius: 135,
     effect: { type: "heal", amount: 46 },
-    target: "ally", desc: "Cura a un aliado herido.",
+    target: "ally", desc: "Cura a un aliado y a los cercanos.",
   },
 
   // --- Salpico (Agua, veloz) ---
@@ -1650,9 +1703,9 @@ const MOVES = {
   },
   salto: {
     id: "salto", name: "Salto salpicante", power: 20, cost: 16, range: 195, cooldown: 4.6,
-    kind: "dash", speed: 0, radius: 30, color: "#6ee7f9",
+    kind: "dash", speed: 0, radius: 30, color: "#6ee7f9", cleaveRadius: 62,
     effect: { type: "stun", duration: 0.55 },
-    target: "enemy", desc: "Salta sobre el rival y lo aturde.",
+    target: "enemy", desc: "Salta sobre el rival y salpica a los cercanos.",
   },
   niebla: {
     id: "niebla", name: "Niebla", power: 0, cost: 14, range: 0, radius: 155, cooldown: 9,
@@ -1689,8 +1742,8 @@ const MOVES = {
   // --- Tronzano (Planta, tanque) ---
   golpeRama: {
     id: "golpeRama", name: "Golpe de rama", power: 19, cost: 7, range: 90, cooldown: 2.0,
-    kind: "melee", color: "#a8d86e",
-    target: "enemy", desc: "Rama contundente.",
+    kind: "melee", color: "#a8d86e", cleaveRadius: 68,
+    target: "enemy", desc: "Rama contundente que alcanza a varios.",
   },
   lanzaSavia: {
     id: "lanzaSavia", name: "Lanza de savia", power: 24, cost: 20, range: 395, cooldown: 5.5,
@@ -1732,9 +1785,9 @@ const MOVES = {
   },
   barrera: {
     id: "barrera", name: "Barrera de polen", power: 0, cost: 18, range: 345, cooldown: 10,
-    kind: "buff", color: "#bff7a0",
+    kind: "buff", color: "#bff7a0", areaRadius: 120,
     effect: { type: "defup", duration: 7, mult: 0.58, heal: 16 },
-    target: "ally", desc: "Protege a un aliado y le devuelve algo de vida.",
+    target: "ally", desc: "Protege a un aliado y a los cercanos.",
   },
 
   // --- Chispín (Eléctrico, veloz) ---
@@ -1823,15 +1876,15 @@ const MOVES = {
   },
   lluviaCura: {
     id: "lluviaCura", name: "Lluvia cura", power: 0, cost: 24, range: 380, cooldown: 8,
-    kind: "heal", color: "#a8f0ff",
+    kind: "heal", color: "#a8f0ff", areaRadius: 185,
     effect: { type: "heal", amount: 52 },
-    target: "ally", desc: "Cura a un aliado.",
+    target: "ally", desc: "Cura a un aliado y a los que están cerca.",
   },
   mareaProtectora: {
     id: "mareaProtectora", name: "Marea protectora", power: 0, cost: 20, range: 360, cooldown: 10,
-    kind: "buff", color: "#8be9fd",
+    kind: "buff", color: "#8be9fd", areaRadius: 150,
     effect: { type: "defup", duration: 7, mult: 0.58, heal: 14 },
-    target: "ally", desc: "Escudo de agua para un aliado.",
+    target: "ally", desc: "Escudo de agua para un aliado y los cercanos.",
   },
   bruma: {
     id: "bruma", name: "Bruma", power: 0, cost: 16, range: 0, radius: 150, cooldown: 9,
@@ -1864,6 +1917,37 @@ const MOVES = {
     effect: { type: "defup", duration: 7, mult: 0.56 },
     target: "self", desc: "Endurece la corteza con espinas.",
   },
+};
+
+const MOVE_FX = {
+  garraIgnea: { kind: "slash", color: "#ff8a3d", life: 0.38 },
+  punoLava: { kind: "punch", color: "#ff8a3d", life: 0.45 },
+  latigazo: { kind: "whip", color: "#8ee06a", life: 0.4 },
+  golpeRama: { kind: "slam", color: "#a8d86e", life: 0.45 },
+  punoEstatico: { kind: "sparkHit", color: "#ffe14d", life: 0.4 },
+  salto: { kind: "leap", color: "#6ee7f9", life: 0.45 },
+  terremoto: { kind: "quake", color: "#ffb347", life: 0.7 },
+  niebla: { kind: "mist", color: "#b9f3ff", life: 0.8 },
+  sismoRaices: { kind: "roots", color: "#8a5a3a", life: 0.7 },
+  cadenaElectrica: { kind: "electricField", color: "#ffe14d", life: 0.65 },
+  campoElectrico: { kind: "electricField", color: "#ffe14d", life: 0.75 },
+  cortinaHumo: { kind: "smoke", color: "#b0a8a0", life: 0.85 },
+  bruma: { kind: "mist", color: "#c9f7ff", life: 0.85 },
+  bosqueEspinas: { kind: "thorns", color: "#8a5a3a", life: 0.7 },
+  pielBrasas: { kind: "selfFlame", color: "#ffb347", life: 0.65 },
+  endurecer: { kind: "selfRock", color: "#c9a227", life: 0.65 },
+  caparazon: { kind: "selfShell", color: "#8fe3e8", life: 0.65 },
+  corteza: { kind: "selfBark", color: "#c8a06b", life: 0.65 },
+  jaulaFaraday: { kind: "selfElectric", color: "#ffe14d", life: 0.7 },
+  cortezaEspinosa: { kind: "selfThorns", color: "#8fdd54", life: 0.65 },
+  fotosintesis: { kind: "selfHeal", color: "#c9ff7a", life: 0.75 },
+  sobrecarga: { kind: "selfCharge", color: "#fff59d", life: 0.75 },
+  bendicion: { kind: "supportHeal", color: "#7df0a4", life: 0.7 },
+  remedio: { kind: "supportHeal", color: "#7df0a4", life: 0.7 },
+  lluviaCura: { kind: "supportHeal", color: "#7df0a4", life: 0.7 },
+  fervor: { kind: "supportBuff", color: "#ffd166", life: 0.7 },
+  barrera: { kind: "supportBuff", color: "#bff7a0", life: 0.7 },
+  mareaProtectora: { kind: "supportBuff", color: "#8be9fd", life: 0.7 },
 };
 
 const MOVE_VISUALS = {
@@ -2421,6 +2505,7 @@ function createBattle(setup) {
     eventFx: [],
     lightningFx: [],
     beams: [],
+    moveFx: [],
     log: [],
     logDirty: true,
     logSeq: 0,
@@ -2771,6 +2856,9 @@ function applyMoveEffect(source, target, move, battle, ctx) {
   if (!ef || !target || !target.alive) return;
   const hitX = ctx && ctx.hitX != null ? ctx.hitX : target.x;
   const hitY = ctx && ctx.hitY != null ? ctx.hitY : target.y;
+  const silent = !!(ctx && ctx.silent);
+  const secondary = !!(ctx && ctx.secondary);
+  const areaHealMult = secondary ? 0.75 : 1;
 
   switch (ef.type) {
     case "burn":
@@ -2795,18 +2883,20 @@ function applyMoveEffect(source, target, move, battle, ctx) {
       target.effects.defupMult = Math.min(target.effects.defupMult || 0.6, ef.mult || BALANCE.defenseBuffMult);
       addBurst(battle, target.x, target.y - 8, "#9be7ff", 8, 45);
       if (source.id !== target.id) {
-        source.actionText = "protejo a " + shortName(target.name);
-        source.actionUntil = battle.time + 0.95;
         addBeam(battle, source, target, "#9be7ff", "defup");
-        if (!wasActive) pushLog(battle, "🛡 " + source.name + " protege a " + target.name, "buff");
-      } else {
+        if (!silent) {
+          source.actionText = "protejo a " + shortName(target.name);
+          source.actionUntil = battle.time + 0.95;
+          if (!wasActive) pushLog(battle, "🛡 " + source.name + " protege a " + target.name, "buff");
+        }
+      } else if (!silent) {
         source.actionText = "me protejo";
         source.actionUntil = battle.time + 0.8;
       }
       if (ef.heal) {
         const before = target.hp;
         const healMult = battle.collapse ? BALANCE.collapseHealMult : 1;
-        target.hp = Math.min(target.maxHp, target.hp + Math.round(ef.heal * BALANCE.healScale * healMult));
+        target.hp = Math.min(target.maxHp, target.hp + Math.round(ef.heal * BALANCE.healScale * healMult * areaHealMult));
         const healed = Math.round(target.hp - before);
         if (healed > 0) {
           target.stats.heal += healed;
@@ -2822,11 +2912,13 @@ function applyMoveEffect(source, target, move, battle, ctx) {
       addBurst(battle, target.x, target.y - 8, "#ffd166", 12, 60);
       addText(battle, target.x, target.y - 46, "potenciado", "#ffe08a", 11, 0.9);
       if (source.id !== target.id) {
-        source.actionText = "potencio a " + shortName(target.name);
-        source.actionUntil = battle.time + 0.95;
         addBeam(battle, source, target, "#ffd166", "atkup");
-        if (!wasActive) pushLog(battle, "⚔ " + source.name + " potencia a " + target.name, "buff");
-      } else {
+        if (!silent) {
+          source.actionText = "potencio a " + shortName(target.name);
+          source.actionUntil = battle.time + 0.95;
+          if (!wasActive) pushLog(battle, "⚔ " + source.name + " potencia a " + target.name, "buff");
+        }
+      } else if (!silent) {
         source.actionText = "me potencio";
         source.actionUntil = battle.time + 0.8;
       }
@@ -2834,7 +2926,7 @@ function applyMoveEffect(source, target, move, battle, ctx) {
     }
     case "heal": {
       const healMult = battle.collapse ? BALANCE.collapseHealMult : 1;
-      const amount = Math.round((ef.amount || 30) * BALANCE.healScale * healMult);
+      const amount = Math.round((ef.amount || 30) * BALANCE.healScale * healMult * areaHealMult);
       const before = target.hp;
       target.hp = Math.min(target.maxHp, target.hp + amount);
       const healed = Math.round(target.hp - before);
@@ -2843,11 +2935,13 @@ function applyMoveEffect(source, target, move, battle, ctx) {
         addText(battle, target.x, target.y - 36, "+" + healed, "#7df0a4", 16, 1.0);
         addBurst(battle, target.x, target.y - 8, "#7df0a4", 10, 50);
         if (source.id !== target.id) {
-          source.actionText = "curo a " + shortName(target.name);
-          source.actionUntil = battle.time + 0.95;
           addBeam(battle, source, target, "#7df0a4", "heal");
-          pushLog(battle, "✚ " + source.name + " cura a " + target.name + " (+" + healed + ")", "heal");
-        } else {
+          if (!silent) {
+            source.actionText = "curo a " + shortName(target.name);
+            source.actionUntil = battle.time + 0.95;
+            pushLog(battle, "✚ " + source.name + " cura a " + target.name + " (+" + healed + ")", "heal");
+          }
+        } else if (!silent) {
           source.actionText = "me curo";
           source.actionUntil = battle.time + 0.8;
           pushLog(battle, "✚ " + source.name + " se cura (+" + healed + ")", "heal");
@@ -2886,6 +2980,13 @@ function castMove(c, move, target, battle) {
   } else if (move.kind === "melee") {
     if (target && target.alive && dist(c.x, c.y, target.x, target.y) <= move.range + 18 && hasLineOfSight(battle.arena, c.x, c.y, target.x, target.y)) {
       hitWithMove(c, target, move, battle);
+      if (move.cleaveRadius) {
+        for (const e of livingEnemies(c, battle)) {
+          if (e.id === target.id || !e.alive) continue;
+          if (dist(e.x, e.y, target.x, target.y) <= move.cleaveRadius) hitWithMove(c, e, move, battle);
+        }
+        addRing(battle, target.x, target.y - 6, move.cleaveRadius, move.color);
+      }
       addSlash(battle, c.x, c.y, target.x, target.y, move.color);
     }
   } else if (move.kind === "dash") {
@@ -2896,8 +2997,17 @@ function castMove(c, move, target, battle) {
     applyMoveEffect(c, c, move, battle, { hitX: c.x, hitY: c.y });
   } else if (move.kind === "heal" || move.kind === "buff") {
     const ally = target && target.alive ? target : c;
-    applyMoveEffect(c, ally, move, battle, { hitX: ally.x, hitY: ally.y });
+    const group = supportTargets(c, move, ally, battle);
+    group.forEach((member, i) => {
+      applyMoveEffect(c, member, move, battle, {
+        hitX: member.x, hitY: member.y,
+        silent: i > 0,
+        secondary: i > 0,
+      });
+    });
+    if (move.areaRadius) addRing(battle, ally.x, ally.y - 6, move.areaRadius, move.color || "#8be9fd");
   }
+  spawnMoveFx(c, move, target, battle);
   return true;
 }
 
@@ -2952,6 +3062,13 @@ function doDash(c, move, target, battle) {
   }
   if (target.alive && dist(c.x, c.y, target.x, target.y) <= move.range + 40) {
     hitWithMove(c, target, move, battle);
+    if (move.cleaveRadius) {
+      for (const e of livingEnemies(c, battle)) {
+        if (e.id === target.id || !e.alive) continue;
+        if (dist(e.x, e.y, target.x, target.y) <= move.cleaveRadius) hitWithMove(c, e, move, battle);
+      }
+      addRing(battle, target.x, target.y - 6, move.cleaveRadius, move.color);
+    }
     addSlash(battle, c.x, c.y, target.x, target.y, move.color);
   }
   resolveCreatureWorld(c, battle.arena);
@@ -3105,6 +3222,24 @@ function addBeam(battle, source, target, color, kind) {
   });
 }
 
+function spawnMoveFx(c, move, target, battle) {
+  const fx = MOVE_FX[move.id];
+  if (!fx) return;
+  const tx = target && target.x != null ? target.x : c.x;
+  const ty = target && target.y != null ? target.y : c.y;
+  battle.moveFx.push({
+    kind: fx.kind,
+    color: fx.color || move.color || "#ffd166",
+    x: c.x, y: c.y,
+    x2: tx, y2: ty,
+    angle: Math.atan2(ty - c.y, tx - c.x),
+    radius: move.radius || (move.kind === "self" ? 46 : 70),
+    seed: battle.rng() * 10,
+    t: 0,
+    life: fx.life || 0.55,
+  });
+}
+
 function updateParticles(battle, dt) {
   for (let i = battle.particles.length - 1; i >= 0; i--) {
     const p = battle.particles[i];
@@ -3128,6 +3263,10 @@ function updateParticles(battle, dt) {
     const b = battle.beams[i];
     b.t += dt;
     if (b.t >= b.life) battle.beams.splice(i, 1);
+  }
+  for (let i = battle.moveFx.length - 1; i >= 0; i--) {
+    battle.moveFx[i].t += dt;
+    if (battle.moveFx[i].t >= battle.moveFx[i].life) battle.moveFx.splice(i, 1);
   }
 }
 
@@ -3751,6 +3890,18 @@ function findGuardian(target, source, battle, move) {
   return best;
 }
 
+function supportTargets(source, move, anchor, battle) {
+  const base = anchor && anchor.alive ? anchor : source;
+  const targets = [base];
+  const radius = move.areaRadius || 0;
+  if (!radius) return targets;
+  for (const c of battle.creatures) {
+    if (!c.alive || c.id === base.id || c.team !== source.team) continue;
+    if (dist(c.x, c.y, base.x, base.y) <= radius) targets.push(c);
+  }
+  return targets;
+}
+
 function threatNearAlly(ally, enemies, battle) {
   let best = null, bestDmg = 0;
   for (const e of enemies) {
@@ -3936,37 +4087,47 @@ function chooseBestCast(c, battle, mode) {
       if (!effect) continue;
       const pool = [c, ...allies];
       if (effect.type === "heal") {
-        // cura al aliado (o a uno mismo) más necesitado y alcanzable
+        // cura al grupo con más vida faltante alrededor de un aliado alcanzable
         let ally = null, allyMissing = 0;
         for (const a of pool) {
-          if (a.hp >= a.maxHp * 0.92) continue;
+          if (!a.alive) continue;
           if (dist(c.x, c.y, a.x, a.y) > move.range + 10) continue;
           if (a.id !== c.id && !hasLineOfSight(battle.arena, c.x, c.y, a.x, a.y)) continue;
-          const missing = a.maxHp - a.hp;
+          const group = supportTargets(c, move, a, battle);
+          let missing = 0;
+          for (const m of group) missing += Math.max(0, m.maxHp - m.hp);
           if (missing > allyMissing) { allyMissing = missing; ally = a; }
         }
         if (!ally || allyMissing < 8) continue;
         score = (allyMissing * 1.15 + (ally.hp / ally.maxHp < 0.4 ? 18 : 0)) * modeUtil;
         castTarget = ally;
       } else if (effect.type === "atkup" || effect.type === "defup") {
-        // potenciar al mejor atacante o proteger al más expuesto
+        // potenciar o proteger al grupo más valioso alrededor de un aliado
         let ally = null, bestVal = 0;
         for (const a of pool) {
           if (!a.alive) continue;
-          if (a.effects[effect.type] > 0) continue;
           if (dist(c.x, c.y, a.x, a.y) > move.range + 10) continue;
           if (a.id !== c.id && !hasLineOfSight(battle.arena, c.x, c.y, a.x, a.y)) continue;
+          const group = supportTargets(c, move, a, battle);
           let val = 0;
-          if (effect.type === "atkup") {
-            val = a.atk * 1.55 + (a.hp / a.maxHp > 0.35 ? 6 : 0);
-            if (a.aiState === "pelear" || a.targetId) val += 5;
-            if (a.species.role === "Sanador" || a.species.role === "Sanadora" || a.species.role === "Apoyo") val -= 5;
-            if (a.id === c.id) val -= 7;
-          } else {
-            const nearE = countNear(enemies, a.x, a.y, 300);
-            val = 10 + nearE * 4.5 + (1 - a.hp / a.maxHp) * 30;
-            if (a.id === c.id) val -= 4;
+          let members = 0;
+          for (const m of group) {
+            if (m.effects[effect.type] > 0) continue;
+            members++;
+            if (effect.type === "atkup") {
+              let mv = m.atk * 1.55 + (m.hp / m.maxHp > 0.35 ? 6 : 0);
+              if (m.aiState === "pelear" || m.targetId) mv += 5;
+              if (m.species.role === "Sanador" || m.species.role === "Sanadora" || m.species.role === "Apoyo") mv -= 5;
+              if (m.id === c.id) mv -= 7;
+              val += mv;
+            } else {
+              const nearE = countNear(enemies, m.x, m.y, 300);
+              let mv = 10 + nearE * 4.5 + (1 - m.hp / m.maxHp) * 30;
+              if (m.id === c.id) mv -= 4;
+              val += mv;
+            }
           }
+          if (members > 0) val += Math.max(0, members - 1) * 7;
           if (val > bestVal) { bestVal = val; ally = a; }
         }
         if (!ally || bestVal < 6) continue;
@@ -5456,6 +5617,7 @@ function drawBattle(battle, timeSec) {
   drawProjectiles(g, battle);
   drawParticles(g, battle);
   drawBeams(g, battle);
+  drawMoveFx(g, battle, timeSec);
   drawEventFx(g, battle, timeSec);
   drawHelpFx(g, battle);
   drawCoverBonds(g, battle);
@@ -6262,6 +6424,173 @@ function drawBeams(g, battle) {
   }
 }
 
+function drawMoveFx(g, battle, t) {
+  for (const fx of battle.moveFx) {
+    const k = clamp(fx.t / fx.life, 0, 1);
+    const a = Math.sin(k * Math.PI);
+    const col = fx.color;
+    g.save();
+    g.globalAlpha = a;
+    g.lineCap = "round";
+
+    if (fx.kind === "slash") {
+      g.translate(fx.x2, fx.y2);
+      g.rotate(fx.angle);
+      g.strokeStyle = "#fff";
+      g.lineWidth = 2;
+      g.beginPath(); g.arc(0, 0, 26 + k * 18, -0.95, 0.75); g.stroke();
+      g.strokeStyle = rgba(col, 0.8);
+      g.lineWidth = 7 * (1 - k) + 1;
+      g.beginPath(); g.arc(0, 0, 30 + k * 16, -0.9, 0.62); g.stroke();
+    } else if (fx.kind === "punch") {
+      g.strokeStyle = rgba(col, 0.85);
+      g.lineWidth = 3;
+      g.beginPath(); g.arc(fx.x2, fx.y2, 12 + k * 42, 0, Math.PI * 2); g.stroke();
+      for (let i = 0; i < 7; i++) {
+        const ang = fx.seed + i * 0.9;
+        g.beginPath();
+        g.moveTo(fx.x2 + Math.cos(ang) * 12, fx.y2 + Math.sin(ang) * 12);
+        g.lineTo(fx.x2 + Math.cos(ang) * (24 + k * 30), fx.y2 + Math.sin(ang) * (24 + k * 30));
+        g.stroke();
+      }
+    } else if (fx.kind === "whip") {
+      const mx = (fx.x + fx.x2) / 2 + Math.cos(fx.angle + 1.5) * 35;
+      const my = (fx.y + fx.y2) / 2 + Math.sin(fx.angle + 1.5) * 35;
+      g.strokeStyle = rgba(col, 0.9);
+      g.lineWidth = 5 * (1 - k) + 1.5;
+      g.beginPath();
+      g.moveTo(fx.x, fx.y);
+      g.quadraticCurveTo(mx, my, fx.x2, fx.y2);
+      g.stroke();
+      g.strokeStyle = "rgba(235,255,180,.8)";
+      g.lineWidth = 1.5;
+      g.stroke();
+    } else if (fx.kind === "slam" || fx.kind === "quake") {
+      const cx = fx.kind === "quake" ? fx.x : fx.x2;
+      const cy = fx.kind === "quake" ? fx.y : fx.y2;
+      g.strokeStyle = rgba(col, 0.85);
+      g.lineWidth = 2;
+      g.beginPath(); g.ellipse(cx, cy + 12, 20 + k * (fx.radius || 70), 7 + k * 16, 0, 0, Math.PI * 2); g.stroke();
+      for (let i = 0; i < 9; i++) {
+        const ang = (i / 9) * Math.PI * 2 + fx.seed;
+        g.beginPath();
+        g.moveTo(cx + Math.cos(ang) * 8, cy + Math.sin(ang) * 5);
+        g.lineTo(cx + Math.cos(ang) * (26 + k * 42), cy + Math.sin(ang) * (12 + k * 22));
+        g.stroke();
+      }
+    } else if (fx.kind === "sparkHit") {
+      g.strokeStyle = "#fff6b0";
+      g.lineWidth = 3;
+      g.beginPath();
+      g.moveTo(fx.x2 - 18, fx.y2 - 30);
+      for (let i = 1; i <= 5; i++) {
+        g.lineTo(fx.x2 + Math.sin(fx.seed + i * 2) * 16, fx.y2 - 30 + i * 12);
+      }
+      g.lineTo(fx.x2, fx.y2 + 8);
+      g.stroke();
+      g.strokeStyle = rgba(col, 0.45);
+      g.lineWidth = 8;
+      g.stroke();
+    } else if (fx.kind === "leap") {
+      g.strokeStyle = rgba(col, 0.9);
+      g.lineWidth = 3;
+      g.beginPath();
+      g.moveTo(fx.x, fx.y);
+      g.quadraticCurveTo((fx.x + fx.x2) / 2, Math.min(fx.y, fx.y2) - 65, fx.x2, fx.y2);
+      g.stroke();
+      g.strokeStyle = "rgba(255,255,255,.8)";
+      g.lineWidth = 1;
+      g.stroke();
+    } else if (fx.kind === "mist" || fx.kind === "smoke") {
+      for (let i = 0; i < 5; i++) {
+        const ang = fx.seed + i * 1.26;
+        const r = (fx.radius || 100) * (0.25 + k * 0.7);
+        g.fillStyle = rgba(col, 0.14 * (1 - k) + 0.04);
+        g.beginPath();
+        g.arc(fx.x + Math.cos(ang) * r * 0.35, fx.y + Math.sin(ang) * r * 0.2, 18 + r * 0.35, 0, Math.PI * 2);
+        g.fill();
+      }
+    } else if (fx.kind === "roots" || fx.kind === "thorns") {
+      const rad = fx.radius || 100;
+      for (let i = 0; i < 9; i++) {
+        const ang = (i / 9) * Math.PI * 2 + fx.seed;
+        const r0 = 15 + k * rad * 0.45;
+        const r1 = 26 + k * rad * 0.9;
+        const half = 4 + 5 * (1 - k);
+        const bx = fx.x + Math.cos(ang) * r0;
+        const by = fx.y + Math.sin(ang) * r0 * 0.7;
+        const tipX = fx.x + Math.cos(ang) * r1;
+        const tipY = fx.y + Math.sin(ang) * r1 * 0.7 - 10 * k;
+        g.fillStyle = rgba(col, 0.85);
+        g.beginPath();
+        g.moveTo(bx, by);
+        g.lineTo(tipX, tipY);
+        g.lineTo(bx + Math.cos(ang + Math.PI / 2) * half, by + Math.sin(ang + Math.PI / 2) * half);
+        g.closePath();
+        g.fill();
+      }
+    } else if (fx.kind === "electricField") {
+      g.strokeStyle = rgba(col, 0.7);
+      g.lineWidth = 2;
+      g.beginPath(); g.arc(fx.x, fx.y, 18 + k * (fx.radius || 100), 0, Math.PI * 2); g.stroke();
+      for (let i = 0; i < 6; i++) {
+        const ang = (i / 6) * Math.PI * 2 + fx.seed + k * 2;
+        g.beginPath();
+        g.moveTo(fx.x + Math.cos(ang) * 12, fx.y + Math.sin(ang) * 8);
+        g.lineTo(fx.x + Math.cos(ang + 0.3) * (35 + k * 30), fx.y + Math.sin(ang + 0.3) * (22 + k * 20));
+        g.lineTo(fx.x + Math.cos(ang) * (50 + k * 40), fx.y + Math.sin(ang) * (30 + k * 25));
+        g.stroke();
+      }
+    } else if (fx.kind === "selfFlame" || fx.kind === "selfRock" || fx.kind === "selfShell" || fx.kind === "selfBark" || fx.kind === "selfElectric" || fx.kind === "selfThorns" || fx.kind === "selfHeal" || fx.kind === "selfCharge") {
+      const r = 32 + k * 38;
+      g.strokeStyle = rgba(col, 0.8);
+      g.lineWidth = 3;
+      g.beginPath(); g.arc(fx.x, fx.y - 4, r, 0, Math.PI * 2); g.stroke();
+      if (fx.kind === "selfHeal") {
+        g.fillStyle = "rgba(200,255,160,.9)";
+        g.fillRect(fx.x - 5, fx.y - 28 - k * 20, 10, 3);
+        g.fillRect(fx.x - 1.5, fx.y - 31.5 - k * 20, 3, 10);
+      } else if (fx.kind === "selfElectric" || fx.kind === "selfCharge") {
+        for (let i = 0; i < 5; i++) {
+          const ang = fx.seed + i * 1.25 + t * 3;
+          g.beginPath();
+          g.moveTo(fx.x + Math.cos(ang) * r * 0.65, fx.y + Math.sin(ang) * r * 0.5);
+          g.lineTo(fx.x + Math.cos(ang + 0.25) * r, fx.y + Math.sin(ang + 0.25) * r * 0.8);
+          g.stroke();
+        }
+      } else if (fx.kind === "selfRock" || fx.kind === "selfBark" || fx.kind === "selfShell") {
+        g.beginPath();
+        for (let i = 0; i <= 6; i++) {
+          const ang = (i / 6) * Math.PI * 2 - Math.PI / 2;
+          const px = fx.x + Math.cos(ang) * r * 0.9;
+          const py = fx.y - 4 + Math.sin(ang) * r * 0.9;
+          if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+        }
+        g.stroke();
+      }
+    } else if (fx.kind === "supportHeal" || fx.kind === "supportBuff") {
+      g.fillStyle = rgba(col, 0.5);
+      g.beginPath(); g.arc(fx.x2, fx.y2 - 8, 18 + k * 28, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "rgba(255,255,255,.9)";
+      if (fx.kind === "supportHeal") {
+        g.fillRect(fx.x2 - 2, fx.y2 - 34, 4, 14);
+        g.fillRect(fx.x2 - 7, fx.y2 - 29, 14, 4);
+      } else {
+        g.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const ang = (i / 8) * Math.PI * 2;
+          const rr = i % 2 ? 5 : 13;
+          const px = fx.x2 + Math.cos(ang) * rr;
+          const py = fx.y2 - 24 + Math.sin(ang) * rr;
+          if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+        }
+        g.closePath(); g.fill();
+      }
+    }
+    g.restore();
+  }
+}
+
 function drawParticles(g, battle) {
   for (const p of battle.particles) {
     const a = Math.max(0, p.life / p.maxLife);
@@ -7031,7 +7360,10 @@ function showEvolutionOverlay(battle, data) {
   const duration = BALANCE.evolutionCinematic || 2.6;
   ov.style.setProperty("--evo-time", duration + "s");
   const portrait = document.getElementById("evoPortrait");
-  const url = SPRITE_EVO_URLS[data.speciesId] || SPRITE_URLS[data.speciesId] || "";
+  const oldPortrait = document.getElementById("evoPortraitOld");
+  const baseUrl = SPRITE_URLS[data.speciesId] || "";
+  const url = SPRITE_EVO_URLS[data.speciesId] || baseUrl;
+  if (oldPortrait) oldPortrait.style.backgroundImage = baseUrl ? 'url("' + baseUrl + '")' : "none";
   portrait.style.backgroundImage = url ? 'url("' + url + '")' : "none";
   document.getElementById("evoOld").textContent = data.oldName || data.name || "";
   document.getElementById("evoNew").textContent = data.form || "";

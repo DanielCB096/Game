@@ -179,14 +179,31 @@ La mecánica de proyectiles ya existía; se añadió una capa de **estilos visua
 - **Esporas:** grupo de partículas verdes que gira.
 - **Espina/raíz:** proyectil alargado con punta y vetas.
 - **Chorro:** chorro alargado con degradado y punta blanca.
-- **Slash:** los cuerpo a cuerpo siguen usando el arco de corte.
-- **Áreas:** anillos expansivos y partículas.
-- **Curas/buffs:** haz curvo luminoso entre lanzador y aliado, con un punto que recorre la trayectoria.
+- **Slash/látigo/golpe:** arcos de corte, látigo curvo, puñetazos con ondas y golpes de rama.
+- **Áreas:** anillos sísmicos con grietas, niebla, humo, raíces y espinas, campo eléctrico y terremoto.
+- **Auras propias:** fuego, roca, caparazón, corteza, jaula eléctrica, espinas, curación y sobrecarga.
+- **Curas/buffs:** haz curvo luminoso entre lanzador y aliado, con un punto que recorre la trayectoria, más un símbolo de curación o de mejora en el objetivo.
+- **Dash:** estela de salto.
 - **Eventos:** meteoros, rayos y lluvia con capas de pantalla.
+
+**Cobertura:** las 48 combinaciones de movimiento tienen una animación de proyectil o un efecto específico (`MOVE_VISUALS` / `MOVE_FX`). Los 12 evolucionados tienen sprite propio.
 
 **Viabilidad:** alta. Cada proyectil lleva un campo `visual`; el render elige el dibujo y la simulación no se toca. Se pueden añadir más estilos sin reescribir la IA.
 
-**Estado:** implementado y probado con ola, meteoro, rayo, bolas de fuego y haces de curación.
+**Estado:** implementado y probado con ola, meteoro, rayo, bolas de fuego, terremoto, látigo, sobrecarga y haces de curación.
+
+### 3.11 Curas, buffs y golpes en área
+
+- **Bendición marina:** cura al objetivo y a los aliados a 135 px.
+- **Lluvia cura:** cura al objetivo y a los aliados a 185 px (cura grupal del Sanador).
+- **Marea protectora:** escudo de agua al objetivo y aliados a 150 px.
+- **Barrera de polen:** protección al objetivo y aliados a 120 px.
+- Las curas secundarias rinden un 75%; los aliados adicionales reciben su propio haz, texto y partículas.
+- La IA valora el grupo completo alrededor de cada posible centro, no solo al objetivo individual.
+- **Golpe de rama:** cleave de 68 px alrededor del objetivo.
+- **Salto salpicante:** golpea y aturde a los enemigos en 62 px alrededor del impacto.
+- Los proyectiles con radio (`llamarada`, `erupción`, `ola de marea`, `rayo`, `descarga`, `esporas`, `bola de fuego`, `meteoro`) ya aplican daño en área.
+- Los movimientos de área propia (`terremoto`, `campo eléctrico`, `cadena eléctrica`, `bosque de espinas`, `cortina de humo`, `bruma`, `sismo de raíces`, `niebla`) afectan a todos los enemigos dentro del radio.
 
 ---
 
@@ -302,6 +319,7 @@ Cada criatura puede evolucionar **una vez por combate**.
 - **Ataques:** la evolución concede además la mejora de un ataque (si ya están todos mejorados, +2 ataque).
 - **Formas:** nombre de forma por especie (Brasal Ígneo, Magmón Volcánico, Aqualis Abisal, Salpico Tormenta, Verdín Florecido, Tronzano Ancestral, Lumín Radiante, Chispín Tormenta, Voltán Galvánico).
 - **Visual:** **sprite evolucionado propio para cada una de las 12 especies** (silueta, alas, llamas, cristales, flores, espinas, etc.), más grande, aura dorada, halo, estrella junto al nombre y tarjeta dorada en el panel “Equipos y mentes”. La cinemática usa ese sprite evolucionado.
+- **Transición:** la cinemática muestra primero la forma base, un destello dorado y un cambio de escala, y después funde al sprite evolucionado. El juego permanece congelado durante todo el cambio.
 - **Aviso:** cinemática a pantalla completa con retrato grande, anillo, rayos, chispas, nombre antiguo → forma nueva, bonus y barra de progreso.
 - **La simulación se congela** durante la cinemática (2.6 s reales, independiente de la velocidad 2×/4×). La partida no avanza hasta que termina o se pulsa **Saltar**.
 - Varias evoluciones simultáneas se encolan: se muestran una detrás de otra y el juego sigue congelado entre ellas.
@@ -465,8 +483,10 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 | Eléctrico: Chispín, Voltán, arena Tormenta | ✅ implementado |
 | Pira, Nimbo y Zarza (Artillera/Sanadora/Controladora) | ✅ implementado |
 | Sprites evolucionados únicos para las 12 especies | ✅ implementado |
+| Transición visual base → evolución | ✅ implementado |
 | Eventos vivos: meteoros, tormenta y lluvia vital | ✅ implementado |
-| Animaciones de ataque: ola, rayo, meteoro, haz y más | ✅ implementado |
+| Animaciones para los 48 movimientos | ✅ implementado |
+| Curas/buffs de área y ataques multiobjetivo | ✅ implementado |
 | Semillas, enlaces de repetición y paso fijo determinista | ✅ implementado |
 | 4 movimientos por especie | ✅ |
 | Efectos: quemar, ralentizar, aturdir, curar, defender, empujar | ✅ |
@@ -534,6 +554,12 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 - Sprites evolucionados de Aqualis/Pira/Chispín comprobados en combate; siluetas y ornamentos distintos al sprite base.
 - Animaciones de ola, meteoro y rayo comprobadas en una captura con los tres proyectiles simultáneos.
 - Haces de curación/buff añadidos y renderizados.
+- Transición de evolución comprobada en capturas: base Pira → destello → Pira Solar.
+- Los 12 evolucionados tienen diferencias de píxeles respecto a su forma base (186–360 píxeles distintos).
+- Terremoto, látigo, sobrecarga, bendición y buff renderizados en una prueba conjunta sin errores.
+- Cura grupal probada: `Lluvia cura` recuperó vida a 4 aliados en un mismo lanzamiento.
+- Cleave probado: `Golpe de rama` alcanzó a 2 enemigos cercanos al objetivo.
+- Haces secundarios y anillo de área verificados sin errores.
 
 ---
 
@@ -575,7 +601,9 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 - Se añaden eventos vivos de arena: meteoros, tormenta eléctrica y lluvia vital.
 - Se añaden semillas manuales, enlaces de repetición y paso fijo determinista.
 - Se añaden sprites evolucionados únicos para las 12 especies.
-- Se añaden estilos visuales de ataque (ola, rayo, meteoro, burbuja, esporas, espina/raíz, chorro y haces de apoyo).
+- Se añade la transición visual base → destello → forma evolucionada en la cinemática.
+- Se añaden estilos visuales para los 48 movimientos: proyectiles, cuerpo a cuerpo, áreas, dash, auras, curas y buffs.
+- Se añaden curas/buffs de área y ataques multiobjetivo (cleave) para los movimientos que lo justifican.
 - Se publica el proyecto en GitHub: https://github.com/DanielCB096/Game
 - Se crea este documento para conservar todas las decisiones.
 
