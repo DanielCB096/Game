@@ -217,6 +217,27 @@ Cada criatura puede evolucionar **una vez por combate**.
 
 **Estado:** implementado y verificado visualmente. En 20 combates de prueba hubo 14 evoluciones: A 10 / B 10, media 20.6 s. Pendiente de equilibrar el snowball que puede generar.
 
+### 6.6 Modo torneo de 3 rondas (implementado)
+
+- **Modo:** selector en configuración: “Combate único” o “Torneo 3 rondas”.
+- **Equipo del jugador:** Equipo A. El Equipo B se oculta y los rivales se generan automáticamente.
+- **Rondas:** 2 rivales, 2 rivales y 3 rivales (el primero de la ronda 3 es una forma evolucionada).
+- **Dificultad:** multiplicadores de estadísticas de 0.8 / 0.95 / 1.05 sobre la base; el jefe final añade la evolución.
+- **Persistencia:** vida, vida máxima, ataque, defensa, velocidad, evoluciones, mejoras de ataques y cargas de evolución se conservan entre rondas. La energía y los enfriamientos se reinician.
+- **Caídos:** las criaturas derrotadas quedan fuera; pueden volver con la recompensa Reanimar.
+- **Recompensas entre rondas:** se ofrecen 3 de estas opciones:
+  - **Vendas:** +45% de vida máxima a los supervivientes.
+  - **Entrenamiento:** +2 ataque y +2 defensa permanentes.
+  - **Cristal de evolución:** evoluciona a un superviviente o mejora uno de sus ataques.
+  - **Reclutar:** añade una criatura aleatoria al equipo (máx. 6).
+  - **Reanimar:** revive a un caído al 40% de su vida.
+  - Si el equipo está muy herido se garantiza Vendas; si quedan pocos y hay caídos, se garantiza Reanimar.
+- **Derrota:** pantalla de torneo perdido con **Reintentar ronda** (restaura el equipo al inicio de esa ronda), **Nuevo torneo** y **Cambiar equipos**.
+- **Victoria:** pantalla de campeón con rondas superadas, daño total y supervivientes.
+- **UI:** chip “🏆 Ronda X/3” durante el combate, pantalla de recompensas, progreso de pips y equipo persistente en el panel.
+
+**Estado:** implementado. Verificado: victoria completa con equipo de 6, derrota y reintento de ronda, persistencia de evolución y HP, recompensas y campeón. Pendiente de ajustar dificultad con más partidas y de probar el layout móvil del torneo.
+
 ---
 
 ## 7. Objetos del mapa (implementado)
@@ -332,6 +353,8 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 | Buff de ataque y protección de aliados | ✅ |
 | Recolección de objetos por IA (`recoger`) | ✅ |
 | Evolución de criatura (2 bajas / 2 cristales) | ✅ implementado; ajustar snowball |
+| Modo torneo de 3 rondas | ✅ implementado; ajustar dificultad y móvil |
+| Recompensas y persistencia del torneo | ✅ |
 | Registro, pausa, velocidad, resultado | ✅ |
 | Guardado local y atajos | ✅ |
 | Tema claro/oscuro/auto | ✅ |
@@ -364,6 +387,11 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 - `BattleMon.simulate` desactiva las cinemáticas para que las pruebas de balance no se detengan.
 - Colapso probado forzando el tiempo: activa daño creciente y termina una partida de sanadores en ~12 s desde el colapso.
 - Prueba de UI: añadir/quitar criaturas, equipo vacío desactiva el botón, aleatorio repuebla a 3 y el botón vuelve a activarse.
+- Torneo completo con 6 criaturas: rondas 2/2/3, recompensa de cristal, evolución persistente, ronda final con jefe evolucionado y pantalla de campeón con 5 supervivientes.
+- Torneo por defecto (3 criaturas): ronda 1 ganada, recompensa de Vendas, ronda 2 perdida; pantalla de derrota con opción Reintentar ronda.
+- Reintento probado con un equipo de 1 criatura: restaura la ronda, el historial fallido se descarta y la batalla vuelve a empezar.
+- Modo único sigue funcionando; el Equipo B se oculta en modo torneo y reaparece al cambiarlo.
+- Sin errores de consola en las pruebas de torneo.
 
 ---
 
@@ -397,6 +425,8 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 - Se corrige la cabecera móvil (dos filas en batalla) y se probó el layout 390/768/1000.
 - Se actualizan los equipos por defecto para mostrar a Lumín.
 - Se añade evolución de criatura por 2 bajas o 2 cristales: formas, stats, aura, corona, banner y tarjeta evolucionada.
+- Se añade cinemática de evolución que pausa la simulación, con cola y botón Saltar.
+- Se añade el modo torneo de 3 rondas: equipo persistente, rivales automáticos, recompensas, reintento y campeón.
 - Se publica el proyecto en GitHub: https://github.com/DanielCB096/Game
 - Se crea este documento para conservar todas las decisiones.
 

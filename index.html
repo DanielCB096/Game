@@ -939,6 +939,139 @@ main { max-width: 1520px; margin: 0 auto; padding: clamp(16px, 2.4vw, 28px) clam
 }
 .mvp-line b { color: var(--text); }
 
+/* ---------- modo y torneo ---------- */
+.mode-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 14px 2px 18px;
+}
+.mode-options {
+  display: inline-flex;
+  padding: 3px;
+  gap: 3px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--panel);
+}
+.mode-btn {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.mode-btn:hover { color: var(--text); background: var(--panel-2); }
+.mode-btn.active {
+  color: #17130a;
+  background: linear-gradient(150deg, #ffe49b, #ffc94c);
+  box-shadow: 0 4px 14px rgba(255, 201, 76, .18);
+}
+.mode-bar p { margin: 0; font-size: 11.5px; color: var(--muted); }
+.teams-grid.solo { grid-template-columns: 1fr; }
+.teams-grid.solo .team-card[data-team="B"] { display: none; }
+
+.tournament-card { width: min(700px, 100%); text-align: left; }
+.tournament-card .result-kicker { text-align: center; }
+.tournament-card h2 { text-align: center; }
+.tourney-sub { text-align: center; color: var(--muted); font-size: 12.5px; line-height: 1.55; margin: 8px 0 0; }
+.tourney-progress {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 14px 0 0;
+}
+.tourney-pip {
+  width: 44px;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--panel-3);
+  overflow: hidden;
+}
+.tourney-pip.done { background: var(--accent); }
+.tourney-pip.current { background: color-mix(in srgb, var(--accent) 50%, var(--panel-3)); }
+.tourney-survivors {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 12px 0 0;
+}
+.tourney-survivor {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--panel-2);
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.tourney-survivor b { color: var(--text); font-weight: 600; }
+.reward-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin: 18px 0 12px;
+}
+.reward-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 13px 12px;
+  min-height: 118px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  color: var(--text);
+  text-align: left;
+  transition: transform .14s ease, border-color .15s ease, background .15s ease;
+}
+.reward-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--line));
+  background: linear-gradient(180deg, var(--panel-3), var(--panel-2));
+}
+.reward-icon {
+  width: 30px; height: 30px;
+  display: grid; place-items: center;
+  border-radius: 9px;
+  background: linear-gradient(150deg, #ffe49b, #ffc94c);
+  color: #17130a;
+  font-size: 15px;
+  box-shadow: 0 4px 12px rgba(255, 193, 61, .2);
+}
+.reward-card b { font-size: 12.5px; }
+.reward-card small { color: var(--muted); font-size: 10.5px; line-height: 1.45; }
+.reward-card .reward-tag { margin-top: auto; font-family: var(--mono); font-size: 8px; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+.tournament-actions { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.tourney-result-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.tourney-result-line b { color: var(--text); }
+.tourney-note {
+  margin: 14px 0 0;
+  padding: 9px 11px;
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--line));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 7%, var(--panel-2));
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+
 /* ---------- responsive ---------- */
 @media (max-width: 1180px) {
   .battle-layout { grid-template-columns: 1fr; }
@@ -966,6 +1099,12 @@ main { max-width: 1520px; margin: 0 auto; padding: clamp(16px, 2.4vw, 28px) clam
   .arena-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .arena-opt:last-child:nth-child(odd) { grid-column: span 2; }
   .pickup-legend { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .reward-grid { grid-template-columns: 1fr; }
+  .reward-card { min-height: 0; display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: center; gap: 5px 9px; }
+  .reward-card .reward-icon { grid-row: span 2; }
+  .reward-card .reward-tag { display: none; }
+  .mode-bar { align-items: flex-start; }
+  .mode-bar p { flex-basis: 100%; }
   .setup-hero { padding-bottom: 16px; }
   .setup-hero p { font-size: 13px; }
   .start-bar { flex-wrap: wrap; padding: 12px; position: static; }
@@ -1066,6 +1205,14 @@ main { max-width: 1520px; margin: 0 auto; padding: clamp(16px, 2.4vw, 28px) clam
       <p class="pickup-note">Aparecen cada 8–13 s. Ambos equipos compiten por ellos y la IA decide si merece la pena recogerlos.</p>
     </div>
 
+    <div class="mode-bar">
+      <div class="mode-options" role="group" aria-label="Modo de juego">
+        <button class="mode-btn active" data-mode="single">⚔ Combate único</button>
+        <button class="mode-btn" data-mode="tournament">🏆 Torneo 3 rondas</button>
+      </div>
+      <p id="modeHint">Dos equipos, un combate. Configura a ambos y observa.</p>
+    </div>
+
     <div class="teams-grid" id="teamsGrid"></div>
 
     <div class="start-bar">
@@ -1087,6 +1234,7 @@ main { max-width: 1520px; margin: 0 auto; padding: clamp(16px, 2.4vw, 28px) clam
         </div>
         <div class="battle-strip">
           <span class="chip"><span class="live"></span><b id="chipArena">Arena</b></span>
+          <span class="chip hidden" id="chipTournament">🏆 Ronda <b>1/3</b></span>
           <span class="chip" id="chipTime">⏱ <b>0:00</b></span>
           <span class="chip a" id="chipA">Equipo A <b>0</b></span>
           <span class="chip b" id="chipB">Equipo B <b>0</b></span>
@@ -1124,6 +1272,10 @@ main { max-width: 1520px; margin: 0 auto; padding: clamp(16px, 2.4vw, 28px) clam
     <div class="evo-progress"><i></i></div>
     <button class="btn evo-skip" id="evoSkip">Saltar</button>
   </div>
+</div>
+
+<div class="overlay hidden" id="tournamentOverlay" role="dialog" aria-modal="true" aria-labelledby="tournamentTitle">
+  <div class="result-card tournament-card" id="tournamentCard"></div>
 </div>
 
 <div class="overlay hidden" id="resultOverlay" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
@@ -2047,7 +2199,24 @@ function makeCreature(battle, team, slot, index) {
       owner: team === "A" ? "left" : "right",
     },
     moveList: sp.moves.map(id => MOVES[id]).filter(Boolean),
+    tid: slot.tid || null,
   };
+  if (slot.state) {
+    const st = slot.state;
+    c.maxHp = Math.max(1, Math.round(st.maxHp != null ? st.maxHp : c.maxHp));
+    c.baseMaxHp = Math.max(1, Math.round(st.baseMaxHp != null ? st.baseMaxHp : c.baseMaxHp));
+    c.hp = clamp(st.hp != null ? st.hp : c.maxHp, 0, c.maxHp);
+    c.atk = Math.max(1, Math.round(st.atk != null ? st.atk : c.atk));
+    c.baseAtk = Math.max(1, Math.round(st.baseAtk != null ? st.baseAtk : c.baseAtk));
+    c.def = Math.max(1, Math.round(st.def != null ? st.def : c.def));
+    c.baseDef = Math.max(1, Math.round(st.baseDef != null ? st.baseDef : c.baseDef));
+    c.baseSpeed = Math.max(1, Math.round(st.baseSpeed != null ? st.baseSpeed : c.baseSpeed));
+    c.evolved = !!st.evolved;
+    c.formTitle = st.formTitle || c.formTitle;
+    c.moveUpgrades = Object.assign({}, st.moveUpgrades || {});
+    c.evoCharge = st.evoCharge || 0;
+    c.radius = c.evolved ? 18 : 16;
+  }
   return c;
 }
 
@@ -5166,6 +5335,8 @@ const app = {
   teams: JSON.parse(JSON.stringify(DEFAULT_TEAMS)),
   arena: "aleatoria",
   theme: "auto",
+  mode: "single",
+  tournament: null,
   screen: "setup",
   battle: null,
   lastSetup: null,
@@ -5193,6 +5364,7 @@ function loadState() {
         }
       }
       if (data && ARENAS[data.arena]) app.arena = data.arena;
+      if (data && (data.mode === "single" || data.mode === "tournament")) app.mode = data.mode;
     }
     const th = localStorage.getItem(THEME_KEY);
     if (th === "dark" || th === "light" || th === "auto") app.theme = th;
@@ -5201,7 +5373,7 @@ function loadState() {
 
 function saveState() {
   try {
-    localStorage.setItem(STORE_KEY, JSON.stringify({ teams: app.teams, arena: app.arena }));
+    localStorage.setItem(STORE_KEY, JSON.stringify({ teams: app.teams, arena: app.arena, mode: app.mode }));
     localStorage.setItem(THEME_KEY, app.theme);
   } catch (e) { /* modo privado */ }
 }
@@ -5320,21 +5492,44 @@ function renderTeam(team) {
 function renderTeams() {
   renderTeam("A");
   renderTeam("B");
+  renderMode();
   updateSummary();
+}
+
+function renderMode() {
+  document.querySelectorAll(".mode-btn").forEach(b => {
+    b.classList.toggle("active", b.dataset.mode === app.mode);
+  });
+  const grid = document.getElementById("teamsGrid");
+  if (grid) grid.classList.toggle("solo", app.mode === "tournament");
+  const hint = document.getElementById("modeHint");
+  if (hint) {
+    hint.textContent = app.mode === "tournament"
+      ? "Tu Equipo A se enfrenta a 3 rivales automáticos. La vida y las evoluciones persisten entre rondas."
+      : "Dos equipos, un combate. Configura a ambos y observa.";
+  }
 }
 
 function updateSummary() {
   const a = app.teams.A.length, b = app.teams.B.length;
-  const ready = a >= 1 && b >= 1;
+  const tournament = app.mode === "tournament";
+  const ready = tournament ? a >= 1 : a >= 1 && b >= 1;
   const title = document.getElementById("lineupTitle");
   const summary = document.getElementById("lineupSummary");
   const btn = document.getElementById("btnStart");
   const arena = ARENAS[app.arena] || ARENAS.aleatoria;
-  title.textContent = a + " vs " + b + " · " + arena.name;
-  if (!ready) {
-    summary.textContent = "Cada equipo necesita al menos una criatura para empezar.";
+  if (tournament) {
+    title.textContent = "Torneo · " + a + (a === 1 ? " criatura" : " criaturas") + " · 3 rondas";
+    summary.textContent = ready
+      ? "Tu equipo se enfrenta a rivales automáticos. Entre rondas eliges recompensa; vida y evoluciones persisten."
+      : "Necesitas al menos una criatura en el Equipo A para iniciar el torneo.";
+    btn.textContent = "🏆 Iniciar torneo";
   } else {
-    summary.textContent = (a + b) + " criaturas listas. Personalidades, suelo y terreno decidirán el resto.";
+    title.textContent = a + " vs " + b + " · " + arena.name;
+    summary.textContent = ready
+      ? (a + b) + " criaturas listas. Personalidades, suelo y terreno decidirán el resto."
+      : "Cada equipo necesita al menos una criatura para empezar.";
+    btn.textContent = "⚔ Iniciar combate";
   }
   btn.disabled = !ready;
 }
@@ -5383,15 +5578,24 @@ function showScreen(name) {
   }
 }
 
-function startBattle(setup) {
+function startBattle(setup, options) {
+  const opts = options || {};
+  const cloneSlot = s => ({
+    species: s.species,
+    personality: s.personality,
+    name: s.name,
+    tid: s.tid || null,
+    state: s.state ? JSON.parse(JSON.stringify(s.state)) : null,
+  });
   const snapshot = {
     teams: {
-      A: setup.teams.A.map(s => ({ species: s.species, personality: s.personality, name: s.name })),
-      B: setup.teams.B.map(s => ({ species: s.species, personality: s.personality, name: s.name })),
+      A: setup.teams.A.map(cloneSlot),
+      B: setup.teams.B.map(cloneSlot),
     },
     arena: setup.arena,
   };
   const battle = createBattle(snapshot);
+  battle.isTournament = !!opts.tournament;
   buildArenaArt(battle.arena);
   app.battle = battle;
   app.lastSetup = snapshot;
@@ -5405,6 +5609,7 @@ function startBattle(setup) {
   document.getElementById("teamsPanelWrap").innerHTML = "";
   buildTeamsPanel(battle);
   hideEvolutionOverlay();
+  hideTournamentOverlay();
   hideResult();
   showScreen("battle");
   setSpeed(1);
@@ -5425,6 +5630,8 @@ function backToSetup(skipConfirm) {
   }
   hideResult();
   hideEvolutionOverlay();
+  hideTournamentOverlay();
+  app.tournament = null;
   app.battle = null;
   showScreen("setup");
   renderTeams();
@@ -5432,7 +5639,7 @@ function backToSetup(skipConfirm) {
 
 function restartBattle() {
   if (!app.lastSetup) return;
-  startBattle(app.lastSetup);
+  startBattle(app.lastSetup, { tournament: !!(app.tournament && app.tournament.active) });
 }
 
 /* ---------- pausa y velocidad ---------- */
@@ -5575,6 +5782,11 @@ function updateChips() {
   document.getElementById("chipTime").innerHTML = "⏱ <b>" + fmtTime(b.time) + "</b>";
   document.getElementById("chipA").innerHTML = "Equipo A <b>" + a + "</b>";
   document.getElementById("chipB").innerHTML = "Equipo B <b>" + bb + "</b>";
+  const tour = app.tournament;
+  const tourChip = document.getElementById("chipTournament");
+  const showTour = !!(tour && tour.active && b.isTournament);
+  tourChip.classList.toggle("hidden", !showTour);
+  if (showTour) tourChip.innerHTML = "🏆 Ronda <b>" + tour.round + "/" + tour.maxRounds + "</b>";
   document.getElementById("chipFury").classList.toggle("hidden", !b.sudden);
 }
 
@@ -5705,6 +5917,388 @@ function skipEvolutionCinematic() {
   advanceEvolutionCinematic(battle, 0);
 }
 
+/* ---------- torneo de 3 rondas ---------- */
+function hideTournamentOverlay() {
+  const ov = document.getElementById("tournamentOverlay");
+  if (ov) ov.classList.add("hidden");
+}
+
+function showTournamentCard(html) {
+  const ov = document.getElementById("tournamentOverlay");
+  const card = document.getElementById("tournamentCard");
+  if (!ov || !card) return;
+  hideResult();
+  hideEvolutionOverlay();
+  card.innerHTML = html;
+  ov.classList.remove("hidden");
+}
+
+function tournamentProgress(round, maxRounds) {
+  let html = '<div class="tourney-progress">';
+  for (let i = 1; i <= maxRounds; i++) {
+    html += '<span class="tourney-pip ' + (i < round ? "done" : i === round ? "current" : "") + '"></span>';
+  }
+  return html + "</div>";
+}
+
+function tournamentSurvivorChips(t) {
+  const active = t.team.filter(s => !s.dead);
+  return '<div class="tourney-survivors">' + active.map(s => {
+    const max = s.state && s.state.maxHp ? Math.round(s.state.maxHp) : SPECIES[s.species].hp;
+    const hp = s.state ? Math.max(0, Math.round(s.state.hp)) : max;
+    return '<span class="tourney-survivor">' + TYPES[SPECIES[s.species].type].icon +
+      " <b>" + esc(s.name) + "</b> " + hp + "/" + max + "</span>";
+  }).join("") + "</div>";
+}
+
+function makeStateForSpecies(sp, evolved, boost) {
+  const b = boost || 1;
+  let hp = Math.round(sp.hp * b);
+  let atk = Math.round(sp.atk * b);
+  let def = Math.round(sp.def * b);
+  let speed = Math.round(sp.speed * b);
+  const moveUpgrades = {};
+  if (evolved) {
+    hp = Math.round(hp * BALANCE.evolutionHpMult);
+    atk = Math.round(atk * BALANCE.evolutionAtkMult);
+    def = Math.round(def * BALANCE.evolutionDefMult);
+    speed = Math.round(speed * BALANCE.evolutionSpeedMult);
+    const damaging = sp.moves.map(id => MOVES[id]).filter(m => m && m.power > 0);
+    if (damaging.length) moveUpgrades[pick(Math.random, damaging).id] = 1;
+  }
+  return {
+    hp, maxHp: hp, baseMaxHp: hp,
+    atk, baseAtk: atk, def, baseDef: def,
+    baseSpeed: speed,
+    evolved: !!evolved,
+    formTitle: evolved ? EVOLUTION_FORMS[sp.id] : sp.name,
+    moveUpgrades,
+    evoCharge: 0,
+  };
+}
+
+function opponentCountForRound(round) {
+  return round === 1 ? 2 : round === 2 ? 2 : 3;
+}
+
+function generateTournamentOpponent(round) {
+  const count = opponentCountForRound(round);
+  const boost = round === 1 ? 0.8 : round === 2 ? 0.95 : 1.05;
+  const slots = [];
+  for (let i = 0; i < count; i++) {
+    const sp = SPECIES[pick(Math.random, SPECIES_IDS)];
+    const isBoss = round === 3 && i === 0;
+    const state = (isBoss || boost > 1) ? makeStateForSpecies(sp, isBoss, boost) : null;
+    slots.push({
+      species: sp.id,
+      personality: pick(Math.random, Object.keys(PERSONALITIES)),
+      name: isBoss ? EVOLUTION_FORMS[sp.id] : sp.name,
+      state,
+      tid: "opp-" + round + "-" + i,
+    });
+  }
+  return slots;
+}
+
+function startTournament() {
+  if (!app.teams.A.length) return;
+  const team = app.teams.A.map((s, i) => ({
+    tid: "t" + i + "-" + Math.random().toString(36).slice(2, 8),
+    species: s.species,
+    personality: s.personality,
+    name: s.name || SPECIES[s.species].name,
+    state: null,
+    dead: false,
+  }));
+  app.tournament = {
+    active: true,
+    round: 1,
+    maxRounds: 3,
+    team,
+    arena: app.arena,
+    history: [],
+  };
+  hideTournamentOverlay();
+  startTournamentRound(1);
+}
+
+function startTournamentRound(round) {
+  const t = app.tournament;
+  if (!t || !t.active) return;
+  t.round = round;
+  const active = t.team.filter(s => !s.dead && (!s.state || s.state.hp > 0));
+  if (!active.length) {
+    t.active = false;
+    showTournamentEnd(t, false);
+    return;
+  }
+  t.roundStartTeam = JSON.parse(JSON.stringify(t.team));
+  const setup = {
+    teams: {
+      A: active.map(s => ({
+        tid: s.tid,
+        species: s.species,
+        personality: s.personality,
+        name: s.name,
+        state: s.state,
+      })),
+      B: generateTournamentOpponent(round),
+    },
+    arena: t.arena,
+  };
+  startBattle(setup, { tournament: true });
+  updateChips();
+}
+
+function exportTournamentCreature(c) {
+  return {
+    hp: c.alive ? Math.max(1, Math.round(c.hp)) : 0,
+    maxHp: Math.round(c.maxHp),
+    baseMaxHp: Math.round(c.baseMaxHp),
+    atk: Math.round(c.atk),
+    baseAtk: Math.round(c.baseAtk),
+    def: Math.round(c.def),
+    baseDef: Math.round(c.baseDef),
+    baseSpeed: Math.round(c.baseSpeed),
+    evolved: !!c.evolved,
+    formTitle: c.formTitle,
+    moveUpgrades: Object.assign({}, c.moveUpgrades),
+    evoCharge: c.evoCharge || 0,
+  };
+}
+
+function handleTournamentBattleEnd(battle) {
+  const t = app.tournament;
+  if (!t || !t.active || app.endShown) return;
+  app.endShown = true;
+  for (const slot of t.team) {
+    if (slot.dead) continue;
+    const c = battle.creatures.find(x => x.team === "A" && x.tid === slot.tid);
+    if (!c) continue;
+    slot.state = exportTournamentCreature(c);
+    slot.dead = !c.alive;
+  }
+  const survivorsA = battle.creatures.filter(c => c.team === "A" && c.alive).length;
+  const survivorsB = battle.creatures.filter(c => c.team === "B" && c.alive).length;
+  t.history.push({
+    round: t.round,
+    winner: battle.winner,
+    duration: battle.overAt || battle.time,
+    survivorsA, survivorsB,
+    damageA: battle.stats.damageA,
+  });
+  if (battle.winner !== "A") {
+    t.active = false;
+    showTournamentEnd(t, false);
+    return;
+  }
+  if (t.round >= t.maxRounds) {
+    t.active = false;
+    showTournamentEnd(t, true);
+    return;
+  }
+  t.round++;
+  showTournamentRewards(t);
+}
+
+function buildTournamentRewards(t) {
+  const active = t.team.filter(s => !s.dead);
+  const dead = t.team.filter(s => s.dead);
+  const list = [
+    { id: "heal", icon: "✚", title: "Vendas", desc: "Cura un 45% de la vida máxima a todos los supervivientes.", tag: "Curación" },
+    { id: "train", icon: "⚔", title: "Entrenamiento", desc: "+2 ataque y +2 defensa permanentes para los supervivientes.", tag: "Estadísticas" },
+    { id: "crystal", icon: "✦", title: "Cristal de evolución", desc: "Evoluciona a un superviviente o mejora uno de sus ataques.", tag: "Evolución" },
+    { id: "recruit", icon: "＋", title: "Reclutar", desc: "Añade una criatura aleatoria al equipo (máximo 6).", tag: "Equipo", available: t.team.length < BALANCE.maxTeam },
+    { id: "revive", icon: "↺", title: "Reanimar", desc: "Devuelve a la vida a un caído con el 40% de su vida máxima.", tag: "Equipo", available: dead.length > 0 },
+  ].filter(r => r.available !== false);
+  const forced = [];
+  const hpLow = active.some(s => {
+    const st = s.state;
+    if (!st) return false;
+    return st.hp / Math.max(1, st.maxHp) < 0.62;
+  });
+  if (hpLow) forced.push(list.find(r => r.id === "heal"));
+  if (active.length <= 2 && dead.length) forced.push(list.find(r => r.id === "revive"));
+  const uniqueForced = [...new Set(forced.filter(Boolean))];
+  const rest = shuffle(Math.random, list.filter(r => !uniqueForced.includes(r)));
+  return shuffle(Math.random, [...uniqueForced, ...rest.slice(0, 3 - uniqueForced.length)]);
+}
+
+function showTournamentRewards(t) {
+  const rewards = buildTournamentRewards(t);
+  const active = t.team.filter(s => !s.dead);
+  const count = active.length;
+  showTournamentCard(
+    '<div class="result-kicker">Torneo · ronda ' + (t.round - 1) + " superada</div>" +
+    '<h2 class="result-title" id="tournamentTitle">Elige una recompensa</h2>' +
+    '<p class="tourney-sub">Quedan ' + count + (count === 1 ? " criatura en pie." : " criaturas en pie.") +
+      " La próxima ronda será la " + t.round + " de " + t.maxRounds +
+      " · " + opponentCountForRound(t.round) + " rivales.</p>" +
+    tournamentProgress(t.round, t.maxRounds) +
+    tournamentSurvivorChips(t) +
+    '<div class="reward-grid">' + rewards.map(r =>
+      '<button class="reward-card" data-reward="' + r.id + '">' +
+        '<span class="reward-icon">' + r.icon + "</span>" +
+        "<b>" + esc(r.title) + "</b>" +
+        "<small>" + esc(r.desc) + "</small>" +
+        '<span class="reward-tag">' + esc(r.tag) + "</span>" +
+      "</button>"
+    ).join("") + "</div>" +
+    '<div class="tournament-actions"><button class="btn" id="tourneyAbandon">Abandonar torneo</button></div>'
+  );
+  const card = document.getElementById("tournamentCard");
+  card.querySelectorAll("[data-reward]").forEach(btn => {
+    btn.addEventListener("click", () => applyTournamentReward(t, btn.dataset.reward));
+  });
+  const abandon = document.getElementById("tourneyAbandon");
+  if (abandon) abandon.addEventListener("click", abandonTournament);
+}
+
+function ensureTournamentState(slot) {
+  if (!slot.state) {
+    slot.state = makeStateForSpecies(SPECIES[slot.species], false, 1);
+  }
+  return slot.state;
+}
+
+function evolveTournamentSlot(slot) {
+  const sp = SPECIES[slot.species];
+  const state = ensureTournamentState(slot);
+  if (!state.evolved) {
+    state.evolved = true;
+    state.formTitle = EVOLUTION_FORMS[slot.species] || sp.name;
+    state.maxHp = Math.round(state.maxHp * BALANCE.evolutionHpMult);
+    state.baseMaxHp = Math.round(state.baseMaxHp * BALANCE.evolutionHpMult);
+    state.hp = Math.min(state.maxHp, Math.round(state.maxHp * 0.7));
+    state.atk = Math.round(state.atk * BALANCE.evolutionAtkMult);
+    state.baseAtk = Math.round(state.baseAtk * BALANCE.evolutionAtkMult);
+    state.def = Math.round(state.def * BALANCE.evolutionDefMult);
+    state.baseDef = Math.round(state.baseDef * BALANCE.evolutionDefMult);
+    state.baseSpeed = Math.round(state.baseSpeed * BALANCE.evolutionSpeedMult);
+    const damaging = sp.moves.map(id => MOVES[id]).filter(m => m && m.power > 0 && !state.moveUpgrades[m.id]);
+    if (damaging.length) state.moveUpgrades[pick(Math.random, damaging).id] = 1;
+    return slot.name + " evoluciona a " + state.formTitle + ". La vida y las estadísticas se conservan.";
+  }
+  const candidates = sp.moves.map(id => MOVES[id]).filter(m => m && m.power > 0 && !state.moveUpgrades[m.id]);
+  if (candidates.length) {
+    const m = pick(Math.random, candidates);
+    state.moveUpgrades[m.id] = 1;
+    return slot.name + " mejora " + m.name + " (+35% potencia, -15% enfriamiento).";
+  }
+  state.atk += 2;
+  state.baseAtk += 2;
+  return slot.name + " ya tenía todos sus ataques evolucionados: +2 ataque.";
+}
+
+function applyTournamentReward(t, id) {
+  const active = t.team.filter(s => !s.dead);
+  let message = "";
+  if (id === "heal") {
+    for (const s of active) {
+      const st = ensureTournamentState(s);
+      st.hp = Math.min(st.maxHp, Math.round(st.hp + st.maxHp * 0.45));
+    }
+    message = "El equipo recupera un 45% de su vida máxima.";
+  } else if (id === "train") {
+    for (const s of active) {
+      const st = ensureTournamentState(s);
+      st.atk += 2; st.baseAtk += 2;
+      st.def += 2; st.baseDef += 2;
+    }
+    message = "Todos los supervivientes ganan +2 ataque y +2 defensa.";
+  } else if (id === "crystal") {
+    const slot = pick(Math.random, active);
+    message = evolveTournamentSlot(slot);
+  } else if (id === "recruit") {
+    if (t.team.length < BALANCE.maxTeam) {
+      const sp = SPECIES[pick(Math.random, SPECIES_IDS)];
+      t.team.push({
+        tid: "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+        species: sp.id,
+        personality: pick(Math.random, Object.keys(PERSONALITIES)),
+        name: sp.name,
+        state: null,
+        dead: false,
+      });
+      message = sp.name + " se une al equipo.";
+    } else {
+      message = "El equipo ya está completo.";
+    }
+  } else if (id === "revive") {
+    const dead = t.team.filter(s => s.dead);
+    if (dead.length) {
+      const slot = pick(Math.random, dead);
+      const st = ensureTournamentState(slot);
+      slot.dead = false;
+      st.hp = Math.max(1, Math.round(st.maxHp * 0.4));
+      message = slot.name + " vuelve a la vida con el 40% de su vida.";
+    } else {
+      message = "No hay criaturas caídas.";
+    }
+  }
+  showTournamentApplied(t, message);
+}
+
+function showTournamentApplied(t, message) {
+  showTournamentCard(
+    '<div class="result-kicker">Recompensa aplicada</div>' +
+    '<h2 class="result-title" id="tournamentTitle">Equipo actualizado</h2>' +
+    '<p class="tourney-sub">' + esc(message) + "</p>" +
+    tournamentProgress(t.round, t.maxRounds) +
+    tournamentSurvivorChips(t) +
+    '<p class="tourney-note">La vida, las evoluciones y las estadísticas se conservan para la próxima ronda.</p>' +
+    '<div class="tournament-actions"><button class="btn btn-primary" id="tourneyNext">Ir a la ronda ' + t.round + " →</button></div>"
+  );
+  const next = document.getElementById("tourneyNext");
+  if (next) next.addEventListener("click", () => {
+    hideTournamentOverlay();
+    startTournamentRound(t.round);
+  });
+}
+
+function showTournamentEnd(t, won) {
+  const active = t.team.filter(s => !s.dead);
+  const totalDamage = t.history.reduce((sum, h) => sum + (h.damageA || 0), 0);
+  showTournamentCard(
+    '<div class="result-kicker">' + (won ? "Torneo completado" : "Torneo finalizado") + "</div>" +
+    '<h2 class="result-title" id="tournamentTitle">' + (won ? '🏆 ¡Campeón!' : "Torneo perdido") + "</h2>" +
+    '<p class="tourney-sub">' + (won
+      ? "Has superado las tres rondas con " + active.length + (active.length === 1 ? " criatura en pie." : " criaturas en pie.")
+      : "El equipo cayó en la ronda " + t.round + " de " + t.maxRounds + ".") + "</p>" +
+    tournamentProgress(won ? t.maxRounds + 1 : t.round, t.maxRounds) +
+    tournamentSurvivorChips(t) +
+    '<div class="tourney-result-line"><span>Rondas superadas</span><b>' + Math.min(t.maxRounds, t.round - (won ? 0 : 1)) + "/" + t.maxRounds + "</b></div>" +
+    '<div class="tourney-result-line"><span>Daño total del equipo</span><b>' + Math.round(totalDamage) + "</b></div>" +
+    '<div class="tourney-result-line"><span>Supervivientes</span><b>' + active.length + "/" + t.team.length + "</b></div>" +
+    '<div class="tournament-actions" style="margin-top:18px">' +
+      (!won && t.roundStartTeam ? '<button class="btn btn-primary" id="tourneyRetryRound">Reintentar ronda ' + t.round + "</button>" : "") +
+      '<button class="btn ' + (!won && t.roundStartTeam ? "" : "btn-primary") + '" id="tourneyRetry">Nuevo torneo</button>' +
+      '<button class="btn" id="tourneySetup">Cambiar equipos</button>' +
+    "</div>"
+  );
+  const retryRound = document.getElementById("tourneyRetryRound");
+  if (retryRound) retryRound.addEventListener("click", () => {
+    if (t.history.length) {
+      const last = t.history[t.history.length - 1];
+      if (last.round === t.round && last.winner !== "A") t.history.pop();
+    }
+    t.team = JSON.parse(JSON.stringify(t.roundStartTeam));
+    t.active = true;
+    hideTournamentOverlay();
+    startTournamentRound(t.round);
+  });
+  const retry = document.getElementById("tourneyRetry");
+  if (retry) retry.addEventListener("click", () => { hideTournamentOverlay(); startTournament(); });
+  const setup = document.getElementById("tourneySetup");
+  if (setup) setup.addEventListener("click", () => { hideTournamentOverlay(); backToSetup(true); });
+}
+
+function abandonTournament() {
+  app.tournament = null;
+  hideTournamentOverlay();
+  backToSetup(true);
+}
+
 /* ---------- eventos ---------- */
 function bindEvents() {
   document.getElementById("arenaPicker").addEventListener("change", e => {
@@ -5756,8 +6350,21 @@ function bindEvents() {
     }
   });
 
+  document.querySelectorAll(".mode-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      app.mode = btn.dataset.mode === "tournament" ? "tournament" : "single";
+      saveState();
+      renderTeams();
+    });
+  });
+
   document.getElementById("btnStart").addEventListener("click", () => {
-    if (!app.teams.A.length || !app.teams.B.length) return;
+    if (!app.teams.A.length) return;
+    if (app.mode === "tournament") {
+      startTournament();
+      return;
+    }
+    if (!app.teams.B.length) return;
     startBattle({ teams: app.teams, arena: app.arena });
   });
   document.getElementById("btnTheme").addEventListener("click", cycleTheme);
@@ -5795,6 +6402,8 @@ function bindEvents() {
   document.addEventListener("keydown", e => {
     if (e.target && e.target.matches("input, select, textarea")) return;
     if (app.screen !== "battle") return;
+    const tournamentOpen = document.getElementById("tournamentOverlay");
+    if (tournamentOpen && !tournamentOpen.classList.contains("hidden")) return;
     if (app.battle && app.battle.evo) {
       if (e.code === "Space" || e.key === " " || e.key === "Spacebar" || e.key === "Escape") {
         e.preventDefault();
@@ -5860,7 +6469,10 @@ function loop(now) {
     }
     if (battle.over && !battle.evo) {
       if (!app.overSince) app.overSince = now;
-      if (!app.endShown && now - app.overSince > 1150) showResult(battle);
+      if (!app.endShown && now - app.overSince > 1150) {
+        if (battle.isTournament) handleTournamentBattleEnd(battle);
+        else showResult(battle);
+      }
     } else if (!battle.over) {
       app.overSince = 0;
     }
@@ -5888,7 +6500,7 @@ window.BattleMon = {
   BALANCE, TYPES, PERSONALITIES, MOVES, SPECIES, ARENAS,
   buildArena, createBattle, stepBattle, makeSprite, evolveCreature,
   get app() { return app; },
-  startBattle,
+  startBattle, startTournament, startTournamentRound,
   simulate(setup, maxTime) {
     const b = createBattle(setup);
     b.cinematics = false;
