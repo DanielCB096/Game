@@ -407,6 +407,7 @@ main { max-width: 1520px; margin: 0 auto; padding: clamp(16px, 2.4vw, 28px) clam
 .unit-name:hover { border-bottom-color: var(--line); }
 .unit-name:focus { border-bottom-color: var(--accent); outline: none; }
 .unit-selects { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; min-width: 0; }
+.unit-selects .sel-relic { grid-column: 1 / -1; }
 .unit-selects select {
   width: 100%;
   min-width: 0;
@@ -649,6 +650,7 @@ main { max-width: 1520px; margin: 0 auto; padding: clamp(16px, 2.4vw, 28px) clam
 .unit-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .unit-top .uname { font-size: 11.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .unit-top .utype { font-size: 10px; flex: none; }
+.unit-top .urelic { font-size: 11px; flex: none; cursor: help; }
 .unit-top .ustate {
   margin-left: auto;
   font-family: var(--mono);
@@ -2204,6 +2206,56 @@ const BASE_MODS = {
   eventIntervalMult: 1,
 };
 
+const RELICS = {
+  none: {
+    id: "none", name: "Sin reliquia", icon: "—", color: "#8b98ad",
+    desc: "Sin bonificación.",
+  },
+  brasa: {
+    id: "brasa", name: "Brasa viva", icon: "🔥", color: "#ff8a3d",
+    desc: "+12% ataque.", atkMult: 1.12,
+  },
+  coraza: {
+    id: "coraza", name: "Coraza de marea", icon: "🛡", color: "#8fe3ff",
+    desc: "+15% defensa.", defMult: 1.15,
+  },
+  semilla: {
+    id: "semilla", name: "Semilla ancestral", icon: "🌱", color: "#7df0a4",
+    desc: "+12% vida máxima.", hpMult: 1.12,
+  },
+  pluma: {
+    id: "pluma", name: "Pluma de tormenta", icon: "🪶", color: "#b9c8ff",
+    desc: "+12% velocidad.", speedMult: 1.12,
+  },
+  pila: {
+    id: "pila", name: "Batería auxiliar", icon: "🔋", color: "#ffe14d",
+    desc: "+10% energía máxima y +20% regeneración.", energyMaxMult: 1.1, energyRegenMult: 1.2,
+  },
+  amuleto: {
+    id: "amuleto", name: "Amuleto sereno", icon: "🧿", color: "#c9a7ff",
+    desc: "Estados negativos duran 30% menos.", statusResist: 0.7,
+  },
+  colmillo: {
+    id: "colmillo", name: "Colmillo cruel", icon: "🦷", color: "#ffb3c1",
+    desc: "+20% daño a rivales por debajo del 35% de vida.", executeBonus: 0.2, executeThreshold: 0.35,
+  },
+  corazon: {
+    id: "corazon", name: "Corazón de combate", icon: "💗", color: "#ff7d9c",
+    desc: "Cura un 6% de la vida máxima al derribar a un rival.", healOnKill: 0.06,
+  },
+};
+const RELIC_IDS = Object.keys(RELICS);
+
+function relicOf(slot) {
+  return RELICS[slot && slot.relic] || RELICS.none;
+}
+
+function relicDamageMult(source, target) {
+  const relic = source && source.relic;
+  if (!relic || !relic.executeBonus || !target || target.maxHp <= 0) return 1;
+  return target.hp / target.maxHp <= relic.executeThreshold ? 1 + relic.executeBonus : 1;
+}
+
 const ARENA_EVENTS = {
   meteoros: {
     id: "meteoros", name: "Lluvia de meteoros", icon: "☄", color: "#ff8a3d",
@@ -2653,6 +2705,8 @@ function makeCreature(battle, team, slot, index) {
     species: sp,
     name: (slot.name && String(slot.name).trim()) || sp.name,
     type: sp.type,
+    relic: relicOf(slot),
+    relicId: relicOf(slot).id,
     personality: pers,
     personalityData: PERSONALITIES[pers],
     color: TYPES[sp.type].color,
@@ -2725,6 +2779,7 @@ function makeCreature(battle, team, slot, index) {
     moveList: sp.moves.map(id => MOVES[id]).filter(Boolean),
     tid: slot.tid || null,
   };
+  const relic = c.relic;
   if (slot.state) {
     const st = slot.state;
     c.maxHp = Math.max(1, Math.round(st.maxHp != null ? st.maxHp : c.maxHp));
@@ -2740,6 +2795,27 @@ function makeCreature(battle, team, slot, index) {
     c.moveUpgrades = Object.assign({}, st.moveUpgrades || {});
     c.evoCharge = st.evoCharge || 0;
     c.radius = c.evolved ? 18 : 16;
+  }
+  const stateHasRelic = !!(slot.state && slot.state.relic && slot.state.relic === relic.id);
+  if (!stateHasRelic) {
+    if (relic.hpMult) {
+      c.maxHp = Math.max(1, Math.round(c.maxHp * relic.hpMult));
+      c.baseMaxHp = c.maxHp;
+      c.hp = c.maxHp;
+    }
+    if (relic.atkMult) {
+      c.atk = Math.max(1, Math.round(c.atk * relic.atkMult));
+      c.baseAtk = c.atk;
+    }
+    if (relic.defMult) {
+      c.def = Math.max(1, Math.round(c.def * relic.defMult));
+      c.baseDef = c.def;
+    }
+    if (relic.speedMult) c.baseSpeed = Math.max(1, Math.round(c.baseSpeed * relic.speedMult));
+  }
+  if (relic.energyMaxMult) {
+    c.maxEnergy = Math.round(c.maxEnergy * relic.energyMaxMult);
+    c.energy = c.maxEnergy;
   }
   return c;
 }
@@ -2823,7 +2899,7 @@ function estimateDamage(source, target, move, battle) {
   const typeMult = typeMultiplier(source.type, target.type);
   const gm = groundDamageOf(battle, source);
   const sudden = battle.sudden ? 1 + Math.max(0, battle.time - battle.mods.suddenDeathAt) * BALANCE.suddenDeathRamp : 1;
-  let dmg = movePowerOf(source, move) * (source.atk / 20) * (16 / (target.def + 4)) * typeMult * gm * sudden * BALANCE.damageScale * battle.mods.damageMult;
+  let dmg = movePowerOf(source, move) * (source.atk / 20) * (16 / (target.def + 4)) * typeMult * gm * sudden * BALANCE.damageScale * battle.mods.damageMult * relicDamageMult(source, target);
   if (source.effects.atkup > 0) dmg *= source.effects.atkupMult;
   if (target.effects.defup > 0) dmg *= target.effects.defupMult;
   return Math.max(1, dmg);
@@ -2835,7 +2911,7 @@ function hitWithMove(source, target, move, battle, opts) {
   const typeMult = typeMultiplier(source.type, target.type);
   const gm = groundDamageOf(battle, source);
   const sudden = battle.sudden ? 1 + Math.max(0, battle.time - battle.mods.suddenDeathAt) * BALANCE.suddenDeathRamp : 1;
-  let raw = movePowerOf(source, move) * (source.atk / 20) * (16 / (target.def + 4)) * typeMult * gm * sudden * BALANCE.damageScale * battle.mods.damageMult;
+  let raw = movePowerOf(source, move) * (source.atk / 20) * (16 / (target.def + 4)) * typeMult * gm * sudden * BALANCE.damageScale * battle.mods.damageMult * relicDamageMult(source, target);
   raw *= 1 + (battle.rng() * 2 - 1) * BALANCE.variance;
   if (source.effects.atkup > 0) raw *= source.effects.atkupMult;
   if (target.effects.defup > 0) raw *= target.effects.defupMult;
@@ -2916,6 +2992,18 @@ function applyDirectDamage(target, amount, battle, source, cause) {
   }
 }
 
+function relicHealOnKill(source, battle) {
+  const relic = source && source.relic;
+  if (!source || !source.alive || !relic || !relic.healOnKill) return;
+  const before = source.hp;
+  source.hp = Math.min(source.maxHp, source.hp + Math.round(source.maxHp * relic.healOnKill));
+  const healed = Math.round(source.hp - before);
+  if (healed <= 0) return;
+  source.stats.heal += healed;
+  addText(battle, source.x, source.y - 54, "💗 +" + healed, "#ff9fba", 12, 1);
+  addBurst(battle, source.x, source.y - 10, "#ff9fba", 12, 80);
+}
+
 function killCreature(c, battle, source, cause, skipLog) {
   if (!c.alive) return;
   c.alive = false;
@@ -2933,6 +3021,7 @@ function killCreature(c, battle, source, cause, skipLog) {
   if (source && source.alive && !source.evolved && source.stats.kills >= BALANCE.evolutionKills) {
     evolveCreature(source, battle, "combate", true);
   }
+  relicHealOnKill(source, battle);
   if (!skipLog) {
     if (cause === "lava") pushLog(battle, "🔥 La lava consume a " + c.name, "death");
     else if (cause === "colapso") pushLog(battle, "💥 " + c.name + " cae por el colapso de la arena", "death");
@@ -2955,19 +3044,20 @@ function applyMoveEffect(source, target, move, battle, ctx) {
   const areaHealMult = secondary ? 0.75 : 1;
   const statusMult = battle.mods.statusMult || 1;
   const healMod = battle.mods.healMult || 1;
+  const debuffMult = statusMult * (target.relic && target.relic.statusResist ? target.relic.statusResist : 1);
 
   switch (ef.type) {
     case "burn":
-      target.effects.burn = Math.max(target.effects.burn, ef.duration * statusMult);
+      target.effects.burn = Math.max(target.effects.burn, ef.duration * debuffMult);
       target.effects.burnDps = Math.max(target.effects.burnDps, ef.dps || BALANCE.burnDps);
       target.effects.burnTick = Math.min(target.effects.burnTick || BALANCE.burnTick, BALANCE.burnTick);
       break;
     case "slow":
-      target.effects.slow = Math.max(target.effects.slow, ef.duration * statusMult);
+      target.effects.slow = Math.max(target.effects.slow, ef.duration * debuffMult);
       addText(battle, target.x, target.y - 48, "lento", "#8fe3ff", 10, 0.8);
       break;
     case "stun":
-      target.effects.stun = Math.max(target.effects.stun, ef.duration * statusMult);
+      target.effects.stun = Math.max(target.effects.stun, ef.duration * debuffMult);
       target.desiredVx = target.desiredVy = 0;
       target.thinkTimer = Math.max(target.thinkTimer, 0.1);
       addText(battle, target.x, target.y - 48, "aturdido", "#ffe08a", 11, 0.9);
@@ -4942,7 +5032,8 @@ function stepBattle(battle, dt) {
     }
     if (!c.alive) continue;
 
-    const regen = (BALANCE.energyRegen + (c.aiState === "recuperar" ? BALANCE.recoverEnergyBonus : 0)) * battle.mods.energyRegenMult;
+    const relicRegen = c.relic && c.relic.energyRegenMult ? c.relic.energyRegenMult : 1;
+    const regen = (BALANCE.energyRegen + (c.aiState === "recuperar" ? BALANCE.recoverEnergyBonus : 0)) * battle.mods.energyRegenMult * relicRegen;
     c.energy = Math.min(c.maxEnergy, c.energy + regen * dt);
     if (c.aiState === "recuperar" && !battle.collapse) {
       c.hp = Math.min(c.maxHp, c.hp + BALANCE.recoverHpPerSec * dt * battle.mods.healMult);
@@ -6274,7 +6365,8 @@ function drawCreature(g, c, battle, t) {
 }
 
 function drawCreatureUI(g, c, battle, t, labelRects, showLabel) {
-  const name = (c.evolved ? "✦ " : "") + shortName(c.name);
+  const relicIcon = c.relic && c.relic.id !== "none" ? c.relic.icon + " " : "";
+  const name = relicIcon + (c.evolved ? "✦ " : "") + shortName(c.name);
   const action = c.actionText && battle.time < c.actionUntil ? c.actionText : null;
   const reason = c.effects.stun > 0 ? "aturdido" : (action || c.reason);
   const label = name + " · " + reason;
@@ -6854,14 +6946,14 @@ const THEME_KEY = "battlemon.theme";
 
 const DEFAULT_TEAMS = {
   A: [
-    { species: "brasal", personality: "valiente", name: "Brasal" },
-    { species: "tronzano", personality: "leal", name: "Tronzano" },
-    { species: "lumin", personality: "leal", name: "Lumín" },
+    { species: "brasal", personality: "valiente", name: "Brasal", relic: "none" },
+    { species: "tronzano", personality: "leal", name: "Tronzano", relic: "coraza" },
+    { species: "lumin", personality: "leal", name: "Lumín", relic: "pila" },
   ],
   B: [
-    { species: "magmon", personality: "valiente", name: "Magmón" },
-    { species: "chispin", personality: "cobarde", name: "Chispín" },
-    { species: "verdin", personality: "leal", name: "Verdín" },
+    { species: "magmon", personality: "valiente", name: "Magmón", relic: "brasa" },
+    { species: "chispin", personality: "cobarde", name: "Chispín", relic: "colmillo" },
+    { species: "verdin", personality: "leal", name: "Verdín", relic: "corazon" },
   ],
 };
 
@@ -6897,6 +6989,7 @@ function loadState() {
           app.teams[team] = arr.slice(0, BALANCE.maxTeam).map(s => ({
             species: SPECIES[s.species] ? s.species : "brasal",
             personality: PERSONALITIES[s.personality] ? s.personality : "valiente",
+            relic: RELICS[s.relic] ? s.relic : "none",
             name: typeof s.name === "string" ? s.name.slice(0, 18) : "",
           }));
         }
@@ -6954,6 +7047,15 @@ function personalityOptions(selected) {
   }).join("");
 }
 
+function relicOptions(selected) {
+  return RELIC_IDS.map(id => {
+    const r = RELICS[id];
+    const label = id === "none" ? r.name : r.name + " — " + r.desc;
+    return '<option value="' + id + '"' + (id === selected ? " selected" : "") + ">" +
+      r.icon + " " + esc(label) + "</option>";
+  }).join("");
+}
+
 function renderArenaPicker() {
   const el = document.getElementById("arenaPicker");
   el.innerHTML = ARENA_IDS.map(id => {
@@ -6999,12 +7101,14 @@ function dailyChallenge() {
   app.mutator = pickDaily(mutators);
   app.arena = "aleatoria";
   const pool = SPECIES_IDS.slice();
+  const relicPool = RELIC_IDS.filter(id => id !== "none");
   for (const team of ["A", "B"]) {
     const slots = [];
     for (let i = 0; i < 3; i++) {
       const sp = SPECIES[pool.splice(Math.floor(rng() * pool.length) % pool.length, 1)[0]];
       const pers = pickDaily(Object.keys(PERSONALITIES));
-      slots.push({ species: sp.id, personality: pers, name: sp.name });
+      const relic = relicPool.splice(Math.floor(rng() * relicPool.length) % relicPool.length, 1)[0];
+      slots.push({ species: sp.id, personality: pers, relic, name: sp.name });
     }
     app.teams[team] = slots;
   }
@@ -7065,6 +7169,7 @@ function renderTeam(team) {
     const sp = SPECIES[slot.species] || SPECIES.brasal;
     const t = TYPES[sp.type];
     const url = SPRITE_URLS[slot.species] || "";
+    const relic = relicOf(slot);
     return '<div class="unit-row" data-team="' + team + '" data-index="' + i + '">' +
       '<div class="mini-sprite" style="background-image:url(\'' + url + '\')" aria-hidden="true"></div>' +
       '<div class="unit-fields">' +
@@ -7072,10 +7177,12 @@ function renderTeam(team) {
         '<div class="unit-selects">' +
           '<select class="sel-species" aria-label="Especie">' + speciesOptions(slot.species) + "</select>" +
           '<select class="sel-personality" aria-label="Personalidad">' + personalityOptions(slot.personality) + "</select>" +
+          '<select class="sel-relic" aria-label="Reliquia" title="' + esc(relic.name + " · " + relic.desc) + '">' + relicOptions(relic.id) + "</select>" +
         "</div>" +
       "</div>" +
       '<div class="unit-meta"><span class="role" style="color:' + t.color + '">' + esc(sp.role) + "</span>" +
-        '<span class="hp">' + sp.hp + " PV · " + sp.speed + " vel</span></div>" +
+        '<span class="hp">' + Math.round(sp.hp * (relic.hpMult || 1)) + " PV · " +
+          Math.round(sp.speed * (relic.speedMult || 1)) + " vel</span></div>" +
       '<button class="unit-remove" data-act="remove" data-team="' + team + '" data-index="' + i + '" title="Quitar criatura" aria-label="Quitar criatura">×</button>' +
     "</div>";
   }).join("");
@@ -7154,7 +7261,8 @@ function addSlot(team) {
   if (app.teams[team].length >= BALANCE.maxTeam) return;
   const sp = SPECIES[pick(Math.random, SPECIES_IDS)];
   const pers = pick(Math.random, Object.keys(PERSONALITIES));
-  app.teams[team].push({ species: sp.id, personality: pers, name: sp.name });
+  const relic = pick(Math.random, RELIC_IDS.filter(id => id !== "none"));
+  app.teams[team].push({ species: sp.id, personality: pers, relic, name: sp.name });
   saveState();
   renderTeams();
 }
@@ -7166,7 +7274,8 @@ function randomizeTeam(team) {
   for (let i = 0; i < Math.min(BALANCE.maxTeam, count); i++) {
     const sp = SPECIES[pick(Math.random, SPECIES_IDS)];
     const pers = pick(Math.random, Object.keys(PERSONALITIES));
-    next.push({ species: sp.id, personality: pers, name: sp.name });
+    const relic = pick(Math.random, RELIC_IDS.filter(id => id !== "none"));
+    next.push({ species: sp.id, personality: pers, relic, name: sp.name });
   }
   app.teams[team] = next;
   saveState();
@@ -7199,6 +7308,7 @@ function startBattle(setup, options) {
   const cloneSlot = s => ({
     species: s.species,
     personality: s.personality,
+    relic: s.relic || "none",
     name: s.name,
     tid: s.tid || null,
     state: s.state ? JSON.parse(JSON.stringify(s.state)) : null,
@@ -7329,10 +7439,14 @@ function buildTeamsPanel(battle) {
     html += '<div class="side-team-title" style="color:' + (team === "A" ? "var(--team-a)" : "var(--team-b)") + '"><b>Equipo ' + team + "</b><span class=\"line\"></span>" + list.length + "</div>";
     for (const c of list) {
       const t = TYPES[c.type];
+      const relicIcon = c.relic && c.relic.id !== "none"
+        ? '<span class="urelic" title="' + esc(c.relic.name + " · " + c.relic.desc) + '">' + c.relic.icon + "</span>"
+        : "";
       html += '<div class="unit-card" data-uid="' + c.uid + '" style="--team-color:' + (team === "A" ? "var(--team-a)" : "var(--team-b)") + '">' +
         '<div class="unit-top">' +
           '<span class="utype">' + t.icon + "</span>" +
           '<span class="uname">' + esc(c.name) + "</span>" +
+          relicIcon +
           '<span class="ustate"></span>' +
         "</div>" +
         '<div class="mini-bars">' +
@@ -7496,8 +7610,8 @@ function buildReplayPayload(battle) {
     arena: battle.arenaTheme,
     mutator: battle.mutatorId,
     teams: {
-      A: battle.setup.teams.A.map(s => ({ species: s.species, personality: s.personality, name: s.name })),
-      B: battle.setup.teams.B.map(s => ({ species: s.species, personality: s.personality, name: s.name })),
+      A: battle.setup.teams.A.map(s => ({ species: s.species, personality: s.personality, relic: s.relic, name: s.name })),
+      B: battle.setup.teams.B.map(s => ({ species: s.species, personality: s.personality, relic: s.relic, name: s.name })),
     },
   };
 }
@@ -7541,6 +7655,7 @@ function parseReplayHash() {
     return arr.slice(0, BALANCE.maxTeam).map(s => ({
       species: SPECIES[s && s.species] ? s.species : null,
       personality: PERSONALITIES[s && s.personality] ? s.personality : "valiente",
+      relic: RELICS[s && s.relic] ? s.relic : "none",
       name: typeof (s && s.name) === "string" ? s.name.slice(0, 18) : "",
     })).filter(s => s.species);
   };
@@ -7718,9 +7833,13 @@ function generateTournamentOpponent(round) {
     const sp = SPECIES[pick(Math.random, SPECIES_IDS)];
     const isBoss = round === 3 && i === 0;
     const state = (isBoss || boost > 1) ? makeStateForSpecies(sp, isBoss, boost) : null;
+    const relic = round === 1 ? "none" : (round === 3 || Math.random() < 0.5)
+      ? pick(Math.random, RELIC_IDS.filter(id => id !== "none"))
+      : "none";
     slots.push({
       species: sp.id,
       personality: pick(Math.random, Object.keys(PERSONALITIES)),
+      relic,
       name: isBoss ? EVOLUTION_FORMS[sp.id] : sp.name,
       state,
       tid: "opp-" + round + "-" + i,
@@ -7735,6 +7854,7 @@ function startTournament() {
     tid: "t" + i + "-" + Math.random().toString(36).slice(2, 8),
     species: s.species,
     personality: s.personality,
+    relic: s.relic || "none",
     name: s.name || SPECIES[s.species].name,
     state: null,
     dead: false,
@@ -7769,6 +7889,7 @@ function startTournamentRound(round) {
         tid: s.tid,
         species: s.species,
         personality: s.personality,
+        relic: s.relic || "none",
         name: s.name,
         state: s.state,
       })),
@@ -7783,6 +7904,7 @@ function startTournamentRound(round) {
 
 function exportTournamentCreature(c) {
   return {
+    relic: c.relicId || "none",
     hp: c.alive ? Math.max(1, Math.round(c.hp)) : 0,
     maxHp: Math.round(c.maxHp),
     baseMaxHp: Math.round(c.baseMaxHp),
@@ -8059,6 +8181,7 @@ function runLabBattle(setup) {
     team: c.team,
     name: c.name,
     speciesId: c.speciesId,
+    relic: c.relicId,
     dmg: c.stats.dmg,
     kills: c.stats.kills,
     heal: c.stats.heal,
@@ -8084,8 +8207,8 @@ function runLabBattle(setup) {
 
 function cloneTeamsForSim() {
   return {
-    A: app.teams.A.map(s => ({ species: s.species, personality: s.personality, name: s.name })),
-    B: app.teams.B.map(s => ({ species: s.species, personality: s.personality, name: s.name })),
+    A: app.teams.A.map(s => ({ species: s.species, personality: s.personality, relic: s.relic || "none", name: s.name })),
+    B: app.teams.B.map(s => ({ species: s.species, personality: s.personality, relic: s.relic || "none", name: s.name })),
   };
 }
 
@@ -8161,10 +8284,10 @@ function showLabResults() {
   const units = new Map();
   for (const r of results) {
     for (const c of r.creatures) {
-      const key = c.team + "|" + c.speciesId + "|" + c.name;
+      const key = c.team + "|" + c.speciesId + "|" + c.name + "|" + c.relic;
       if (!units.has(key)) {
         units.set(key, {
-          team: c.team, name: c.name, speciesId: c.speciesId,
+          team: c.team, name: c.name, speciesId: c.speciesId, relic: c.relic,
           battles: 0, dmg: 0, kills: 0, heal: 0, survived: 0, evolved: 0,
         });
       }
@@ -8181,9 +8304,13 @@ function showLabResults() {
   const tableRows = rows.map(u => {
     const sp = SPECIES[u.speciesId];
     const icon = sp ? TYPES[sp.type].icon : "";
+    const relic = RELICS[u.relic] || RELICS.none;
+    const relicTag = relic.id !== "none"
+      ? ' <span title="' + esc(relic.name + " · " + relic.desc) + '">' + relic.icon + "</span>"
+      : "";
     const survive = Math.round((u.survived / Math.max(1, u.battles)) * 100);
     return "<tr>" +
-      '<td><span class="lab-team-dot ' + u.team.toLowerCase() + '"></span>' + icon + " " + esc(u.name) + "</td>" +
+      '<td><span class="lab-team-dot ' + u.team.toLowerCase() + '"></span>' + icon + " " + esc(u.name) + relicTag + "</td>" +
       "<td>" + u.battles + "</td>" +
       "<td>" + Math.round(u.dmg) + "</td>" +
       "<td>" + Math.round(u.dmg / Math.max(1, u.battles)) + "</td>" +
@@ -8266,6 +8393,10 @@ function bindEvents() {
       slot.personality = PERSONALITIES[e.target.value] ? e.target.value : "valiente";
       saveState();
       updateSummary();
+    } else if (e.target.classList.contains("sel-relic")) {
+      slot.relic = RELICS[e.target.value] ? e.target.value : "none";
+      saveState();
+      renderTeams();
     }
   });
   teamsGrid.addEventListener("input", e => {
@@ -8504,11 +8635,12 @@ function boot() {
 
 /* Hook de depuración / simulación sin render */
 window.BattleMon = {
-  BALANCE, TYPES, PERSONALITIES, MOVES, SPECIES, ARENAS,
+  BALANCE, TYPES, PERSONALITIES, MOVES, SPECIES, ARENAS, RELICS, RELIC_IDS,
   buildArena, createBattle, stepBattle, makeSprite, evolveCreature, castMove,
-  typeMultiplier, groundMods,
+  typeMultiplier, groundMods, estimateDamage, applyMoveEffect, killCreature,
   get app() { return app; },
-  startBattle, startTournament, startTournamentRound,
+  startBattle, startTournament, startTournamentRound, handleTournamentBattleEnd, exportTournamentCreature,
+  buildReplayPayload, parseReplayHash,
   simulate(setup, maxTime) {
     const b = createBattle(setup);
     b.cinematics = false;
@@ -8522,7 +8654,7 @@ window.BattleMon = {
       survivorsA: countLiving(b, "A"), survivorsB: countLiving(b, "B"),
       damageA: Math.round(b.stats.damageA), damageB: Math.round(b.stats.damageB),
       lethal: b.stats.lethalKills, seed: b.seed,
-      creatures: b.creatures.map(c => ({ name: c.name, speciesId: c.speciesId, team: c.team, hp: c.hp, maxHp: c.maxHp, alive: c.alive, evolved: c.evolved, state: c.aiState, dmg: Math.round(c.stats.dmg), kills: c.stats.kills })),
+      creatures: b.creatures.map(c => ({ name: c.name, speciesId: c.speciesId, team: c.team, relic: c.relicId, hp: c.hp, maxHp: c.maxHp, alive: c.alive, evolved: c.evolved, state: c.aiState, dmg: Math.round(c.stats.dmg), kills: c.stats.kills })),
     };
   },
 };

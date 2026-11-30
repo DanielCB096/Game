@@ -23,7 +23,7 @@ Y entra en `http://127.0.0.1:8765/index.html`.
 
 1. Elige arena.
 2. Elige un **contrato de combate** (opcional) o pulsa **Reto del día** para cargar el desafío de la fecha.
-3. Arma el Equipo A y el Equipo B con 1–6 criaturas: especie, personalidad y nombre.
+3. Arma el Equipo A y el Equipo B con 1–6 criaturas: especie, personalidad, **reliquia** y nombre.
 4. Pulsa **Iniciar combate**.
 5. Observa: no controlas a nadie durante la pelea.
 
@@ -43,6 +43,7 @@ Y entra en `http://127.0.0.1:8765/index.html`.
 - Eventos vivos: lluvia de meteoros, tormenta eléctrica y lluvia vital.
 - **Contratos de combate:** 6 reglas globales (furia temprana, sequía, estados persistentes, viento solar, sobrecarga y clima vivo) más el combate limpio, con banner, chip de HUD y registro.
 - **Reto del día:** misma semilla, contrato y equipos deterministas para todos los que abran el juego esa fecha.
+- **Reliquias:** 8 objetos pasivos por criatura (+ataque, +defensa, +vida, +velocidad, +energía, resistencia a estados, ejecución y cura al derribar), visibles en configuración, canvas y panel de combate.
 - Semilla manual, enlaces de repetición compartibles y combates deterministas; la repetición guarda también el contrato.
 - 4 movimientos por criatura, efectos de estado, curación, buffs y empuje.
 - Golpe letal del 1% por impacto, anunciado en pantalla y registro.

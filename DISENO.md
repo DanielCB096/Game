@@ -225,7 +225,29 @@ Un **contrato** es una regla global opcional que se aplica a todo el combate y s
 - Funciona en combate único, torneo (el mismo contrato dura las 3 rondas), laboratorio (permite medir su impacto) y repeticiones (`#replay` guarda el contrato).
 - **Reto del día:** carga una semilla, un contrato y dos equipos de 3 criaturas derivados de la fecha. Es idéntico para todos los que lo abran ese día y no necesita backend.
 
-**Decisión de diseño:** se descartaron reliquias, talentos y objetos equipables en esta ronda. Añadían muchas combinaciones y obligaban a revalidar la IA y el laboratorio; los contratos dan variedad visible con un coste técnico bajo y sin tocar el núcleo de decisiones.
+**Decisión de diseño:** en la primera ronda se dejaron fuera reliquias, talentos y objetos equipables para no multiplicar el balance de golpe. Los contratos dieron variedad visible con coste bajo; las reliquias se incorporan después, por partes, empezando solo por efectos pasivos.
+
+### 3.13 Reliquias por criatura (implementado)
+
+Cada criatura puede llevar **una reliquia**. Es una decisión de configuración, no una acción de combate: modifica sus estadísticas o uno de sus disparadores habituales.
+
+| Reliquia | Efecto |
+|---|---|
+| 🔥 Brasa viva | +12% ataque |
+| 🛡 Coraza de marea | +15% defensa |
+| 🌱 Semilla ancestral | +12% vida máxima |
+| 🪶 Pluma de tormenta | +12% velocidad |
+| 🔋 Batería auxiliar | +10% energía máxima y +20% regeneración |
+| 🧿 Amuleto sereno | Estados negativos duran 30% menos |
+| 🦷 Colmillo cruel | +20% daño a rivales por debajo del 35% de vida |
+| 💗 Corazón de combate | Cura un 6% de la vida máxima al derribar a un rival |
+
+- La reliquia se elige con un tercer desplegable en cada criatura y se guarda en `localStorage`, torneo, laboratorio y repeticiones.
+- Los efectos pasivos se aplican al crear la criatura. Los que dependen del objetivo (`colmillo`) entran en el cálculo de daño y en la estimación de la IA; `amuleto` reduce solo estados negativos, no buffs aliados; `corazón` cura al atacante tras la baja.
+- La ficha de configuración muestra HP/velocidad ya modificados. En batalla, la reliquia aparece junto al nombre en la etiqueta del canvas y en el panel "Equipos y mentes".
+- **Defaults:** A lleva Coraza (Tronzano) y Batería (Lumín); B lleva Brasa (Magmón), Colmillo (Chispín) y Corazón (Verdín). La asignación es asimétrica a propósito: con 3 reliquias por bando el equipo A ganaba cerca del 60%.
+- Los rivales de torneo reciben reliquias desde la ronda 2 (50%) y todos en la ronda 3, para que el modo no se vuelva trivial.
+- **Sinergias de equipo, reliquias con cargas y Expedición** quedan como fases posteriores; esta primera versión es deliberadamente estática y fácil de medir.
 
 ---
 
@@ -511,6 +533,7 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 | Curas/buffs de área y ataques multiobjetivo | ✅ implementado |
 | Semillas, enlaces de repetición y paso fijo determinista | ✅ implementado |
 | Contratos de combate, reto del día y modo aleatorio | ✅ implementado |
+| Reliquias por criatura (8 + sin reliquia) | ✅ implementado |
 | 4 movimientos por especie | ✅ |
 | Efectos: quemar, ralentizar, aturdir, curar, defender, empujar | ✅ |
 | Letal 1% con aviso claro | ✅ |
@@ -530,7 +553,7 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 | Guardado local y atajos | ✅ |
 | Tema claro/oscuro/auto | ✅ |
 | Responsive | ✅ 390/768/1000; cabecera de batalla en dos filas en móvil |
-| Balance | ✅ 200 sims 3v3 aleatorios: winrate 43.8–57.4%. Defaults: A 51 / B 49 en 100 sims. |
+| Balance | ✅ Con reliquias: 400 sims 3v3, especies 44.6–56.2% y reliquias 46.6–50.9%. Defaults: A 201 / B 199 en 400 sims. |
 | Documentación | ✅ este archivo |
 
 ---
@@ -593,6 +616,15 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 - Reto del día: misma fecha → misma semilla, mismo contrato y los mismos 6 equipos únicos al recargar.
 - Contrato comprobado en combate único, torneo (persiste las 3 rondas) y laboratorio; banner, chip de HUD y registro visibles.
 - Sin errores de consola en las pruebas de contratos.
+- Reliquias: stats comprobados (Brasal 21→24 ATK con Brasa, 12→14 DEF con Coraza, 138→155 PV con Semilla, 96→108 VEL con Pluma, 100→110 energía con Batería).
+- Colmillo cruel: el daño estimado a un rival al 30% de vida fue exactamente ×1,20 respecto al mismo rival a vida completa.
+- Amuleto sereno: una quemadura de 4,2 s pasó a 2,94 s (−30%), sin acortar buffs aliados.
+- Corazón de combate: un derribo curó 8 PV a un Brasal de 138 PV máximos (6%).
+- Estado de torneo: exportar e importar una criatura con reliquia mantiene HP/ATK/DEF/VEL/energía sin aplicar la reliquia dos veces.
+- Replay: el enlace conserva contrato y reliquia de cada criatura; el laboratorio muestra el icono de reliquia junto a cada una.
+- 400 combates 3v3 con reliquias aleatorias: especies entre 44,6% y 56,2%; reliquias entre 46,6% y 50,9% de winrate.
+- Defaults con reliquias (A: Tronzano Coraza, Lumín Batería; B: Magmón Brasa, Chispín Colmillo, Verdín Corazón): 400 combates, A 201 / B 199, media 25,7 s.
+- Sin errores de consola tras cambiar reliquias, iniciar combate, torneo, laboratorio y replay.
 
 ---
 
@@ -605,11 +637,15 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 3. ~~Implementar objetos del mapa~~ ✅; queda:
    - Ajustar frecuencia/cantidad y valor de los objetos.
    - Verificar que la IA no se obsesiona con un objeto inalcanzable.
-4. ~~Rebalancear~~ ✅: 200 sims 3v3 con winrate 43.8–57.4% y defaults 51/49. Seguir vigilando torneo y composiciones extremas.
+4. ~~Rebalancear~~ ✅: 200 sims base (43.8–57.4%) y 400 con reliquias (especies 44.6–56.2%; defaults 201/199). Seguir vigilando torneo y composiciones extremas.
 5. Contratos: probar combinaciones con torneo completo y equipos de soporte; vigilar Sequía y Sobrecarga. El contrato se fija al empezar el torneo y no cambia entre rondas.
-6. QA final: consola, rendimiento, responsive, guardado, atajos, partidas largas (furia/colapso).
-7. Limpiar archivos de prueba (`responsive-test.html`, `responsive-battle-test.html`) cuando ya no se necesiten.
-8. Añadir un README breve de uso si se quiere separar de este documento.
+6. Reliquias: ✅ primera fase (8 pasivas). Siguientes partes, en orden:
+   - Sinergias de equipo por tipo/rol, visibles en configuración.
+   - Reliquias con disparadores (al recibir golpe, al curar, al recoger objeto).
+   - Expedición roguelite de nodos con reliquias y contratos.
+7. QA final: consola, rendimiento, responsive, guardado, atajos, partidas largas (furia/colapso).
+8. Limpiar archivos de prueba (`responsive-test.html`, `responsive-battle-test.html`) cuando ya no se necesiten.
+9. Añadir un README breve de uso si se quiere separar de este documento.
 
 ---
 
@@ -649,8 +685,13 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 - Se implementan 7 contratos (incluido Combate limpio) con un objeto central `battle.mods` y puntos de aplicación ya existentes.
 - Se añade el **Reto del día**: semilla, contrato y equipos deterministas a partir de la fecha local.
 - Se integra el contrato en combate único, torneo, laboratorio, repeticiones y HUD (banner, chip, registro y resultado).
-- Se descartan para esta ronda reliquias, objetos equipables, talentos y una expedición roguelite: mucho coste de balance para el beneficio visible.
+- Se dejan para una segunda fase reliquias, objetos equipables, talentos y una expedición roguelite: mucho coste de balance para el beneficio visible.
 - Se valida con 560 combates 3v3 (80 por contrato), sin errores de consola y sin sesgo de bando apreciable.
+- **Fase 2:** se añaden 8 reliquias pasivas por criatura (ataque, defensa, vida, velocidad, energía, resistencia a estados, ejecución y cura al derribar).
+- Se eligen desde la configuración, se guardan y se muestran en canvas, panel de equipo y laboratorio; el replay y el torneo las conservan.
+- Se ajustan los equipos por defecto a reliquias distintas por bando y se valida con 400 combates: A 201 / B 199, media 25,7 s.
+- Se mantiene el balance aleatorio: 400 combates 3v3 con reliquias aleatorias dejan las especies en 44,6–56,2% y las reliquias en 46,6–50,9%.
+- Quedan como siguientes partes las sinergias de equipo y la Expedición roguelite.
 
 ---
 
