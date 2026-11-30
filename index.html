@@ -1015,6 +1015,33 @@ main { max-width: 1520px; margin: 0 auto; padding: clamp(16px, 2.4vw, 28px) clam
 .seed-bar .icon-btn { width: 32px; height: 32px; font-size: 13px; }
 .seed-bar small { color: var(--faint); font-size: 10px; flex: 1 1 220px; }
 
+.contract-bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin: 0 2px 14px;
+}
+.contract-bar label {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.contract-bar select {
+  min-width: 210px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 11.5px;
+}
+.contract-bar select:focus { border-color: var(--accent); outline: none; }
+.contract-bar .icon-btn { width: 32px; height: 32px; font-size: 13px; }
+.contract-bar small { color: var(--faint); font-size: 10.5px; flex: 1 1 260px; }
+
 /* ---------- modo y torneo ---------- */
 .mode-bar {
   display: flex;
@@ -1364,7 +1391,15 @@ main { max-width: 1520px; margin: 0 auto; padding: clamp(16px, 2.4vw, 28px) clam
       <input id="seedInput" type="text" inputmode="numeric" maxlength="12" placeholder="Aleatoria" autocomplete="off" spellcheck="false">
       <button class="icon-btn" id="seedRandom" title="Generar semilla" aria-label="Generar semilla">🎲</button>
       <button class="icon-btn" id="seedClear" title="Borrar semilla" aria-label="Borrar semilla">×</button>
+      <button class="btn btn-ghost" id="seedDaily" title="Cargar el reto del día">🌅 Reto del día</button>
       <small>Misma semilla + equipos + arena = mismo combate.</small>
+    </div>
+
+    <div class="contract-bar" id="contractBar">
+      <label for="mutatorSelect">Contrato de combate</label>
+      <select id="mutatorSelect" aria-label="Contrato de combate"></select>
+      <button class="icon-btn" id="mutatorRandom" title="Contrato aleatorio" aria-label="Contrato aleatorio">🎲</button>
+      <small id="mutatorDesc">Sin reglas globales especiales.</small>
     </div>
 
     <div class="mode-bar">
@@ -1409,6 +1444,7 @@ main { max-width: 1520px; margin: 0 auto; padding: clamp(16px, 2.4vw, 28px) clam
           <span class="chip"><span class="live"></span><b id="chipArena">Arena</b></span>
           <span class="chip hidden" id="chipTournament">🏆 Ronda <b>1/3</b></span>
           <span class="chip hidden" id="chipEvent">☄ Evento</span>
+          <span class="chip hidden" id="chipMutator">⚔ Contrato</span>
           <span class="chip" id="chipTime">⏱ <b>0:00</b></span>
           <span class="chip a" id="chipA">Equipo A <b>0</b></span>
           <span class="chip b" id="chipB">Equipo B <b>0</b></span>
@@ -2125,6 +2161,49 @@ const PICKUP_LIMITS = {
   statCapHp: 40,
 };
 
+const MATCH_MUTATORS = {
+  none: {
+    id: "none", name: "Combate limpio", icon: "⚔", color: "#8b98ad",
+    desc: "Sin reglas globales especiales.", mods: {},
+  },
+  furia: {
+    id: "furia", name: "Furia temprana", icon: "🔥", color: "#ff8a3d",
+    desc: "La furia de la arena empieza a los 18 s.", mods: { suddenDeathAt: 18 },
+  },
+  sequia: {
+    id: "sequia", name: "Sequía", icon: "☀", color: "#ffd166",
+    desc: "Todas las curas se reducen al 35%.", mods: { healMult: 0.35 },
+  },
+  estados: {
+    id: "estados", name: "Estados persistentes", icon: "💫", color: "#c9a7ff",
+    desc: "Quemaduras, lentitud, aturdimiento y buffs duran +60%.", mods: { statusMult: 1.6 },
+  },
+  viento: {
+    id: "viento", name: "Viento solar", icon: "🌀", color: "#8fe3ff",
+    desc: "+25% velocidad y empujes +60%.", mods: { speedMult: 1.25, pushMult: 1.6 },
+  },
+  sobrecarga: {
+    id: "sobrecarga", name: "Sobrecarga", icon: "⚡", color: "#ffe14d",
+    desc: "+25% daño y +35% regeneración de energía.", mods: { damageMult: 1.25, energyRegenMult: 1.35 },
+  },
+  clima: {
+    id: "clima", name: "Clima vivo", icon: "🌪", color: "#7df0a4",
+    desc: "Los eventos de arena llegan antes y más seguido.", mods: { eventFirstMult: 0.45, eventIntervalMult: 0.55 },
+  },
+};
+const MUTATOR_IDS = Object.keys(MATCH_MUTATORS);
+const BASE_MODS = {
+  damageMult: 1,
+  healMult: 1,
+  statusMult: 1,
+  speedMult: 1,
+  pushMult: 1,
+  energyRegenMult: 1,
+  suddenDeathAt: BALANCE.suddenDeathAt,
+  eventFirstMult: 1,
+  eventIntervalMult: 1,
+};
+
 const ARENA_EVENTS = {
   meteoros: {
     id: "meteoros", name: "Lluvia de meteoros", icon: "☄", color: "#ff8a3d",
@@ -2486,11 +2565,21 @@ function createBattle(setup) {
   const battleRng = mulberry32(seed ^ 0xa53c9e17);
   const arenaTheme = setup.arena === "aleatoria" ? pickRandomTheme(battleRng) : (THEME_CONFIG[setup.arena] ? setup.arena : "ruinas");
   const arena = buildArena(arenaTheme, seed);
+  let mutatorId = setup.mutator || "none";
+  if (mutatorId === "random") {
+    mutatorId = pick(battleRng, MUTATOR_IDS.filter(id => id !== "none"));
+  }
+  if (!MATCH_MUTATORS[mutatorId]) mutatorId = "none";
+  const mutator = MATCH_MUTATORS[mutatorId];
+  const mods = Object.assign({}, BASE_MODS, mutator.mods || {});
   const battle = {
     seed,
     rng: battleRng,
     arena,
     arenaTheme,
+    mutatorId,
+    mutator,
+    mods,
     setup: JSON.parse(JSON.stringify(setup)),
     time: 0,
     creatures: [],
@@ -2501,7 +2590,7 @@ function createBattle(setup) {
     pickupTimer: PICKUP_LIMITS.firstDelay,
     pickupSerial: 0,
     event: null,
-    eventTimer: 13 + battleRng() * 8,
+    eventTimer: (13 + battleRng() * 8) * mods.eventFirstMult,
     eventFx: [],
     lightningFx: [],
     beams: [],
@@ -2525,12 +2614,14 @@ function createBattle(setup) {
     flashColor: "255,70,50",
     lethal: null,
     evo: null,
+    mutatorBanner: mutatorId === "none" ? 0 : 2.6,
     evoQueue: [],
     cinematics: true,
     stats: { lethalKills: 0, deaths: 0, damageA: 0, damageB: 0 },
     helpFx: [],
     lastLogTime: 0,
   };
+  battle.setup.mutator = mutatorId;
 
   for (const team of ["A", "B"]) {
     const slots = (setup.teams && setup.teams[team]) || [];
@@ -2542,6 +2633,9 @@ function createBattle(setup) {
   updateFocus(battle);
   pushLog(battle, "⚔ Comienza el combate en " + arena.name + " · " + battle.creatures.length + " criaturas", "system");
   pushLog(battle, "Semilla " + seed + " · los equipos actúan por su cuenta", "system");
+  if (mutatorId !== "none") {
+    pushLog(battle, mutator.icon + " Contrato: " + mutator.name + " · " + mutator.desc, "system");
+  }
   return battle;
 }
 
@@ -2728,8 +2822,8 @@ function estimateDamage(source, target, move, battle) {
   if (!source || !target || !move || move.power <= 0) return 0;
   const typeMult = typeMultiplier(source.type, target.type);
   const gm = groundDamageOf(battle, source);
-  const sudden = battle.sudden ? 1 + Math.max(0, battle.time - BALANCE.suddenDeathAt) * BALANCE.suddenDeathRamp : 1;
-  let dmg = movePowerOf(source, move) * (source.atk / 20) * (16 / (target.def + 4)) * typeMult * gm * sudden * BALANCE.damageScale;
+  const sudden = battle.sudden ? 1 + Math.max(0, battle.time - battle.mods.suddenDeathAt) * BALANCE.suddenDeathRamp : 1;
+  let dmg = movePowerOf(source, move) * (source.atk / 20) * (16 / (target.def + 4)) * typeMult * gm * sudden * BALANCE.damageScale * battle.mods.damageMult;
   if (source.effects.atkup > 0) dmg *= source.effects.atkupMult;
   if (target.effects.defup > 0) dmg *= target.effects.defupMult;
   return Math.max(1, dmg);
@@ -2740,8 +2834,8 @@ function hitWithMove(source, target, move, battle, opts) {
   const o = opts || {};
   const typeMult = typeMultiplier(source.type, target.type);
   const gm = groundDamageOf(battle, source);
-  const sudden = battle.sudden ? 1 + Math.max(0, battle.time - BALANCE.suddenDeathAt) * BALANCE.suddenDeathRamp : 1;
-  let raw = movePowerOf(source, move) * (source.atk / 20) * (16 / (target.def + 4)) * typeMult * gm * sudden * BALANCE.damageScale;
+  const sudden = battle.sudden ? 1 + Math.max(0, battle.time - battle.mods.suddenDeathAt) * BALANCE.suddenDeathRamp : 1;
+  let raw = movePowerOf(source, move) * (source.atk / 20) * (16 / (target.def + 4)) * typeMult * gm * sudden * BALANCE.damageScale * battle.mods.damageMult;
   raw *= 1 + (battle.rng() * 2 - 1) * BALANCE.variance;
   if (source.effects.atkup > 0) raw *= source.effects.atkupMult;
   if (target.effects.defup > 0) raw *= target.effects.defupMult;
@@ -2859,19 +2953,21 @@ function applyMoveEffect(source, target, move, battle, ctx) {
   const silent = !!(ctx && ctx.silent);
   const secondary = !!(ctx && ctx.secondary);
   const areaHealMult = secondary ? 0.75 : 1;
+  const statusMult = battle.mods.statusMult || 1;
+  const healMod = battle.mods.healMult || 1;
 
   switch (ef.type) {
     case "burn":
-      target.effects.burn = Math.max(target.effects.burn, ef.duration);
+      target.effects.burn = Math.max(target.effects.burn, ef.duration * statusMult);
       target.effects.burnDps = Math.max(target.effects.burnDps, ef.dps || BALANCE.burnDps);
       target.effects.burnTick = Math.min(target.effects.burnTick || BALANCE.burnTick, BALANCE.burnTick);
       break;
     case "slow":
-      target.effects.slow = Math.max(target.effects.slow, ef.duration);
+      target.effects.slow = Math.max(target.effects.slow, ef.duration * statusMult);
       addText(battle, target.x, target.y - 48, "lento", "#8fe3ff", 10, 0.8);
       break;
     case "stun":
-      target.effects.stun = Math.max(target.effects.stun, ef.duration);
+      target.effects.stun = Math.max(target.effects.stun, ef.duration * statusMult);
       target.desiredVx = target.desiredVy = 0;
       target.thinkTimer = Math.max(target.thinkTimer, 0.1);
       addText(battle, target.x, target.y - 48, "aturdido", "#ffe08a", 11, 0.9);
@@ -2879,7 +2975,7 @@ function applyMoveEffect(source, target, move, battle, ctx) {
       break;
     case "defup": {
       const wasActive = target.effects.defup > 0;
-      target.effects.defup = Math.max(target.effects.defup, ef.duration);
+      target.effects.defup = Math.max(target.effects.defup, ef.duration * statusMult);
       target.effects.defupMult = Math.min(target.effects.defupMult || 0.6, ef.mult || BALANCE.defenseBuffMult);
       addBurst(battle, target.x, target.y - 8, "#9be7ff", 8, 45);
       if (source.id !== target.id) {
@@ -2896,7 +2992,7 @@ function applyMoveEffect(source, target, move, battle, ctx) {
       if (ef.heal) {
         const before = target.hp;
         const healMult = battle.collapse ? BALANCE.collapseHealMult : 1;
-        target.hp = Math.min(target.maxHp, target.hp + Math.round(ef.heal * BALANCE.healScale * healMult * areaHealMult));
+        target.hp = Math.min(target.maxHp, target.hp + Math.round(ef.heal * BALANCE.healScale * healMult * areaHealMult * healMod));
         const healed = Math.round(target.hp - before);
         if (healed > 0) {
           target.stats.heal += healed;
@@ -2907,7 +3003,7 @@ function applyMoveEffect(source, target, move, battle, ctx) {
     }
     case "atkup": {
       const wasActive = target.effects.atkup > 0;
-      target.effects.atkup = Math.max(target.effects.atkup, ef.duration);
+      target.effects.atkup = Math.max(target.effects.atkup, ef.duration * statusMult);
       target.effects.atkupMult = Math.max(target.effects.atkupMult || 1, ef.mult || 1.35);
       addBurst(battle, target.x, target.y - 8, "#ffd166", 12, 60);
       addText(battle, target.x, target.y - 46, "potenciado", "#ffe08a", 11, 0.9);
@@ -2926,7 +3022,7 @@ function applyMoveEffect(source, target, move, battle, ctx) {
     }
     case "heal": {
       const healMult = battle.collapse ? BALANCE.collapseHealMult : 1;
-      const amount = Math.round((ef.amount || 30) * BALANCE.healScale * healMult * areaHealMult);
+      const amount = Math.round((ef.amount || 30) * BALANCE.healScale * healMult * areaHealMult * healMod);
       const before = target.hp;
       target.hp = Math.min(target.maxHp, target.hp + amount);
       const healed = Math.round(target.hp - before);
@@ -2952,8 +3048,8 @@ function applyMoveEffect(source, target, move, battle, ctx) {
     case "push": {
       const d = normalize(target.x - (source.x + (hitX - target.x) * 0.1), target.y - source.y);
       const dir = Math.hypot(d.x, d.y) > 0.1 ? d : normalize(hitX - source.x, hitY - source.y);
-      target.kx += dir.x * (ef.force || BALANCE.pushForce);
-      target.ky += dir.y * (ef.force || BALANCE.pushForce);
+      target.kx += dir.x * (ef.force || BALANCE.pushForce) * battle.mods.pushMult;
+      target.ky += dir.y * (ef.force || BALANCE.pushForce) * battle.mods.pushMult;
       addBurst(battle, target.x, target.y - 8, "#dbe8ff", 7, 80);
       break;
     }
@@ -3339,7 +3435,7 @@ function evolveCreature(c, battle, cause, grantMove) {
   c.evoCharge = 0;
   c.maxHp = Math.round(c.maxHp * BALANCE.evolutionHpMult);
   c.baseMaxHp = Math.round(c.baseMaxHp * BALANCE.evolutionHpMult);
-  c.hp = Math.min(c.maxHp, c.hp + Math.round(c.maxHp * BALANCE.evolutionHealPct));
+  c.hp = Math.min(c.maxHp, c.hp + Math.round(c.maxHp * BALANCE.evolutionHealPct * battle.mods.healMult));
   c.atk = Math.round(c.atk * BALANCE.evolutionAtkMult);
   c.baseAtk = Math.round(c.baseAtk * BALANCE.evolutionAtkMult);
   c.def = Math.round(c.def * BALANCE.evolutionDefMult);
@@ -3385,9 +3481,10 @@ function collectPickup(c, pickup, battle) {
       text = "+" + gain + " ATK";
       detail = "+" + gain + " ataque";
     } else {
-      c.hp = Math.min(c.maxHp, c.hp + 18);
-      text = "+18 PV";
-      detail = "recupera 18 PV (tope de ataque)";
+      const heal = Math.round(18 * battle.mods.healMult);
+      c.hp = Math.min(c.maxHp, c.hp + heal);
+      text = "+" + heal + " PV";
+      detail = "recupera " + heal + " PV (tope de ataque)";
     }
   } else if (type.id === "guardia") {
     const room = Math.max(0, c.baseDef + PICKUP_LIMITS.statCapDef - c.def);
@@ -3397,16 +3494,17 @@ function collectPickup(c, pickup, battle) {
       text = "+" + gain + " DEF";
       detail = "+" + gain + " defensa";
     } else {
-      c.hp = Math.min(c.maxHp, c.hp + 18);
-      text = "+18 PV";
-      detail = "recupera 18 PV (tope de defensa)";
+      const heal = Math.round(18 * battle.mods.healMult);
+      c.hp = Math.min(c.maxHp, c.hp + heal);
+      text = "+" + heal + " PV";
+      detail = "recupera " + heal + " PV (tope de defensa)";
     }
   } else if (type.id === "vital") {
     const room = Math.max(0, c.baseMaxHp + PICKUP_LIMITS.statCapHp - c.maxHp);
     const hpGain = Math.min(8, room);
     c.maxHp += hpGain;
     const before = c.hp;
-    c.hp = Math.min(c.maxHp, c.hp + 35 + hpGain);
+    c.hp = Math.min(c.maxHp, c.hp + Math.round(35 * battle.mods.healMult) + hpGain);
     const healed = Math.round(c.hp - before);
     c.stats.heal += healed;
     text = "+" + healed + " PV";
@@ -3416,9 +3514,10 @@ function collectPickup(c, pickup, battle) {
     c.energy = Math.min(c.maxEnergy, c.energy + 55);
     const gain = Math.round(c.energy - before);
     if (gain < 8) {
-      c.hp = Math.min(c.maxHp, c.hp + 14);
-      text = "+14 PV";
-      detail = "ya tenía energía; recupera 14 PV";
+      const heal = Math.round(14 * battle.mods.healMult);
+      c.hp = Math.min(c.maxHp, c.hp + heal);
+      text = "+" + heal + " PV";
+      detail = "ya tenía energía; recupera " + heal + " PV";
     } else {
       text = "+" + gain + " EN";
       detail = "recupera " + gain + " de energía";
@@ -3446,7 +3545,12 @@ function collectPickup(c, pickup, battle) {
     } else {
       const room = Math.max(0, c.baseAtk + PICKUP_LIMITS.statCapAtk - c.atk);
       if (room > 0) { c.atk += 2; text = "+2 ATK"; detail = "todos sus ataques ya están evolucionados (+2 ataque)"; }
-      else { c.hp = Math.min(c.maxHp, c.hp + 20); text = "+20 PV"; detail = "recupera 20 PV"; }
+      else {
+        const heal = Math.round(20 * battle.mods.healMult);
+        c.hp = Math.min(c.maxHp, c.hp + heal);
+        text = "+" + heal + " PV";
+        detail = "recupera " + heal + " PV";
+      }
     }
   }
   addBurst(battle, pickup.x, pickup.y - 8, type.color, 20, 130);
@@ -3542,7 +3646,7 @@ function startArenaEvent(battle) {
     tick: 0,
     announced: false,
   };
-  battle.eventTimer = randRange(battle.rng, 17, 27);
+  battle.eventTimer = randRange(battle.rng, 17, 27) * battle.mods.eventIntervalMult;
   battle.flash = Math.max(battle.flash, 0.22);
   battle.flashColor = type.id === "lluvia" ? "125,240,164" : type.id === "tormenta" ? "255,225,77" : "255,120,50";
   pushLog(battle, type.icon + " " + type.name + ": " + type.desc, "system");
@@ -3577,7 +3681,7 @@ function updateArenaEvents(battle, dt) {
   }
 
   battle.eventTimer -= dt;
-  if (battle.eventTimer <= 0 && battle.time > 8) startArenaEvent(battle);
+  if (battle.eventTimer <= 0 && battle.time > 4) startArenaEvent(battle);
 }
 
 function triggerArenaEventTick(battle, ev) {
@@ -3626,7 +3730,7 @@ function triggerArenaEventTick(battle, ev) {
     for (const c of battle.creatures) {
       if (!c.alive) continue;
       const before = c.hp;
-      c.hp = Math.min(c.maxHp, c.hp + c.maxHp * 0.012);
+      c.hp = Math.min(c.maxHp, c.hp + c.maxHp * 0.012 * battle.mods.healMult);
       c.energy = Math.min(c.maxEnergy, c.energy + 2);
       if (c.hp > before && battle.rng() < 0.5) {
         addParticles(battle, c.x, c.y - 20, "#7df0a4", 1, 30, 1.8, 0.5, 30);
@@ -3643,6 +3747,7 @@ function creatureSpeed(c, battle) {
   s *= groundMods(battle.arena, c.type, c.x, c.y).spd;
   if (c.effects.slow > 0) s *= BALANCE.slowMult;
   if (creatureInPuddle(battle.arena, c.type, c.x, c.y)) s *= BALANCE.puddleSlow;
+  s *= battle.mods.speedMult;
   return s;
 }
 
@@ -4771,6 +4876,7 @@ function stepBattle(battle, dt) {
   battle.time += dt;
   battle.shake = Math.max(0, battle.shake - dt * 1.7);
   battle.flash = Math.max(0, battle.flash - dt * 1.5);
+  battle.mutatorBanner = Math.max(0, battle.mutatorBanner - dt);
   if (battle.lethal) {
     battle.lethal.t -= dt;
     if (battle.lethal.t <= 0) battle.lethal = null;
@@ -4780,7 +4886,7 @@ function stepBattle(battle, dt) {
     if (battle.helpFx[i].t > battle.helpFx[i].life) battle.helpFx.splice(i, 1);
   }
 
-  if (!battle.sudden && battle.time >= BALANCE.suddenDeathAt) {
+  if (!battle.sudden && battle.time >= battle.mods.suddenDeathAt) {
     battle.sudden = true;
     battle.flash = 0.4;
     battle.flashColor = "255,120,40";
@@ -4836,10 +4942,10 @@ function stepBattle(battle, dt) {
     }
     if (!c.alive) continue;
 
-    const regen = BALANCE.energyRegen + (c.aiState === "recuperar" ? BALANCE.recoverEnergyBonus : 0);
+    const regen = (BALANCE.energyRegen + (c.aiState === "recuperar" ? BALANCE.recoverEnergyBonus : 0)) * battle.mods.energyRegenMult;
     c.energy = Math.min(c.maxEnergy, c.energy + regen * dt);
     if (c.aiState === "recuperar" && !battle.collapse) {
-      c.hp = Math.min(c.maxHp, c.hp + BALANCE.recoverHpPerSec * dt);
+      c.hp = Math.min(c.maxHp, c.hp + BALANCE.recoverHpPerSec * dt * battle.mods.healMult);
     }
 
     if (c.effects.stun > 0) {
@@ -5651,6 +5757,7 @@ function drawBattle(battle, timeSec) {
     g.fillRect(0, 0, view.w, view.h);
   }
 
+  if (battle.mutatorBanner > 0) drawMutatorBanner(g, battle);
   if (battle.event) drawEventBanner(g, battle);
   if (battle.paused) drawPause(g);
   if (battle.evo) drawEvolutionBanner(g, battle);
@@ -5779,6 +5886,33 @@ function drawEventFx(g, battle, t) {
     g.stroke();
     g.restore();
   }
+}
+
+function drawMutatorBanner(g, battle) {
+  const m = battle.mutator;
+  if (!m || m.id === "none") return;
+  const alpha = clamp(Math.min(battle.mutatorBanner / 0.25, (2.6 - battle.mutatorBanner) / 0.25), 0, 1);
+  const w = Math.min(420, view.w - 32);
+  const x = (view.w - w) / 2;
+  const y = Math.max(8, view.h * 0.018);
+  g.save();
+  g.globalAlpha = alpha;
+  g.fillStyle = "rgba(8, 12, 17, .92)";
+  rr(g, x, y, w, 58, 12); g.fill();
+  g.strokeStyle = m.color;
+  g.lineWidth = 1.4;
+  g.globalAlpha = alpha * 0.75;
+  rr(g, x, y, w, 58, 12); g.stroke();
+  g.globalAlpha = alpha;
+  g.textAlign = "center";
+  g.fillStyle = m.color;
+  g.font = "800 18px " + FONT_STACK;
+  g.fillText(m.icon + " " + m.name, view.w / 2, y + 25);
+  g.fillStyle = "rgba(225, 235, 248, .75)";
+  g.font = "600 10.5px " + FONT_STACK;
+  g.fillText("Contrato de combate · " + m.desc, view.w / 2, y + 43);
+  g.textAlign = "left";
+  g.restore();
 }
 
 function drawEventBanner(g, battle) {
@@ -6740,6 +6874,7 @@ const app = {
   labCount: 50,
   lab: null,
   seed: "",
+  mutator: "none",
   screen: "setup",
   battle: null,
   lastSetup: null,
@@ -6770,6 +6905,7 @@ function loadState() {
       if (data && (data.mode === "single" || data.mode === "tournament" || data.mode === "lab")) app.mode = data.mode;
       if (data && [20, 50, 100].includes(Number(data.labCount))) app.labCount = Number(data.labCount);
       if (data && (typeof data.seed === "string" || typeof data.seed === "number")) app.seed = String(data.seed);
+      if (data && MATCH_MUTATORS[data.mutator]) app.mutator = data.mutator;
     }
     const th = localStorage.getItem(THEME_KEY);
     if (th === "dark" || th === "light" || th === "auto") app.theme = th;
@@ -6778,7 +6914,7 @@ function loadState() {
 
 function saveState() {
   try {
-    localStorage.setItem(STORE_KEY, JSON.stringify({ teams: app.teams, arena: app.arena, mode: app.mode, labCount: app.labCount, seed: app.seed }));
+    localStorage.setItem(STORE_KEY, JSON.stringify({ teams: app.teams, arena: app.arena, mode: app.mode, labCount: app.labCount, seed: app.seed, mutator: app.mutator }));
     localStorage.setItem(THEME_KEY, app.theme);
   } catch (e) { /* modo privado */ }
 }
@@ -6829,6 +6965,62 @@ function renderArenaPicker() {
         '<span class="arena-copy"><b>' + esc(a.name) + "</b><small>" + esc(a.tag) + "</small></span>" +
       "</span></label>";
   }).join("");
+}
+
+function renderMutatorPicker() {
+  const sel = document.getElementById("mutatorSelect");
+  if (!sel) return;
+  sel.innerHTML = MUTATOR_IDS.map(id => {
+    const m = MATCH_MUTATORS[id];
+    return '<option value="' + id + '"' + (id === app.mutator ? " selected" : "") + ">" +
+      m.icon + " " + esc(m.name) + "</option>";
+  }).join("");
+  const m = MATCH_MUTATORS[app.mutator] || MATCH_MUTATORS.none;
+  const desc = document.getElementById("mutatorDesc");
+  if (desc) {
+    desc.textContent = (m.id === "none" ? "" : m.icon + " ") + m.desc;
+    desc.style.color = "";
+  }
+}
+
+function dailyChallenge() {
+  const now = new Date();
+  const key = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+  let hash = 2166136261;
+  for (let i = 0; i < key.length; i++) {
+    hash ^= key.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const seed = hash >>> 0;
+  const rng = mulberry32(seed ^ 0x51ed270b);
+  const pickDaily = list => list[Math.floor(rng() * list.length) % list.length];
+  const mutators = MUTATOR_IDS.filter(id => id !== "none");
+  app.seed = String(seed);
+  app.mutator = pickDaily(mutators);
+  app.arena = "aleatoria";
+  const pool = SPECIES_IDS.slice();
+  for (const team of ["A", "B"]) {
+    const slots = [];
+    for (let i = 0; i < 3; i++) {
+      const sp = SPECIES[pool.splice(Math.floor(rng() * pool.length) % pool.length, 1)[0]];
+      const pers = pickDaily(Object.keys(PERSONALITIES));
+      slots.push({ species: sp.id, personality: pers, name: sp.name });
+    }
+    app.teams[team] = slots;
+  }
+  app.mode = "single";
+  const input = document.getElementById("seedInput");
+  if (input) input.value = app.seed;
+  saveState();
+  renderArenaPicker();
+  renderTeams();
+  renderMutatorPicker();
+  const desc = document.getElementById("mutatorDesc");
+  if (desc) {
+    const m = MATCH_MUTATORS[app.mutator];
+    desc.textContent = "Reto del " + key + " · " + m.icon + " " + m.desc;
+    desc.style.color = "";
+  }
 }
 
 function renderPickupLegend() {
@@ -6913,6 +7105,7 @@ function renderMode() {
   if (seedBar) seedBar.classList.toggle("hidden", app.mode !== "single");
   const seedInput = document.getElementById("seedInput");
   if (seedInput && seedInput.value !== (app.seed || "")) seedInput.value = app.seed || "";
+  renderMutatorPicker();
   document.querySelectorAll("#labCountSeg button").forEach(b => {
     b.classList.toggle("active", Number(b.dataset.count) === app.labCount);
   });
@@ -7017,6 +7210,7 @@ function startBattle(setup, options) {
     },
     arena: setup.arena,
     seed: setup.seed != null && setup.seed !== "" ? Number(setup.seed) >>> 0 : null,
+    mutator: setup.mutator || "none",
   };
   const battle = createBattle(snapshot);
   battle.isTournament = !!opts.tournament;
@@ -7226,6 +7420,17 @@ function updateChips() {
     evChip.classList.add("hidden");
   }
   document.getElementById("chipFury").classList.toggle("hidden", !b.sudden);
+  const mutChip = document.getElementById("chipMutator");
+  if (mutChip) {
+    const m = b.mutator || MATCH_MUTATORS.none;
+    const showMut = !!(m && m.id !== "none");
+    mutChip.classList.toggle("hidden", !showMut);
+    if (showMut) {
+      mutChip.textContent = m.icon + " " + m.name;
+      mutChip.style.color = m.color;
+      mutChip.style.borderColor = m.color;
+    }
+  }
 }
 
 /* ---------- resultado ---------- */
@@ -7238,7 +7443,8 @@ function showResult(battle) {
   const title = document.getElementById("resultTitle");
   const kicker = document.getElementById("resultKicker");
   const sub = document.getElementById("resultSub");
-  kicker.textContent = "Combate finalizado · " + battle.arena.name + " · semilla " + battle.seed;
+  kicker.textContent = "Combate finalizado · " + battle.arena.name + " · semilla " + battle.seed +
+    (battle.mutator && battle.mutator.id !== "none" ? " · " + battle.mutator.icon + " " + battle.mutator.name : "");
   if (battle.winner === "draw") {
     title.innerHTML = 'Empate <span class="win-draw">técnico</span>';
     sub.textContent = "Ambos equipos se quedaron sin criaturas en pie. La arena no perdona.";
@@ -7288,6 +7494,7 @@ function buildReplayPayload(battle) {
     v: 1,
     seed: battle.seed,
     arena: battle.arenaTheme,
+    mutator: battle.mutatorId,
     teams: {
       A: battle.setup.teams.A.map(s => ({ species: s.species, personality: s.personality, name: s.name })),
       B: battle.setup.teams.B.map(s => ({ species: s.species, personality: s.personality, name: s.name })),
@@ -7339,7 +7546,8 @@ function parseReplayHash() {
   };
   const teams = { A: cleanTeam(data.teams.A), B: cleanTeam(data.teams.B) };
   if (!teams.A.length || !teams.B.length) return null;
-  return { teams, arena, seed: Number(data.seed) >>> 0 };
+  const mutator = MATCH_MUTATORS[data.mutator] ? data.mutator : "none";
+  return { teams, arena, seed: Number(data.seed) >>> 0, mutator };
 }
 
 function loadReplayFromHash() {
@@ -7348,6 +7556,7 @@ function loadReplayFromHash() {
   app.teams = replay.teams;
   app.arena = replay.arena;
   app.seed = String(replay.seed);
+  app.mutator = replay.mutator;
   app.mode = "single";
   try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* file:// */ }
   return replay;
@@ -7536,6 +7745,7 @@ function startTournament() {
     maxRounds: 3,
     team,
     arena: app.arena,
+    mutator: app.mutator,
     history: [],
   };
   hideTournamentOverlay();
@@ -7565,6 +7775,7 @@ function startTournamentRound(round) {
       B: generateTournamentOpponent(round),
     },
     arena: t.arena,
+    mutator: t.mutator,
   };
   startBattle(setup, { tournament: true });
   updateChips();
@@ -7887,14 +8098,15 @@ function startLab() {
     done: 0,
     total: app.labCount,
     results: [],
-    setup: { teams: cloneTeamsForSim(), arena: app.arena },
+    setup: { teams: cloneTeamsForSim(), arena: app.arena, mutator: app.mutator },
   };
   const arena = ARENAS[app.arena] || ARENAS.aleatoria;
   showLabCard(
     '<div class="result-kicker">Laboratorio de balance</div>' +
     '<h2 class="result-title" id="labTitle">Simulando combates</h2>' +
     '<p class="tourney-sub">' + arena.name + " · " + app.teams.A.length + " vs " + app.teams.B.length +
-      " · " + app.lab.total + " combates sin cinemáticas. La IA decide todo.</p>" +
+      " · " + app.lab.total + " combates sin cinemáticas. La IA decide todo." +
+      (MATCH_MUTATORS[app.mutator] && app.mutator !== "none" ? " · Contrato: " + MATCH_MUTATORS[app.mutator].name : "") + "</p>" +
     '<div class="lab-progress"><i id="labBar"></i></div>' +
     '<p class="lab-progress-text" id="labProgressText">0 / ' + app.lab.total + "</p>" +
     '<div class="tournament-actions" style="margin-top:14px"><button class="btn" id="labCancel">Cancelar</button></div>'
@@ -7983,7 +8195,8 @@ function showLabResults() {
   }).join("");
 
   showLabCard(
-    '<div class="result-kicker">Laboratorio · ' + total + " combates · " + arena.name + "</div>" +
+    '<div class="result-kicker">Laboratorio · ' + total + " combates · " + arena.name +
+      (MATCH_MUTATORS[app.mutator] && app.mutator !== "none" ? " · " + MATCH_MUTATORS[app.mutator].name : "") + "</div>" +
     '<h2 class="result-title" id="labTitle">Balance del enfrentamiento</h2>' +
     '<p class="tourney-sub">Equipo A ' + app.teams.A.length + " vs Equipo B " + app.teams.B.length +
       " · duración media " + fmtTime(avgTime) + " · mín " + fmtTime(times[0] || 0) + " · máx " + fmtTime(times[times.length - 1] || 0) + "</p>" +
@@ -8109,6 +8322,28 @@ function bindEvents() {
       saveState();
     });
   }
+  const seedDaily = document.getElementById("seedDaily");
+  if (seedDaily) seedDaily.addEventListener("click", dailyChallenge);
+
+  const mutatorSelect = document.getElementById("mutatorSelect");
+  if (mutatorSelect) {
+    mutatorSelect.addEventListener("change", () => {
+      app.mutator = MATCH_MUTATORS[mutatorSelect.value] ? mutatorSelect.value : "none";
+      saveState();
+      renderMutatorPicker();
+      updateSummary();
+    });
+  }
+  const mutatorRandom = document.getElementById("mutatorRandom");
+  if (mutatorRandom) {
+    mutatorRandom.addEventListener("click", () => {
+      const ids = MUTATOR_IDS.filter(id => id !== "none");
+      app.mutator = ids[Math.floor(Math.random() * ids.length) % ids.length];
+      saveState();
+      renderMutatorPicker();
+      updateSummary();
+    });
+  }
 
   document.getElementById("btnStart").addEventListener("click", () => {
     if (!app.teams.A.length) return;
@@ -8121,7 +8356,7 @@ function bindEvents() {
       startLab();
       return;
     }
-    startBattle({ teams: app.teams, arena: app.arena, seed: app.seed || null });
+    startBattle({ teams: app.teams, arena: app.arena, seed: app.seed || null, mutator: app.mutator });
   });
   document.getElementById("btnTheme").addEventListener("click", cycleTheme);
   document.getElementById("btnPause").addEventListener("click", togglePause);
@@ -8261,7 +8496,7 @@ function boot() {
   showScreen("setup");
   if (replay) {
     setTimeout(() => {
-      startBattle({ teams: replay.teams, arena: replay.arena, seed: replay.seed });
+      startBattle({ teams: replay.teams, arena: replay.arena, seed: replay.seed, mutator: replay.mutator });
     }, 120);
   }
   requestAnimationFrame(loop);

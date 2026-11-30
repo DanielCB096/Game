@@ -22,9 +22,10 @@ Y entra en `http://127.0.0.1:8765/index.html`.
 ## Cómo se juega
 
 1. Elige arena.
-2. Arma el Equipo A y el Equipo B con 1–6 criaturas: especie, personalidad y nombre.
-3. Pulsa **Iniciar combate**.
-4. Observa: no controlas a nadie durante la pelea.
+2. Elige un **contrato de combate** (opcional) o pulsa **Reto del día** para cargar el desafío de la fecha.
+3. Arma el Equipo A y el Equipo B con 1–6 criaturas: especie, personalidad y nombre.
+4. Pulsa **Iniciar combate**.
+5. Observa: no controlas a nadie durante la pelea.
 
 ### Controles
 
@@ -40,7 +41,9 @@ Y entra en `http://127.0.0.1:8765/index.html`.
 - Tipos Fuego, Agua, Planta y Eléctrico con ventaja ×2 / desventaja ×0.5.
 - Suelos tipados, lava, charcos, rocas y muros; arena Tormenta con suelo eléctrico.
 - Eventos vivos: lluvia de meteoros, tormenta eléctrica y lluvia vital.
-- Semilla manual, enlaces de repetición compartibles y combates deterministas.
+- **Contratos de combate:** 6 reglas globales (furia temprana, sequía, estados persistentes, viento solar, sobrecarga y clima vivo) más el combate limpio, con banner, chip de HUD y registro.
+- **Reto del día:** misma semilla, contrato y equipos deterministas para todos los que abran el juego esa fecha.
+- Semilla manual, enlaces de repetición compartibles y combates deterministas; la repetición guarda también el contrato.
 - 4 movimientos por criatura, efectos de estado, curación, buffs y empuje.
 - Golpe letal del 1% por impacto, anunciado en pantalla y registro.
 - IA de utilidad con seis estados: pelear, huir, recuperar, pedir ayuda, reposicionar y recoger.

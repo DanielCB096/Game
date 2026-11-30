@@ -205,6 +205,28 @@ La mecánica de proyectiles ya existía; se añadió una capa de **estilos visua
 - Los proyectiles con radio (`llamarada`, `erupción`, `ola de marea`, `rayo`, `descarga`, `esporas`, `bola de fuego`, `meteoro`) ya aplican daño en área.
 - Los movimientos de área propia (`terremoto`, `campo eléctrico`, `cadena eléctrica`, `bosque de espinas`, `cortina de humo`, `bruma`, `sismo de raíces`, `niebla`) afectan a todos los enemigos dentro del radio.
 
+### 3.12 Contratos de combate (implementado)
+
+Un **contrato** es una regla global opcional que se aplica a todo el combate y se elige antes de empezar. No sustituye a la arena ni a las personalidades: las modifica.
+
+| Contrato | Efecto | Uso previsto |
+|---|---|---|
+| ⚔ Combate limpio | Sin modificadores | Partida base y comparaciones de balance |
+| 🔥 Furia temprana | La furia de la arena empieza a los 18 s (en vez de 72 s) | Partidas más cortas y agresivas |
+| ☀ Sequía | Todas las curas se reducen al 35% | Castiga equipos de soporte y alarga el valor del daño |
+| 💫 Estados persistentes | Quemadura, lentitud, aturdimiento y buffs duran +60% | Da valor al control y a los movimientos de estado |
+| 🌀 Viento solar | +25% velocidad y empujes +60% | Más reposicionamiento, saltos y control de zona |
+| ⚡ Sobrecarga | +25% daño y +35% regeneración de energía | Ritmo alto y más uso de movimientos caros |
+| 🌪 Clima vivo | El primer evento llega al 45% del tiempo normal y los siguientes al 55% | Arenas más activas y más azar visible |
+
+- El botón 🎲 elige un contrato al azar; el elegido queda guardado y forma parte de la repetición. `createBattle` también acepta `mutator: "random"` para sortearlo con la semilla.
+- Los modificadores se aplican en un único objeto `battle.mods` y solo en los puntos ya existentes: daño, cura, estados, velocidad, empuje, energía, furia y temporizador de eventos.
+- El contrato aparece en el registro al empezar, en un banner durante 2,6 s, en un chip del HUD y en la pantalla de resultado.
+- Funciona en combate único, torneo (el mismo contrato dura las 3 rondas), laboratorio (permite medir su impacto) y repeticiones (`#replay` guarda el contrato).
+- **Reto del día:** carga una semilla, un contrato y dos equipos de 3 criaturas derivados de la fecha. Es idéntico para todos los que lo abran ese día y no necesita backend.
+
+**Decisión de diseño:** se descartaron reliquias, talentos y objetos equipables en esta ronda. Añadían muchas combinaciones y obligaban a revalidar la IA y el laboratorio; los contratos dan variedad visible con un coste técnico bajo y sin tocar el núcleo de decisiones.
+
 ---
 
 ## 4. Personalidades
@@ -488,6 +510,7 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 | Animaciones para los 48 movimientos | ✅ implementado |
 | Curas/buffs de área y ataques multiobjetivo | ✅ implementado |
 | Semillas, enlaces de repetición y paso fijo determinista | ✅ implementado |
+| Contratos de combate, reto del día y modo aleatorio | ✅ implementado |
 | 4 movimientos por especie | ✅ |
 | Efectos: quemar, ralentizar, aturdir, curar, defender, empujar | ✅ |
 | Letal 1% con aviso claro | ✅ |
@@ -563,6 +586,13 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 - Cura grupal probada: `Lluvia cura` recuperó vida a 4 aliados en un mismo lanzamiento.
 - Cleave probado: `Golpe de rama` alcanzó a 2 enemigos cercanos al objetivo.
 - Haces secundarios y anillo de área verificados sin errores.
+- Contratos: 80 combates 3v3 aleatorios por contrato (560 en total). Todos terminaron salvo 3 empates; duración media 24,6–32,2 s; sin sesgo sistemático de bando.
+- Regresión final tras aplicar Sequía también a curas de objetos y evolución: 25 combates por contrato (175), 174 terminados, sin errores.
+- Furia temprana: el umbral baja de 72 s a 18 s; con 120 combates 3v3 la media fue 32,1 s y el reparto A/B quedó 57/63, sin sesgo de bando.
+- Clima vivo: el primer evento pasó de 16,7 s a 7,5 s en la misma semilla; el resto de contratos modificó curación, daño, velocidad o estados sin errores.
+- Reto del día: misma fecha → misma semilla, mismo contrato y los mismos 6 equipos únicos al recargar.
+- Contrato comprobado en combate único, torneo (persiste las 3 rondas) y laboratorio; banner, chip de HUD y registro visibles.
+- Sin errores de consola en las pruebas de contratos.
 
 ---
 
@@ -576,9 +606,10 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
    - Ajustar frecuencia/cantidad y valor de los objetos.
    - Verificar que la IA no se obsesiona con un objeto inalcanzable.
 4. ~~Rebalancear~~ ✅: 200 sims 3v3 con winrate 43.8–57.4% y defaults 51/49. Seguir vigilando torneo y composiciones extremas.
-5. QA final: consola, rendimiento, responsive, guardado, atajos, partidas largas (furia/colapso).
-6. Limpiar archivos de prueba (`responsive-test.html`, `responsive-battle-test.html`) cuando ya no se necesiten.
-7. Añadir un README breve de uso si se quiere separar de este documento.
+5. Contratos: probar combinaciones con torneo completo y equipos de soporte; vigilar Sequía y Sobrecarga. El contrato se fija al empezar el torneo y no cambia entre rondas.
+6. QA final: consola, rendimiento, responsive, guardado, atajos, partidas largas (furia/colapso).
+7. Limpiar archivos de prueba (`responsive-test.html`, `responsive-battle-test.html`) cuando ya no se necesiten.
+8. Añadir un README breve de uso si se quiere separar de este documento.
 
 ---
 
@@ -610,6 +641,16 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 - Se hace una ronda de balance con 200 combates 3v3 y 1v1: stats, daño de movimientos, curación y equipos por defecto.
 - Se publica el proyecto en GitHub: https://github.com/DanielCB096/Game
 - Se crea este documento para conservar todas las decisiones.
+
+### 2026-11-30
+
+- Se consulta a ChatGPT, Claude y Gemini con dos rondas (propuestas y crítica cruzada) sobre el siguiente bloque de contenido.
+- Las tres respuestas convergen en **reglas globales por combate** antes que nuevas criaturas, reliquias o talentos.
+- Se implementan 7 contratos (incluido Combate limpio) con un objeto central `battle.mods` y puntos de aplicación ya existentes.
+- Se añade el **Reto del día**: semilla, contrato y equipos deterministas a partir de la fecha local.
+- Se integra el contrato en combate único, torneo, laboratorio, repeticiones y HUD (banner, chip, registro y resultado).
+- Se descartan para esta ronda reliquias, objetos equipables, talentos y una expedición roguelite: mucho coste de balance para el beneficio visible.
+- Se valida con 560 combates 3v3 (80 por contrato), sin errores de consola y sin sesgo de bando apreciable.
 
 ---
 
