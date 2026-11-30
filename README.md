@@ -27,6 +27,8 @@ Y entra en `http://127.0.0.1:8765/index.html`.
 4. Pulsa **Iniciar combate**.
 5. Observa: no controlas a nadie durante la pelea.
 
+Las **sinergias de equipo** se activan solas: 2 criaturas del mismo tipo o rol, o 3 tipos distintos para Armonía. La tarjeta de cada equipo muestra las que tiene activas.
+
 ### Controles
 
 - `Espacio`: pausa / continuar.
@@ -44,6 +46,7 @@ Y entra en `http://127.0.0.1:8765/index.html`.
 - **Contratos de combate:** 6 reglas globales (furia temprana, sequía, estados persistentes, viento solar, sobrecarga y clima vivo) más el combate limpio, con banner, chip de HUD y registro.
 - **Reto del día:** misma semilla, contrato y equipos deterministas para todos los que abran el juego esa fecha.
 - **Reliquias:** 8 objetos pasivos por criatura (+ataque, +defensa, +vida, +velocidad, +energía, resistencia a estados, ejecución y cura al derribar), visibles en configuración, canvas y panel de combate.
+- **Sinergias de equipo automáticas:** 2+ del mismo tipo o rol activan bonus (Combustión, Marea, Raíces, Circuito, Muralla, Vanguardia, Coro); 3 tipos distintos activan Armonía. Se muestran en configuración, panel y registro.
 - Semilla manual, enlaces de repetición compartibles y combates deterministas; la repetición guarda también el contrato.
 - 4 movimientos por criatura, efectos de estado, curación, buffs y empuje.
 - Golpe letal del 1% por impacto, anunciado en pantalla y registro.

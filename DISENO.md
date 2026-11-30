@@ -247,7 +247,31 @@ Cada criatura puede llevar **una reliquia**. Es una decisión de configuración,
 - La ficha de configuración muestra HP/velocidad ya modificados. En batalla, la reliquia aparece junto al nombre en la etiqueta del canvas y en el panel "Equipos y mentes".
 - **Defaults:** A lleva Coraza (Tronzano) y Batería (Lumín); B lleva Brasa (Magmón), Colmillo (Chispín) y Corazón (Verdín). La asignación es asimétrica a propósito: con 3 reliquias por bando el equipo A ganaba cerca del 60%.
 - Los rivales de torneo reciben reliquias desde la ronda 2 (50%) y todos en la ronda 3, para que el modo no se vuelva trivial.
-- **Sinergias de equipo, reliquias con cargas y Expedición** quedan como fases posteriores; esta primera versión es deliberadamente estática y fácil de medir.
+- **Reliquias con cargas y Expedición** quedan como fases posteriores; esta primera versión es deliberadamente estática y fácil de medir.
+
+### 3.14 Sinergias de equipo (implementado)
+
+Las sinergias se activan **solas** según la composición. No hay selector: si cumples la condición, el equipo recibe el bonus.
+
+| Sinergia | Condición | Efecto |
+|---|---|---|
+| 🔥 Combustión | 2+ criaturas de Fuego | +10% ataque |
+| 💧 Marea | 2+ criaturas de Agua | +10% vida máxima |
+| 🌿 Raíces | 2+ criaturas de Planta | +15% defensa |
+| ⚡ Circuito | 2+ criaturas Eléctricas | +10% velocidad y +4% ataque |
+| 🛡 Muralla | 2+ Tanques | +4% vida máxima |
+| 💨 Vanguardia | 2+ criaturas Veloces | +8% velocidad y +4% ataque |
+| 💞 Coro | 2+ Sanadores | +12% curación realizada |
+| ✨ Armonía | 3 tipos distintos y ninguna otra sinergia | +3% ATK, DEF, PV y VEL |
+
+- Las sinergias de tipo y de rol pueden **acumularse** (por ejemplo, 2 Fuego + 2 Tanques). Armonía solo aparece como premio de diversidad cuando no hay otra.
+- Los bonus de estadísticas se aplican al crear la criatura. `Coro` multiplica la curación que realiza el lanzador; no cura a distancia por sí solo.
+- **Visibilidad:** chips en la tarjeta de cada equipo, chips en el panel "Equipos y mentes", iconos junto a "EQUIPO A/B" en el canvas y una línea en el registro al empezar.
+- **Torneo:** la sinergia del equipo se fija al inscribirlo y se mantiene las 3 rondas. El estado exportado guarda la clave de sinergia para no aplicarla dos veces; los supervivientes conservan el bonus aunque muera un compañero.
+- **Laboratorio y replay:** se recalculan desde la composición, así que no hace falta guardarlas en el enlace.
+- **Defaults:** A activa Raíces (Brasal/Tronzano/Lumín, 2 Plantas); B activa Armonía (tres tipos y tres roles distintos).
+- **Balance:** 600 combates de los defaults con reliquias y sinergias: A 52,7% / B 47,3%. En pruebas controladas (misma composición a ambos lados, sinergia solo en un bando) las sinergias quedan entre 50% y 57,5% de ventaja, sin dominar.
+- La varianza del 3v3 aleatorio por composición es alta; se sigue midiendo en el laboratorio. Las cifras de arriba son de pruebas controladas y de los defaults, no de una muestra pequeña de equipos aleatorios.
 
 ---
 
@@ -534,6 +558,7 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 | Semillas, enlaces de repetición y paso fijo determinista | ✅ implementado |
 | Contratos de combate, reto del día y modo aleatorio | ✅ implementado |
 | Reliquias por criatura (8 + sin reliquia) | ✅ implementado |
+| Sinergias automáticas por tipo/rol | ✅ implementado |
 | 4 movimientos por especie | ✅ |
 | Efectos: quemar, ralentizar, aturdir, curar, defender, empujar | ✅ |
 | Letal 1% con aviso claro | ✅ |
@@ -553,7 +578,7 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 | Guardado local y atajos | ✅ |
 | Tema claro/oscuro/auto | ✅ |
 | Responsive | ✅ 390/768/1000; cabecera de batalla en dos filas en móvil |
-| Balance | ✅ Con reliquias: 400 sims 3v3, especies 44.6–56.2% y reliquias 46.6–50.9%. Defaults: A 201 / B 199 en 400 sims. |
+| Balance | ✅ Con reliquias y sinergias: defaults A 52,7% / B 47,3% en 600 sims. Reliquias 46,6–50,9% y sinergias controladas 50–57,5%; el meta 3v3 aleatorio sigue en observación por varianza de composición. |
 | Documentación | ✅ este archivo |
 
 ---
@@ -625,6 +650,12 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 - 400 combates 3v3 con reliquias aleatorias: especies entre 44,6% y 56,2%; reliquias entre 46,6% y 50,9% de winrate.
 - Defaults con reliquias (A: Tronzano Coraza, Lumín Batería; B: Magmón Brasa, Chispín Colmillo, Verdín Corazón): 400 combates, A 201 / B 199, media 25,7 s.
 - Sin errores de consola tras cambiar reliquias, iniciar combate, torneo, laboratorio y replay.
+- Sinergias: los defaults detectan Raíces en A y Armonía en B; los chips de configuración, panel de combate, iconos de spawn y registro coinciden.
+- Composición Brasal/Magmón/Tronzano/Lumín activa a la vez Fuego, Planta y Tanque; los tres bonus se aplican sin errores.
+- Coro probado con Lumín y Nimbo: `Remedio` curó 52 → 58 PV (+12%) respecto al mismo lanzador sin sinergia.
+- Estado de torneo con sinergia: exportar e importar una criatura mantiene HP/ATK/DEF/VEL/energía y no aplica Raíces dos veces.
+- Pruebas controladas de sinergia (misma composición, sinergia en un solo bando): Planta 56%, Muralla 56,5%, Circuito 57,5%, Vanguardia 57%, Armonía 50%.
+- Defaults con reliquias y sinergias: 600 combates, A 316 / B 284 (52,7% / 47,3%).
 
 ---
 
@@ -639,13 +670,14 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
    - Verificar que la IA no se obsesiona con un objeto inalcanzable.
 4. ~~Rebalancear~~ ✅: 200 sims base (43.8–57.4%) y 400 con reliquias (especies 44.6–56.2%; defaults 201/199). Seguir vigilando torneo y composiciones extremas.
 5. Contratos: probar combinaciones con torneo completo y equipos de soporte; vigilar Sequía y Sobrecarga. El contrato se fija al empezar el torneo y no cambia entre rondas.
-6. Reliquias: ✅ primera fase (8 pasivas). Siguientes partes, en orden:
-   - Sinergias de equipo por tipo/rol, visibles en configuración.
+6. ~~Reliquias~~ ✅ primera fase (8 pasivas).
+7. ~~Sinergias de equipo por tipo/rol~~ ✅ primera fase (8 automáticas); queda vigilar el meta aleatorio y valorar sinergias de 3 piezas.
+8. Siguientes partes, en orden:
    - Reliquias con disparadores (al recibir golpe, al curar, al recoger objeto).
    - Expedición roguelite de nodos con reliquias y contratos.
-7. QA final: consola, rendimiento, responsive, guardado, atajos, partidas largas (furia/colapso).
-8. Limpiar archivos de prueba (`responsive-test.html`, `responsive-battle-test.html`) cuando ya no se necesiten.
-9. Añadir un README breve de uso si se quiere separar de este documento.
+9. QA final: consola, rendimiento, responsive, guardado, atajos, partidas largas (furia/colapso).
+10. Limpiar archivos de prueba (`responsive-test.html`, `responsive-battle-test.html`) cuando ya no se necesiten.
+11. Añadir un README breve de uso si se quiere separar de este documento.
 
 ---
 
@@ -691,7 +723,10 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 - Se eligen desde la configuración, se guardan y se muestran en canvas, panel de equipo y laboratorio; el replay y el torneo las conservan.
 - Se ajustan los equipos por defecto a reliquias distintas por bando y se valida con 400 combates: A 201 / B 199, media 25,7 s.
 - Se mantiene el balance aleatorio: 400 combates 3v3 con reliquias aleatorias dejan las especies en 44,6–56,2% y las reliquias en 46,6–50,9%.
-- Quedan como siguientes partes las sinergias de equipo y la Expedición roguelite.
+- **Fase 3:** se añaden 8 sinergias automáticas de equipo: 4 por tipo, 3 por rol (Tanque/Veloz/Sanador) y Armonía por diversidad.
+- Las sinergias se muestran en configuración, panel de combate, spawn y registro; se acumulan tipo + rol y Armonía solo actúa como premio de diversidad.
+- Se ajustan con pruebas controladas (misma composición, sinergia en un bando) y los defaults quedan en A 52,7% / B 47,3% sobre 600 combates.
+- Queda como siguiente parte la Expedición roguelite y las reliquias con disparadores.
 
 ---
 

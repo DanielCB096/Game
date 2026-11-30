@@ -369,6 +369,23 @@ main { max-width: 1520px; margin: 0 auto; padding: clamp(16px, 2.4vw, 28px) clam
 .team-actions { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .team-actions .btn { padding: 7px 10px; font-size: 11.5px; }
 .unit-list { padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 134px; }
+.team-synergy { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 10px 10px; min-height: 26px; }
+.synergy-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--sc);
+  background: rgba(255,255,255,.035);
+  font-size: 10.5px;
+  color: var(--text);
+  cursor: help;
+}
+.synergy-chip b { color: var(--sc); font-size: 10px; }
+.synergy-chip small { color: var(--faint); font-size: 9.5px; }
+.synergy-chip .sy-icon { font-size: 11px; line-height: 1; }
+.synergy-empty { color: var(--faint); font-size: 10px; }
 .unit-row {
   display: grid;
   grid-template-columns: 38px minmax(0, 1fr) auto 30px;
@@ -634,6 +651,9 @@ main { max-width: 1520px; margin: 0 auto; padding: clamp(16px, 2.4vw, 28px) clam
 }
 .side-team-title b { font-size: 10.5px; }
 .side-team-title .line { flex: 1; height: 1px; background: var(--line); }
+.side-synergy { display: flex; flex-wrap: wrap; gap: 4px; margin: -1px 0 7px; }
+.side-synergy .synergy-chip { padding: 2px 6px; font-size: 9px; }
+.side-synergy .synergy-chip small { display: none; }
 .unit-card {
   padding: 8px 9px;
   border: 1px solid var(--line);
@@ -2256,6 +2276,78 @@ function relicDamageMult(source, target) {
   return target.hp / target.maxHp <= relic.executeThreshold ? 1 + relic.executeBonus : 1;
 }
 
+const TEAM_SYNERGIES = {
+  fuego: {
+    id: "fuego", name: "Combustión", icon: "🔥", color: "#ff8a3d", short: "+10% ATK",
+    desc: "2+ criaturas de Fuego: +10% ataque.", atkMult: 1.10,
+  },
+  agua: {
+    id: "agua", name: "Marea", icon: "💧", color: "#5ec8ff", short: "+10% PV",
+    desc: "2+ criaturas de Agua: +10% vida máxima.", hpMult: 1.10,
+  },
+  planta: {
+    id: "planta", name: "Raíces", icon: "🌿", color: "#7df0a4", short: "+15% DEF",
+    desc: "2+ criaturas de Planta: +15% defensa.", defMult: 1.15,
+  },
+  electrico: {
+    id: "electrico", name: "Circuito", icon: "⚡", color: "#ffe14d", short: "+10% VEL · +4% ATK",
+    desc: "2+ criaturas Eléctricas: +10% velocidad y +4% ataque.", atkMult: 1.04, speedMult: 1.10,
+  },
+  tanque: {
+    id: "tanque", name: "Muralla", icon: "🛡", color: "#8fe3ff", short: "+4% PV",
+    desc: "2+ Tanques: +4% vida máxima.", hpMult: 1.04,
+  },
+  veloz: {
+    id: "veloz", name: "Vanguardia", icon: "💨", color: "#b9c8ff", short: "+8% VEL · +4% ATK",
+    desc: "2+ criaturas Veloces: +8% velocidad y +4% ataque.", atkMult: 1.04, speedMult: 1.08,
+  },
+  sanador: {
+    id: "sanador", name: "Coro", icon: "💞", color: "#ff9fba", short: "+12% cura",
+    desc: "2+ Sanadores: +12% curación realizada.", healMult: 1.12,
+  },
+  armonia: {
+    id: "armonia", name: "Armonía", icon: "✨", color: "#ffd98a", short: "+3% a todo",
+    desc: "3 tipos distintos sin otra sinergia: +3% ATK, DEF, PV y VEL.",
+    atkMult: 1.03, defMult: 1.03, hpMult: 1.03, speedMult: 1.03,
+  },
+};
+const SYNERGY_TYPE_IDS = ["fuego", "agua", "planta", "electrico"];
+const SYNERGY_ROLE_IDS = ["tanque", "veloz", "sanador"];
+const ROLE_SYNERGY_KEYS = { Tanque: "tanque", Veloz: "veloz", Sanador: "sanador", Sanadora: "sanador" };
+
+function teamSynergies(slots) {
+  const types = {};
+  const roles = {};
+  for (const slot of slots || []) {
+    const sp = SPECIES[slot && slot.species];
+    if (!sp) continue;
+    types[sp.type] = (types[sp.type] || 0) + 1;
+    const roleKey = ROLE_SYNERGY_KEYS[sp.role];
+    if (roleKey) roles[roleKey] = (roles[roleKey] || 0) + 1;
+  }
+  const out = [];
+  for (const id of SYNERGY_TYPE_IDS) if ((types[id] || 0) >= 2) out.push(TEAM_SYNERGIES[id]);
+  for (const id of SYNERGY_ROLE_IDS) if ((roles[id] || 0) >= 2) out.push(TEAM_SYNERGIES[id]);
+  if (!out.length && Object.keys(types).length >= 3) out.push(TEAM_SYNERGIES.armonia);
+  return out;
+}
+
+function synergyMultipliers(list) {
+  const m = { hp: 1, atk: 1, def: 1, speed: 1, heal: 1 };
+  for (const s of list || []) {
+    m.hp *= s.hpMult || 1;
+    m.atk *= s.atkMult || 1;
+    m.def *= s.defMult || 1;
+    m.speed *= s.speedMult || 1;
+    m.heal *= s.healMult || 1;
+  }
+  return m;
+}
+
+function synergyKey(list) {
+  return (list || []).map(s => s.id).sort().join("+");
+}
+
 const ARENA_EVENTS = {
   meteoros: {
     id: "meteoros", name: "Lluvia de meteoros", icon: "☄", color: "#ff8a3d",
@@ -2624,6 +2716,14 @@ function createBattle(setup) {
   if (!MATCH_MUTATORS[mutatorId]) mutatorId = "none";
   const mutator = MATCH_MUTATORS[mutatorId];
   const mods = Object.assign({}, BASE_MODS, mutator.mods || {});
+  const resolveSynergies = team => {
+    const provided = setup.synergies && setup.synergies[team];
+    if (Array.isArray(provided)) {
+      return provided.map(s => TEAM_SYNERGIES[typeof s === "string" ? s : s && s.id]).filter(Boolean);
+    }
+    return teamSynergies(setup.teams && setup.teams[team]);
+  };
+  const synergies = { A: resolveSynergies("A"), B: resolveSynergies("B") };
   const battle = {
     seed,
     rng: battleRng,
@@ -2632,6 +2732,7 @@ function createBattle(setup) {
     mutatorId,
     mutator,
     mods,
+    synergies,
     setup: JSON.parse(JSON.stringify(setup)),
     time: 0,
     creatures: [],
@@ -2687,6 +2788,13 @@ function createBattle(setup) {
   pushLog(battle, "Semilla " + seed + " · los equipos actúan por su cuenta", "system");
   if (mutatorId !== "none") {
     pushLog(battle, mutator.icon + " Contrato: " + mutator.name + " · " + mutator.desc, "system");
+  }
+  for (const team of ["A", "B"]) {
+    const syn = synergies[team];
+    if (syn.length) {
+      pushLog(battle, syn.map(s => s.icon).join(" ") + " Sinergia " + team + ": " +
+        syn.map(s => s.name + " (" + s.short + ")").join(" · "), "system");
+    }
   }
   return battle;
 }
@@ -2817,6 +2925,30 @@ function makeCreature(battle, team, slot, index) {
     c.maxEnergy = Math.round(c.maxEnergy * relic.energyMaxMult);
     c.energy = c.maxEnergy;
   }
+  const synList = (battle.synergies && battle.synergies[team]) || [];
+  const synM = synergyMultipliers(synList);
+  const synKey = synergyKey(synList);
+  const stateHasSynergy = !!(slot.state && slot.state.synergy && slot.state.synergy === synKey);
+  if (!stateHasSynergy) {
+    if (synM.hp !== 1) {
+      const ratio = c.maxHp > 0 ? c.hp / c.maxHp : 1;
+      c.maxHp = Math.max(1, Math.round(c.maxHp * synM.hp));
+      c.baseMaxHp = Math.max(1, Math.round(c.baseMaxHp * synM.hp));
+      c.hp = slot.state ? clamp(Math.round(c.maxHp * ratio), 0, c.maxHp) : c.maxHp;
+    }
+    if (synM.atk !== 1) {
+      c.atk = Math.max(1, Math.round(c.atk * synM.atk));
+      c.baseAtk = Math.max(1, Math.round(c.baseAtk * synM.atk));
+    }
+    if (synM.def !== 1) {
+      c.def = Math.max(1, Math.round(c.def * synM.def));
+      c.baseDef = Math.max(1, Math.round(c.baseDef * synM.def));
+    }
+    if (synM.speed !== 1) c.baseSpeed = Math.max(1, Math.round(c.baseSpeed * synM.speed));
+  }
+  c.synergies = synList;
+  c.synergyKey = synKey;
+  c.synergyHealMult = synM.heal;
   return c;
 }
 
@@ -3043,7 +3175,7 @@ function applyMoveEffect(source, target, move, battle, ctx) {
   const secondary = !!(ctx && ctx.secondary);
   const areaHealMult = secondary ? 0.75 : 1;
   const statusMult = battle.mods.statusMult || 1;
-  const healMod = battle.mods.healMult || 1;
+  const healMod = (battle.mods.healMult || 1) * (source.synergyHealMult || 1);
   const debuffMult = statusMult * (target.relic && target.relic.statusResist ? target.relic.statusResist : 1);
 
   switch (ef.type) {
@@ -6039,10 +6171,14 @@ function drawSpawnBanners(g, battle) {
   g.globalAlpha = 0.5;
   g.font = "700 11px " + FONT_STACK;
   g.textAlign = "center";
+  const labelFor = team => {
+    const syn = (battle.synergies && battle.synergies[team]) || [];
+    return "EQUIPO " + team + (syn.length ? " · " + syn.map(s => s.icon).join(" ") : "");
+  };
   g.fillStyle = "rgba(94,200,255,.35)";
-  g.fillText("EQUIPO A", 60, H - 24);
+  g.fillText(labelFor("A"), 60, H - 24);
   g.fillStyle = "rgba(255,134,99,.35)";
-  g.fillText("EQUIPO B", battle.arena.w - 60, H - 24);
+  g.fillText(labelFor("B"), battle.arena.w - 60, H - 24);
   g.restore();
 }
 
@@ -7156,6 +7292,7 @@ function ensureTeamCards() {
         "</div>" +
       "</div>" +
       '<div class="unit-list"></div>' +
+      '<div class="team-synergy"></div>' +
     "</section>";
   }).join("");
 }
@@ -7165,6 +7302,8 @@ function renderTeam(team) {
   const slots = app.teams[team];
   const card = document.querySelector('.team-card[data-team="' + team + '"]');
   if (!card) return;
+  const syn = teamSynergies(slots);
+  const synM = synergyMultipliers(syn);
   const rows = slots.map((slot, i) => {
     const sp = SPECIES[slot.species] || SPECIES.brasal;
     const t = TYPES[sp.type];
@@ -7181,13 +7320,20 @@ function renderTeam(team) {
         "</div>" +
       "</div>" +
       '<div class="unit-meta"><span class="role" style="color:' + t.color + '">' + esc(sp.role) + "</span>" +
-        '<span class="hp">' + Math.round(sp.hp * (relic.hpMult || 1)) + " PV · " +
-          Math.round(sp.speed * (relic.speedMult || 1)) + " vel</span></div>" +
+        '<span class="hp">' + Math.round(sp.hp * (relic.hpMult || 1) * synM.hp) + " PV · " +
+          Math.round(sp.speed * (relic.speedMult || 1) * synM.speed) + " vel</span></div>" +
       '<button class="unit-remove" data-act="remove" data-team="' + team + '" data-index="' + i + '" title="Quitar criatura" aria-label="Quitar criatura">×</button>' +
     "</div>";
   }).join("");
   const list = card.querySelector(".unit-list");
   list.innerHTML = rows || '<div class="empty-team">Sin criaturas.<br>Pulsa «Añadir» o «Aleatorio».</div>';
+  const synEl = card.querySelector(".team-synergy");
+  if (synEl) {
+    synEl.innerHTML = syn.length
+      ? syn.map(s => '<span class="synergy-chip" style="--sc:' + s.color + '" title="' + esc(s.desc) + '">' +
+          '<span class="sy-icon">' + s.icon + "</span><b>" + esc(s.name) + "</b><small>" + esc(s.short) + "</small></span>").join("")
+      : '<span class="synergy-empty">Sin sinergia. Junta 2 del mismo tipo o rol, o 3 tipos distintos.</span>';
+  }
   card.querySelector(".team-head-copy p").textContent = slots.length + " / " + BALANCE.maxTeam + " criaturas";
   const addBtn = card.querySelector('[data-act="add"]');
   if (addBtn) addBtn.disabled = slots.length >= BALANCE.maxTeam;
@@ -7322,6 +7468,7 @@ function startBattle(setup, options) {
     seed: setup.seed != null && setup.seed !== "" ? Number(setup.seed) >>> 0 : null,
     mutator: setup.mutator || "none",
   };
+  if (setup.synergies) snapshot.synergies = JSON.parse(JSON.stringify(setup.synergies));
   const battle = createBattle(snapshot);
   battle.isTournament = !!opts.tournament;
   buildArenaArt(battle.arena);
@@ -7437,6 +7584,12 @@ function buildTeamsPanel(battle) {
   for (const team of ["A", "B"]) {
     const list = battle.creatures.filter(c => c.team === team);
     html += '<div class="side-team-title" style="color:' + (team === "A" ? "var(--team-a)" : "var(--team-b)") + '"><b>Equipo ' + team + "</b><span class=\"line\"></span>" + list.length + "</div>";
+    const syn = (battle.synergies && battle.synergies[team]) || [];
+    if (syn.length) {
+      html += '<div class="side-synergy">' + syn.map(s =>
+        '<span class="synergy-chip" style="--sc:' + s.color + '" title="' + esc(s.desc) + '">' +
+        '<span class="sy-icon">' + s.icon + "</span><b>" + esc(s.name) + "</b></span>").join("") + "</div>";
+    }
     for (const c of list) {
       const t = TYPES[c.type];
       const relicIcon = c.relic && c.relic.id !== "none"
@@ -7866,6 +8019,7 @@ function startTournament() {
     team,
     arena: app.arena,
     mutator: app.mutator,
+    synergies: teamSynergies(team),
     history: [],
   };
   hideTournamentOverlay();
@@ -7883,6 +8037,7 @@ function startTournamentRound(round) {
     return;
   }
   t.roundStartTeam = JSON.parse(JSON.stringify(t.team));
+  const opponents = generateTournamentOpponent(round);
   const setup = {
     teams: {
       A: active.map(s => ({
@@ -7893,10 +8048,14 @@ function startTournamentRound(round) {
         name: s.name,
         state: s.state,
       })),
-      B: generateTournamentOpponent(round),
+      B: opponents,
     },
     arena: t.arena,
     mutator: t.mutator,
+    synergies: {
+      A: t.synergies || teamSynergies(t.team),
+      B: teamSynergies(opponents),
+    },
   };
   startBattle(setup, { tournament: true });
   updateChips();
@@ -7905,6 +8064,7 @@ function startTournamentRound(round) {
 function exportTournamentCreature(c) {
   return {
     relic: c.relicId || "none",
+    synergy: c.synergyKey || "",
     hp: c.alive ? Math.max(1, Math.round(c.hp)) : 0,
     maxHp: Math.round(c.maxHp),
     baseMaxHp: Math.round(c.baseMaxHp),
@@ -8636,6 +8796,7 @@ function boot() {
 /* Hook de depuración / simulación sin render */
 window.BattleMon = {
   BALANCE, TYPES, PERSONALITIES, MOVES, SPECIES, ARENAS, RELICS, RELIC_IDS,
+  TEAM_SYNERGIES, teamSynergies, synergyMultipliers,
   buildArena, createBattle, stepBattle, makeSprite, evolveCreature, castMove,
   typeMultiplier, groundMods, estimateDamage, applyMoveEffect, killCreature,
   get app() { return app; },
