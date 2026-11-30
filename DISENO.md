@@ -507,7 +507,7 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 | Guardado local y atajos | ✅ |
 | Tema claro/oscuro/auto | ✅ |
 | Responsive | ✅ 390/768/1000; cabecera de batalla en dos filas en móvil |
-| Balance | 🟡 30 sims de los defaults: A 18 / B 12; alta varianza. Sigue en ajuste |
+| Balance | ✅ 200 sims 3v3 aleatorios: winrate 43.8–57.4%. Defaults: A 51 / B 49 en 100 sims. |
 | Documentación | ✅ este archivo |
 
 ---
@@ -527,7 +527,10 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 - Sin errores de consola tras varias batallas y cambios de pantalla.
 - Captura de configuración en 390 px, 768 px y 1000 px; cabecera móvil corregida a dos filas.
 - Captura de batalla en 390 px: arena pequeña, pero registro y panel de mentes legibles.
-- Balance de composiciones: hay variaciones fuertes; los defaults actuales son A (Brasal/Tronzano/Lumín) vs B (Magmón/Salpico/Verdín). En 30 simulaciones: A 18 / B 12, media 30.7 s; en otras 10: 5/5. Sigue en ajuste.
+- Balance de composiciones: los defaults actuales son A (Brasal/Tronzano/Lumín) vs B (Magmón/Chispín/Verdín). 100 simulaciones: A 51 / B 49, media 25.7 s.
+- 200 combates 3v3 aleatorios tras ajustes: 199 terminaron; duración media 31.0 s; winrate por especie entre 43.8% y 57.4%.
+- Cambios de balance: HP/defensa de Salpico, Chispín, Nimbo, Verdín y Zarza; daño de Burbuja/Salto/Dardo, Esporas/Latigazo/Raíces, Meteoro; nerf de Magmón/Aqualis/Lumín.
+- 1v1: los duelos favorecen a Verdín/Zarza/Brasal/Magmón; los supports rinden más en 3v3. No se busca que todos empaten en 1v1.
 - 10 combates con guardia y pickups: 27 intercepciones de proyectil, 41 absorciones de guardia, 18 objetos recogidos y 4 evoluciones de ataque. Sin errores.
 - 20 combates con evolución de criatura: 14 evoluciones (7 formas distintas), A 10 / B 10, media 20.6 s.
 - Banner, aura, corona, nombre con ✦ y tarjeta dorada verificados visualmente.
@@ -572,7 +575,7 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 3. ~~Implementar objetos del mapa~~ ✅; queda:
    - Ajustar frecuencia/cantidad y valor de los objetos.
    - Verificar que la IA no se obsesiona con un objeto inalcanzable.
-4. **Rebalancear**: los defaults y algunas composiciones siguen muy descompensados. Probar 50+ combates por composición y ajustar stats, curación, guardia y pickups.
+4. ~~Rebalancear~~ ✅: 200 sims 3v3 con winrate 43.8–57.4% y defaults 51/49. Seguir vigilando torneo y composiciones extremas.
 5. QA final: consola, rendimiento, responsive, guardado, atajos, partidas largas (furia/colapso).
 6. Limpiar archivos de prueba (`responsive-test.html`, `responsive-battle-test.html`) cuando ya no se necesiten.
 7. Añadir un README breve de uso si se quiere separar de este documento.
@@ -604,6 +607,7 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 - Se añade la transición visual base → destello → forma evolucionada en la cinemática.
 - Se añaden estilos visuales para los 48 movimientos: proyectiles, cuerpo a cuerpo, áreas, dash, auras, curas y buffs.
 - Se añaden curas/buffs de área y ataques multiobjetivo (cleave) para los movimientos que lo justifican.
+- Se hace una ronda de balance con 200 combates 3v3 y 1v1: stats, daño de movimientos, curación y equipos por defecto.
 - Se publica el proyecto en GitHub: https://github.com/DanielCB096/Game
 - Se crea este documento para conservar todas las decisiones.
 

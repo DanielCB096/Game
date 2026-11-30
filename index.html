@@ -1684,25 +1684,25 @@ const MOVES = {
   },
   bendicion: {
     id: "bendicion", name: "Bendición marina", power: 0, cost: 22, range: 340, cooldown: 8,
-    kind: "heal", color: "#8be9fd", areaRadius: 135,
-    effect: { type: "heal", amount: 46 },
+    kind: "heal", color: "#8be9fd", areaRadius: 125,
+    effect: { type: "heal", amount: 38 },
     target: "ally", desc: "Cura a un aliado y a los cercanos.",
   },
 
   // --- Salpico (Agua, veloz) ---
   burbuja: {
-    id: "burbuja", name: "Burbuja", power: 12, cost: 5, range: 310, cooldown: 1.45,
+    id: "burbuja", name: "Burbuja", power: 17, cost: 5, range: 310, cooldown: 1.45,
     kind: "projectile", speed: 500, radius: 8, color: "#7fe7ff",
     effect: { type: "slow", duration: 2.4 },
     target: "enemy", desc: "Burbuja pegajosa que frena.",
   },
   dardoAgua: {
-    id: "dardoAgua", name: "Dardo de agua", power: 26, cost: 17, range: 430, cooldown: 3.8,
+    id: "dardoAgua", name: "Dardo de agua", power: 30, cost: 17, range: 430, cooldown: 3.8,
     kind: "projectile", speed: 720, radius: 7, color: "#2f9bff",
     target: "enemy", desc: "Aguja líquida muy veloz.",
   },
   salto: {
-    id: "salto", name: "Salto salpicante", power: 20, cost: 16, range: 195, cooldown: 4.6,
+    id: "salto", name: "Salto salpicante", power: 27, cost: 16, range: 195, cooldown: 4.6,
     kind: "dash", speed: 0, radius: 30, color: "#6ee7f9", cleaveRadius: 62,
     effect: { type: "stun", duration: 0.55 },
     target: "enemy", desc: "Salta sobre el rival y salpica a los cercanos.",
@@ -1716,12 +1716,12 @@ const MOVES = {
 
   // --- Verdín (Planta, apoyo) ---
   latigazo: {
-    id: "latigazo", name: "Latigazo", power: 15, cost: 6, range: 96, cooldown: 1.6,
+    id: "latigazo", name: "Latigazo", power: 21, cost: 6, range: 96, cooldown: 1.6,
     kind: "melee", color: "#8ee06a",
     target: "enemy", desc: "Látigo de enredadera.",
   },
   esporas: {
-    id: "esporas", name: "Esporas", power: 10, cost: 18, range: 285, cooldown: 6,
+    id: "esporas", name: "Esporas", power: 16, cost: 18, range: 285, cooldown: 6,
     kind: "projectile", speed: 330, radius: 65, color: "#b6f06b",
     effect: { type: "slow", duration: 4.0 },
     target: "enemy", desc: "Nube de esporas que ralentiza.",
@@ -1729,11 +1729,11 @@ const MOVES = {
   fotosintesis: {
     id: "fotosintesis", name: "Fotosíntesis", power: 0, cost: 22, range: 0, cooldown: 10,
     kind: "self", color: "#c9ff7a",
-    effect: { type: "heal", amount: 46 },
+    effect: { type: "heal", amount: 52 },
     target: "self", desc: "Absorbe luz y recupera vida.",
   },
   raices: {
-    id: "raices", name: "Abrazo de raíces", power: 14, cost: 24, range: 245, cooldown: 9,
+    id: "raices", name: "Abrazo de raíces", power: 20, cost: 24, range: 245, cooldown: 9,
     kind: "projectile", speed: 300, radius: 20, color: "#6fbf4a",
     effect: { type: "stun", duration: 1.3 },
     target: "enemy", desc: "Raíces que paralizan al objetivo.",
@@ -1774,7 +1774,7 @@ const MOVES = {
   remedio: {
     id: "remedio", name: "Remedio", power: 0, cost: 25, range: 365, cooldown: 8,
     kind: "heal", color: "#a8f0ff",
-    effect: { type: "heal", amount: 58 },
+    effect: { type: "heal", amount: 52 },
     target: "ally", desc: "Cura a un aliado herido.",
   },
   fervor: {
@@ -1786,7 +1786,7 @@ const MOVES = {
   barrera: {
     id: "barrera", name: "Barrera de polen", power: 0, cost: 18, range: 345, cooldown: 10,
     kind: "buff", color: "#bff7a0", areaRadius: 120,
-    effect: { type: "defup", duration: 7, mult: 0.58, heal: 16 },
+    effect: { type: "defup", duration: 7, mult: 0.58, heal: 14 },
     target: "ally", desc: "Protege a un aliado y a los cercanos.",
   },
 
@@ -1861,7 +1861,7 @@ const MOVES = {
     target: "enemy", desc: "Humo denso que frena a los cercanos.",
   },
   meteoroFuego: {
-    id: "meteoroFuego", name: "Meteoro", power: 38, cost: 35, range: 500, cooldown: 10,
+    id: "meteoroFuego", name: "Meteoro", power: 37, cost: 35, range: 500, cooldown: 10,
     kind: "projectile", speed: 260, radius: 92, color: "#ff5722",
     effect: { type: "push", force: 120 },
     target: "enemy", desc: "Artillería pesada con gran área.",
@@ -1877,7 +1877,7 @@ const MOVES = {
   lluviaCura: {
     id: "lluviaCura", name: "Lluvia cura", power: 0, cost: 24, range: 380, cooldown: 8,
     kind: "heal", color: "#a8f0ff", areaRadius: 185,
-    effect: { type: "heal", amount: 52 },
+    effect: { type: "heal", amount: 56 },
     target: "ally", desc: "Cura a un aliado y a los que están cerca.",
   },
   mareaProtectora: {
@@ -1976,31 +1976,31 @@ const MOVE_VISUALS = {
 const SPECIES = {
   brasal: {
     id: "brasal", name: "Brasal", type: "fuego", role: "Equilibrado",
-    hp: 142, speed: 96, atk: 21, def: 12,
+    hp: 138, speed: 96, atk: 21, def: 12,
     blurb: "Lagarto de brasas. Pelea cerca y prende a quien toca.",
     moves: ["ascua", "llamarada", "garraIgnea", "pielBrasas"],
   },
   magmon: {
     id: "magmon", name: "Magmón", type: "fuego", role: "Tanque",
-    hp: 188, speed: 68, atk: 18, def: 20,
+    hp: 170, speed: 68, atk: 18, def: 19,
     blurb: "Roca fundida con paciencia de volcán. Agunta y castiga.",
     moves: ["punoLava", "erupcion", "terremoto", "endurecer"],
   },
   aqualis: {
     id: "aqualis", name: "Aqualis", type: "agua", role: "Tanque",
-    hp: 182, speed: 76, atk: 16, def: 20,
+    hp: 168, speed: 76, atk: 16, def: 19,
     blurb: "Tortuga de marea. Protege y cura a los suyos.",
     moves: ["chorro", "olaMarea", "caparazon", "bendicion"],
   },
   salpico: {
     id: "salpico", name: "Salpico", type: "agua", role: "Veloz",
-    hp: 122, speed: 120, atk: 20, def: 9,
+    hp: 178, speed: 116, atk: 22, def: 15,
     blurb: "Rana eléctrica. Entra, golpea y desaparece entre salpicaduras.",
     moves: ["burbuja", "dardoAgua", "salto", "niebla"],
   },
   verdin: {
     id: "verdin", name: "Verdín", type: "planta", role: "Apoyo",
-    hp: 138, speed: 92, atk: 17, def: 13,
+    hp: 168, speed: 92, atk: 19, def: 16,
     blurb: "Brote curandero. Controla el ritmo con esporas y raíces.",
     moves: ["latigazo", "esporas", "fotosintesis", "raices"],
   },
@@ -2012,37 +2012,37 @@ const SPECIES = {
   },
   lumin: {
     id: "lumin", name: "Lumín", type: "planta", role: "Sanador",
-    hp: 134, speed: 94, atk: 15, def: 11,
+    hp: 130, speed: 94, atk: 15, def: 11,
     blurb: "Flor luminosa. Cura, potencia y protege a su equipo sin dejar de picar.",
     moves: ["polen", "remedio", "fervor", "barrera"],
   },
   chispin: {
     id: "chispin", name: "Chispín", type: "electrico", role: "Veloz",
-    hp: 126, speed: 124, atk: 21, def: 9,
+    hp: 150, speed: 122, atk: 21, def: 12,
     blurb: "Chispa inquieta. Entra, paraliza y sale antes de que la atrapen.",
     moves: ["chispazo", "rayo", "cadenaElectrica", "sobrecarga"],
   },
   voltan: {
     id: "voltan", name: "Voltán", type: "electrico", role: "Tanque",
-    hp: 192, speed: 70, atk: 18, def: 19,
+    hp: 196, speed: 70, atk: 18, def: 19,
     blurb: "Golem de tormenta. Acumula carga y descarga el campo entero.",
     moves: ["punoEstatico", "descarga", "campoElectrico", "jaulaFaraday"],
   },
   pira: {
     id: "pira", name: "Pira", type: "fuego", role: "Artillera",
-    hp: 118, speed: 88, atk: 23, def: 8,
+    hp: 130, speed: 88, atk: 23, def: 9,
     blurb: "Ave de fuego. Castiga desde lejos con proyectiles explosivos.",
     moves: ["coheteFuego", "bolaFuego", "cortinaHumo", "meteoroFuego"],
   },
   nimbo: {
     id: "nimbo", name: "Nimbo", type: "agua", role: "Sanadora",
-    hp: 142, speed: 92, atk: 14, def: 12,
+    hp: 158, speed: 92, atk: 14, def: 14,
     blurb: "Nube de lluvia. Cura, protege y envuelve la arena en bruma.",
     moves: ["gotita", "lluviaCura", "mareaProtectora", "bruma"],
   },
   zarza: {
     id: "zarza", name: "Zarza", type: "planta", role: "Controladora",
-    hp: 170, speed: 86, atk: 17, def: 15,
+    hp: 182, speed: 86, atk: 19, def: 15,
     blurb: "Arbusto de espinas. Atrapa, frena y castiga a quien se acerca.",
     moves: ["espina", "lazoRaices", "bosqueEspinas", "cortezaEspinosa"],
   },
@@ -6726,7 +6726,7 @@ const DEFAULT_TEAMS = {
   ],
   B: [
     { species: "magmon", personality: "valiente", name: "Magmón" },
-    { species: "salpico", personality: "cobarde", name: "Salpico" },
+    { species: "chispin", personality: "cobarde", name: "Chispín" },
     { species: "verdin", personality: "leal", name: "Verdín" },
   ],
 };
@@ -8287,7 +8287,7 @@ window.BattleMon = {
       survivorsA: countLiving(b, "A"), survivorsB: countLiving(b, "B"),
       damageA: Math.round(b.stats.damageA), damageB: Math.round(b.stats.damageB),
       lethal: b.stats.lethalKills, seed: b.seed,
-      creatures: b.creatures.map(c => ({ name: c.name, team: c.team, hp: c.hp, alive: c.alive, state: c.aiState, dmg: Math.round(c.stats.dmg), kills: c.stats.kills })),
+      creatures: b.creatures.map(c => ({ name: c.name, speciesId: c.speciesId, team: c.team, hp: c.hp, maxHp: c.maxHp, alive: c.alive, evolved: c.evolved, state: c.aiState, dmg: Math.round(c.stats.dmg), kills: c.stats.kills })),
     };
   },
 };
