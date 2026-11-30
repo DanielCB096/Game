@@ -279,27 +279,30 @@ Las sinergias se activan **solas** según la composición. No hay selector: si c
 
 ### 3.15 Expedición roguelite (implementado)
 
-Un modo de **5 nodos** que usa hasta las 3 primeras criaturas del Equipo A. La vida, las reliquias, las sinergias y las evoluciones persisten entre nodos; las criaturas caídas no vuelven salvo que una recompensa las reviva.
+Un modo de **7 nodos** que usa hasta las 3 primeras criaturas del Equipo A. Combina combates con descanso, tienda y evento; la vida, las reliquias, las sinergias y las evoluciones persisten, y las criaturas caídas no vuelven salvo que una recompensa las reviva.
 
 | Nodo | Tipo | Rivales | Boost | Reliquias rivales |
 |---|---|---|---|---|
 | 1 | Exploración | 2 | 0,75 | Ninguna |
-| 2 | Emboscada | 2 | 0,85 | Ninguna |
-| 3 | Travesía | 3 | 0,95 | 45% |
-| 4 | Élite | 3 | 1,05 | 75%, uno evolucionado |
-| 5 | Jefe | 3 | 1,15 | 100%, uno evolucionado |
+| 2 | Descanso | — | — | — |
+| 3 | Emboscada | 2 | 0,85 | Ninguna |
+| 4 | Evento | — | — | — |
+| 5 | Élite | 3 | 1,00 | 75%, uno evolucionado |
+| 6 | Tienda | — | — | — |
+| 7 | Jefe | 3 | 1,10 | 100%, uno evolucionado |
 
-- Cada nodo tiene **arena y contrato propios**. La ruta usa las 5 arenas no aleatorias sin repetir y 4 contratos distintos; el nodo 1 siempre es Combate limpio.
-- La ruta se genera con un número de ruta y se muestra en un briefing antes de empezar: nodo actual, arena, contrato, rivales y sinergia del escuadrón.
+- Cada nodo de combate tiene **arena y contrato propios**. La ruta usa 4 de las 5 arenas no aleatorias sin repetir y 3 contratos distintos; el nodo 1 siempre es Combate limpio.
+- La ruta se genera con un número de ruta y se muestra en un briefing antes de empezar: nodos, arenas, contratos, rivales, chispas y sinergia del escuadrón.
 - Los rivales usan `makeStateForSpecies` con el boost del nodo; élite y jefe llevan una criatura evolucionada. Los combates usan el motor, las reliquias y las sinergias actuales.
-- **Recompensas tras cada victoria** (elige 1 de 3):
-  - **Vendas:** cura un 45% a los vivos y revive a un caído al 40%.
-  - **Entrenamiento:** +2 ATK, +2 DEF y +10 PV máximos para los supervivientes.
-  - **Cristal:** evoluciona a un superviviente o mejora uno de sus ataques.
-- **Fin de run:** si todo el escuadrón cae, la expedición termina. Si superas los 5 nodos, pantalla de ruta completada con nodos, daño y supervivientes.
-- **Interfaz:** botón de modo, Equipo B y barras de semilla/contrato ocultos, chip `🧭 Expedición N/5`, briefing, tarjetas de recompensa, pantalla de siguiente nodo y pantalla final.
+- **Recompensas tras cada victoria** (elige 1 de 3): Vendas (45% y revive al 40%), Entrenamiento (+2 ATK, +2 DEF, +10 PV máx.) y Cristal (evoluciona o mejora un ataque).
+- **Descanso (nodo 2):** Dormir (cura 40%), Entrenar (+1 ATK/DEF) o Rebuscar (+8 chispas); si hay un caído, Velar lo revive al 40%.
+- **Evento (nodo 4):** Fuente clara (cura 30%), Forja arriesgada (60%: +3 ATK; 40%: −15% PV actual) o Círculo druídico (+8 PV máx. y cura 8).
+- **Tienda (nodo 6):** gasta **chispas** en Elixir (12), Afilador (14), Pergamino (18) o Pluma fénix (14 si hay caídos). Se pueden comprar varios objetos y salir cuando quieras.
+- **Chispas:** cada victoria da `8 + nodo×2 + supervivientes×2`. El descanso puede dar +8. Se muestran en briefing, tienda, siguiente nodo y resultado final.
+- **Fin de run:** si todo el escuadrón cae, la expedición termina. Si superas los 7 nodos, pantalla de ruta completada con nodos, daño, supervivientes y chispas.
+- **Interfaz:** botón de modo, Equipo B y barras de semilla/contrato ocultos, chip `🧭 Expedición N/7`, briefing, tarjetas de recompensa, descanso, tienda, evento, siguiente nodo y pantalla final.
 - No se guarda en `localStorage`: las runs son cortas y se reinician al recargar. “Nueva expedición” reutiliza el Equipo A y resetea estados.
-- **Balance:** 10 runs automáticas con el equipo por defecto y política simple de recompensas: **5 completadas**; las derrotas cayeron en los nodos 3–5. La dificultad es deliberadamente exigente pero superable.
+- **Balance:** 10 runs automáticas con el equipo por defecto, comprando hasta 2 objetos y eligiendo recompensas según la vida: **6 completadas**; las derrotas cayeron en el nodo 5 (élite) y el 7 (jefe).
 
 ---
 
@@ -587,7 +590,7 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 | Contratos de combate, reto del día y modo aleatorio | ✅ implementado |
 | Reliquias por criatura (11 + sin reliquia; 3 con disparadores) | ✅ implementado |
 | Sinergias automáticas por tipo/rol | ✅ implementado |
-| Expedición roguelite de 5 nodos | ✅ implementado |
+| Expedición roguelite de 7 nodos con descanso, tienda y evento | ✅ implementado |
 | 4 movimientos por especie | ✅ |
 | Efectos: quemar, ralentizar, aturdir, curar, defender, empujar | ✅ |
 | Letal 1% con aviso claro | ✅ |
@@ -689,13 +692,16 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 - Estado de torneo con sinergia: exportar e importar una criatura mantiene HP/ATK/DEF/VEL/energía y no aplica Raíces dos veces.
 - Pruebas controladas de sinergia (misma composición, sinergia en un solo bando): Planta 56%, Muralla 56,5%, Circuito 57,5%, Vanguardia 57%, Armonía 50%.
 - Defaults con reliquias y sinergias: 600 combates, A 316 / B 284 (52,7% / 47,3%).
-- Expedición: briefing con 5 nodos, 5 arenas distintas y 4 contratos distintos; nodo 1 siempre Combate limpio.
-- Flujo completo verificado: nodo → combate → recompensa → siguiente nodo; chip `🧭 Expedición N/5` y pantalla final de ruta completada.
-- 10 runs automáticas con el equipo por defecto: 5 completadas; derrotas en nodos 3, 4 y 5. La dificultad no es trivial pero se puede superar.
-- Recompensas probadas: Vendas cura y revive, Entrenamiento sube stats y PV, Cristal evoluciona a Tronzano y conserva la vida.
+- Expedición: briefing con 7 nodos, 4 arenas de combate distintas y 3 contratos distintos; nodo 1 siempre Combate limpio.
+- Flujo completo verificado: combate → recompensa → descanso/evento/tienda → siguiente combate; chip `🧭 Expedición N/7` y pantalla final de ruta completada.
+- 10 runs automáticas con el equipo por defecto, hasta 2 compras por tienda: 6 completadas; derrotas en nodo 5 (élite) y nodo 7 (jefe).
+- Recompensas de combate probadas: Vendas cura y revive, Entrenamiento sube stats y PV, Cristal evoluciona a Tronzano y conserva la vida.
+- Descanso probado: curación, entrenamiento, rebuscar chispas y revivir a un caído.
+- Evento probado: fuente, forja con éxito y fallo, y círculo druídico con PV máximos.
+- Tienda probada: chispas ganadas, compra de Elixir (12), re-render con saldo actualizado y salida con Continuar.
 - Abandonar expedición vuelve a configuración y limpia el estado de la run.
 - El estado de cada criatura (vida, stats, evolución, reliquia y sinergia) se conserva entre nodos sin aplicar bonus dos veces.
-- Sin errores de consola en briefing, 5 nodos, recompensas, derrota, victoria y abandono.
+- Sin errores de consola en briefing, 7 nodos, recompensas, descanso, tienda, evento, derrota, victoria y abandono.
 
 ---
 
@@ -714,12 +720,11 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 7. ~~Sinergias de equipo por tipo/rol~~ ✅ primera fase (8 automáticas); queda vigilar el meta aleatorio y valorar sinergias de 3 piezas.
 8. ~~Expedición roguelite~~ ✅ primera versión de 5 nodos con arenas y contratos propios.
 9. ~~Reliquias con disparadores~~ ✅ Espinas, Vínculo y Brújula.
-10. Siguientes partes, en orden:
-   - Nodos alternativos de expedición (descanso, tienda, evento).
-   - Guardado de la run de expedición en `localStorage`.
-11. QA final: consola, rendimiento, responsive, guardado, atajos, partidas largas (furia/colapso).
-12. Limpiar archivos de prueba (`responsive-test.html`, `responsive-battle-test.html`) cuando ya no se necesiten.
-13. Añadir un README breve de uso si se quiere separar de este documento.
+10. ~~Nodos alternativos de expedición~~ ✅ descanso, tienda con chispas y evento.
+11. Siguiente parte: guardado de la run de expedición en `localStorage` y nodos de tienda/evento adicionales.
+12. QA final: consola, rendimiento, responsive, guardado, atajos, partidas largas (furia/colapso).
+13. Limpiar archivos de prueba (`responsive-test.html`, `responsive-battle-test.html`) cuando ya no se necesiten.
+14. Añadir un README breve de uso si se quiere separar de este documento.
 
 ---
 
@@ -773,7 +778,8 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 - Se valida con 10 runs automáticas: 5 completadas, derrotas en nodos 3-5.
 - **Fase 5:** se añaden 3 reliquias con disparadores: Espinas (refleja daño al recibir golpe), Vínculo (autocura al curar aliados) y Brújula (bonus al recoger objetos).
 - Se prueba cada disparador por separado y 300 combates 3v3 con las 11 reliquias, sin errores de consola.
-- Queda como siguiente parte los nodos alternativos de expedición y el guardado de runs.
+- **Fase 6:** la expedición pasa a 7 nodos con descanso, evento y tienda; se añaden chispas, compras múltiples y nodos sin combate intercalados.
+- Se valida el flujo completo de los 7 nodos y 10 runs automáticas con 6 completadas; queda como siguiente parte el guardado de runs.
 
 ---
 

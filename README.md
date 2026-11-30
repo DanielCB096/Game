@@ -29,7 +29,7 @@ Y entra en `http://127.0.0.1:8765/index.html`.
 
 Las **sinergias de equipo** se activan solas: 2 criaturas del mismo tipo o rol, o 3 tipos distintos para Armonía. La tarjeta de cada equipo muestra las que tiene activas.
 
-En el selector de modo también están **Torneo** (3 rondas) y **Expedición** (5 nodos con recompensas, arenas y contratos propios).
+En el selector de modo también están **Torneo** (3 rondas) y **Expedición** (7 nodos con combates, descanso, tienda, evento y recompensas).
 
 ### Controles
 
@@ -61,7 +61,7 @@ En el selector de modo también están **Torneo** (3 rondas) y **Expedición** (
 - Animaciones de ataque: olas, rayos, meteoros, burbujas, esporas, espinas y haces de curación.
 - Curas y buffs de área, además de golpes con alcance múltiple para los movimientos que lo permiten.
 - **Modo torneo de 3 rondas:** equipo y vida persistentes, rivales automáticos, recompensas entre rondas, reintento y pantalla de campeón.
-- **Expedición roguelite de 5 nodos:** escuadrón de hasta 3 criaturas, arenas y contratos propios por nodo, vida/reliquias/evoluciones persistentes y recompensa tras cada victoria.
+- **Expedición roguelite de 7 nodos:** escuadrón de hasta 3 criaturas, combates con arena/contrato propios, descanso, evento, tienda con chispas y recompensas; vida, reliquias y evoluciones persisten.
 - **Laboratorio de balance:** 20/50/100 simulaciones, winrate, duración, letales, evoluciones y rendimiento por criatura.
 - Registro, pausa, velocidad, resultado con MVP, guardado local y temas.
 - Responsive para escritorio, tablet y móvil.
