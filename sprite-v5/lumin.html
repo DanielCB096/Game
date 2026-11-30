@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lumín v5 · 96×96 · Battle Mon (Planta / Sanador)</title>
+<style>
+  :root {
+    --bg: #0b120e;
+    --card: #15211a;
+    --card-border: #283d30;
+    --panel: #0f1712;
+    --text: #eef9f1;
+    --muted: #93b59f;
+    --accent: #9ef086;
+    --btn: #1f3628;
+    --btn-hover: #2b4a37;
+    --btn-active: #39664a;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  }
+  header {
+    padding: 18px 24px 12px;
+    border-bottom: 1px solid #1e2e24;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  header h1 {
+    font-size: 17px;
+    margin: 0 0 4px;
+    letter-spacing: .04em;
+    color: #ffffff;
+  }
+  header p {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .badge {
+    background: #172e20;
+    border: 1px solid #52a868;
+    color: #b5f7a6;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+  main {
+    display: grid;
+    grid-template-columns: minmax(340px, 500px) 1fr;
+    gap: 20px;
+    padding: 20px 24px 32px;
+    align-items: start;
+  }
+  @media (max-width: 980px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 16px;
+    border: 1px solid var(--card-border);
+  }
+  h2 {
+    margin: 0 0 12px;
+    font-size: 11.5px;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  canvas {
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+  .stage-wrap {
+    display: flex;
+    justify-content: center;
+    background: radial-gradient(circle at 50% 80%, #203628 0%, #0c140f 76%);
+    border-radius: 12px;
+    padding: 12px;
+    border: 1px solid #213629;
+  }
+  #big { width: 384px; height: 384px; }
+  @media (max-width: 520px) {
+    #big { width: 288px; height: 288px; }
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+    align-items: center;
+  }
+  button {
+    background: var(--btn);
+    color: #edf9f0;
+    border: 1px solid #355943;
+    border-radius: 8px;
+    padding: 6px 11px;
+    font: 600 12px system-ui, sans-serif;
+    cursor: pointer;
+    transition: background .15s, border-color .15s;
+  }
+  button:hover { background: var(--btn-hover); }
+  button.active { background: var(--btn-active); border-color: #b5f7a6; }
+  button.primary { background: #297343; border-color: #9ef086; color: #fff; }
+  button.primary:hover { background: #338c52; }
+  .speed-ctrl {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #213629;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .speed-ctrl input[type="range"] { flex: 1; accent-color: var(--accent); }
+  .real-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 12px;
+    padding: 10px 12px;
+    background: var(--panel);
+    border-radius: 10px;
+    border: 1px solid #1d2e23;
+  }
+  .real-row canvas {
+    width: 96px;
+    height: 96px;
+    background: repeating-conic-gradient(#17261d 0% 25%, #101a14 0% 50%) 50% / 12px 12px;
+    border-radius: 6px;
+  }
+  .frames-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    gap: 8px;
+  }
+  .frame-item {
+    background: var(--panel);
+    border: 1px solid #1d2e23;
+    border-radius: 8px;
+    padding: 6px;
+    text-align: center;
+    cursor: pointer;
+  }
+  .frame-item.current { border-color: var(--accent); }
+  .frame-item canvas { width: 64px; height: 64px; margin: 0 auto 4px; }
+  .frame-item small { font-size: 10.5px; color: var(--muted); display: block; }
+  .export-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+  textarea {
+    width: 100%;
+    height: 150px;
+    margin-top: 10px;
+    background: var(--panel);
+    color: #bbf7ad;
+    border: 1px solid #284231;
+    border-radius: 8px;
+    padding: 10px;
+    font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+    resize: vertical;
+  }
+  .notes {
+    margin-top: 14px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: #b0ccb9;
+  }
+  .notes ul { padding-left: 18px; margin: 6px 0 0; }
+  .notes li { margin-bottom: 4px; }
+  #status {
+    font-size: 11.5px;
+    color: #9ef086;
+    margin-left: 8px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>6) LUMÍN · 96×96 · Battle Mon (Planta / Sanador)</h1>
+    <p>Flor luminosa pequeña y amable con corola de pétalos cálidos, cuerpo pálido esbelto, ojos grandes y expresión serena y alegre.</p>
+  </div>
+  <span class="badge">Planta · Sanador · 96×96</span>
+</header>
+
+<main>
+  <section class="card">
+    <h2>
+      <span>Lienzo de Inspección</span>
+      <span id="frameLabel">Frame 1 / 8</span>
+    </h2>
+
+    <div class="stage-wrap">
+      <canvas id="big"></canvas>
+    </div>
+
+    <div class="toolbar">
+      <button id="btnPause">Pausar</button>
+      <button id="btnGrid">Cuadrícula</button>
+      <button id="btnSilhouette">Silueta</button>
+    </div>
+
+    <div class="speed-ctrl">
+      <label for="speedRange">Velocidad Idle:</label>
+      <input id="speedRange" type="range" min="4" max="14" value="8">
+      <span id="speedVal">8 FPS</span>
+    </div>
+
+    <div class="real-row">
+      <canvas id="real"></canvas>
+      <div>
+        <strong style="font-size:13px; color:#fff;">Escala Nativa 1:1 (96×96 px)</strong>
+        <p style="margin:4px 0 0; font-size:12px; color:var(--muted); line-height:1.45;">
+          Silueta delicada y ligera de sanador: corola de pétalos alrededor de la cabeza, cuerpo pálido estrecho, extremidades finas y aura curativa.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <aside class="card">
+    <h2>Ciclo Idle de 8 Fotogramas + Parpadeo (clic para fijar)</h2>
+    <div class="frames-grid" id="framesGrid"></div>
+
+    <h2 style="margin-top:16px;">
+      <span>Exportación de Producción</span>
+      <span id="status"></span>
+    </h2>
+    <div class="export-grid">
+      <button class="primary" id="expPng">Exportar PNG (96×96)</button>
+      <button class="primary" id="expSheet">Exportar Spritesheet</button>
+      <button class="primary" id="expGif">Exportar GIF Animado</button>
+      <button id="expJson">Descargar JSON</button>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px;">
+      <span style="font-size:11.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.08em;">Matriz JSON (96×96)</span>
+      <button id="copyJson" style="padding:4px 9px; font-size:11px;">Copiar JSON</button>
+    </div>
+    <textarea id="mapJson" readonly spellcheck="false"></textarea>
+
+    <div class="notes">
+      <strong>Identidad visual y anatómica de Lumín (Planta · Sanador):</strong>
+      <ul>
+        <li><b>Corola de Pétalos Luminosos:</b> Seis pétalos sedosos dispuestos alrededor de la cabeza en tonos marfil-rosado y durazno luminoso, coronados por una antena-pistilo dorada que pulsa con luz curativa.</li>
+        <li><b>Cuerpo Pálido y Frágil:</b> Proporciones esbeltas y ligeras en tonos blanco-marfil y verde menta pálido, cintura estrecha, brazos delgados y piernas finas que contrastan claramente con los tanques.</li>
+        <li><b>Ojos Grandes y Expresión Serena y Alegre:</b> Ojos amplios color esmeralda-agua con doble brillo estelar, cejas suaves y una sonrisa dulce y tranquila.</li>
+        <li><b>Cadencia Etérea (8 frames):</b> Vaivén suave y ligero, ondulación de los pétalos de la corola y motas de luz curativa ascendentes.</li>
+      </ul>
+    </div>
+  </aside>
+</main>
+
+<script>
+const N = 96;
+
+/* ============================================================================
+   1. PALETA INDEXADA DE LUMÍN (Cuerpo pálido botánico, pétalos cálidos y luz curativa)
+   ============================================================================ */
+const PALETTE = {
+  // Contorno suave y oclusión
+  O: "#182922", // contorno en sombra (verde abisal suave)
+  o: "#2d4a3d", // líneas internas / cuenca ocular / pliegues
+  u: "#56856e", // contorno iluminado (sel-out botánico pálido)
+
+  // Cuerpo pálido (blanco marfil -> crema menta -> sombra salvia)
+  H: "#ffffff", // brillo especular pálido
+  W: "#f7fff7", // luz directa cuerpo pálido
+  B: "#e4f2e6", // tono base cuerpo pálido
+  q: "#c5deca", // sombra suave salvia
+  d: "#9bbd9f", // sombra media salvia
+  e: "#75997b", // sombra profunda
+
+  // Pétalos de la corola (marfil dorado -> rosa-durazno luminoso -> coral suave)
+  P: "#fff6db", // filo luminoso de pétalo
+  p: "#ffd4c2", // pétalo iluminado rosa-durazno
+  r: "#f2a494", // tono medio pétalo
+  R: "#cf7a72", // sombra pétalo
+  k: "#f7b5b5", // rubor suave en mejillas
+
+  // Hojas del cáliz / cuello (verde tierno luminoso)
+  L: "#b8f79c", // brillo hoja tierna
+  f: "#72d672", // hoja iluminada
+  F: "#46a858", // hoja base
+  V: "#2b7843", // sombra hoja
+
+  // Pistilo luminoso, partículas curativas y ojos esmeralda
+  K: "#ffffff", // núcleo luz / esclerótica / brillo ojo
+  Y: "#fff275", // luz curativa dorada brillante
+  y: "#f5c842", // ámbar cálido pistilo
+  w: "#ffffff", // esclerótica / reflejo
+  s: "#c5ded4", // sombra esclerótica
+  I: "#4be8b4", // iris esmeralda-turquesa luminoso
+  i: "#1e9e82", // iris esmeralda profundo
+  z: "#13241f", // pupila
+  m: "#a64b5c", // interior sonrisa
+  t: "#f593a3", // lengua suave
+};
+
+/* ============================================================================
+   2. MOTOR DE CONSTRUCCIÓN POR PLANOS Y POLÍGONOS ANATÓMICOS
+   ============================================================================ */
+class PixelBuffer {
+  constructor(size = N) {
+    this.n = size;
+    this.grid = Array.from({ length: size }, () => Array(size).fill("."));
+    this.z = Array.from({ length: size }, () => Array(size).fill(-999));
+  }
+
+  set(x, y, ch, depth = 0) {
+    x = Math.round(x);
+    y = Math.round(y);
+    if (x >= 0 && x < this.n && y >= 0 && y < this.n && depth >= this.z[y][x]) {
+      this.grid[y][x] = ch;
+      this.z[y][x] = depth;
+    }
+  }
+
+  fillPoly(pts, ch, depth = 0) {
+    let minY = this.n, maxY = 0;
+    for (const [, y] of pts) {
+      if (y < minY) minY = Math.floor(y);
+      if (y > maxY) maxY = Math.ceil(y);
+    }
+    minY = Math.max(0, minY);
+    maxY = Math.min(this.n - 1, maxY);
+
+    for (let y = minY; y <= maxY; y++) {
+      const nodes = [];
+      let j = pts.length - 1;
+      for (let i = 0; i < pts.length; i++) {
+        const yi = pts[i][1], yj = pts[j][1];
+        const xi = pts[i][0], xj = pts[j][0];
+        if ((yi < y + 0.5 && yj >= y + 0.5) || (yj < y + 0.5 && yi >= y + 0.5)) {
+          nodes.push(xi + ((y + 0.5 - yi) / (yj - yi)) * (xj - xi));
+        }
+        j = i;
+      }
+      nodes.sort((a, b) => a - b);
+      for (let i = 0; i < nodes.length; i += 2) {
+        if (i + 1 >= nodes.length) break;
+        const xStart = Math.max(0, Math.round(nodes[i]));
+        const xEnd = Math.min(this.n - 1, Math.round(nodes[i + 1]));
+        for (let x = xStart; x <= xEnd; x++) {
+          this.set(x, y, ch, depth);
+        }
+      }
+    }
+  }
+
+  drawLine(x0, y0, x1, y1, ch, depth = 0, thick = 1) {
+    x0 = Math.round(x0); y0 = Math.round(y0);
+    x1 = Math.round(x1); y1 = Math.round(y1);
+    const dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+    const dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+    let err = dx + dy;
+    while (true) {
+      this.set(x0, y0, ch, depth);
+      if (thick > 1) {
+        this.set(x0 + 1, y0, ch, depth);
+        this.set(x0, y0 + 1, ch, depth);
+      }
+      if (x0 === x1 && y0 === y1) break;
+      const e2 = 2 * err;
+      if (e2 >= dy) { err += dy; x0 += sx; }
+      if (e2 <= dx) { err += dx; y0 += sy; }
+    }
+  }
+
+  fillCapsule(x0, y0, x1, y1, r0, r1, ch, depth = 0) {
+    const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1) * 2;
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps;
+      const cx = x0 + (x1 - x0) * t;
+      const cy = y0 + (y1 - y0) * t;
+      const r = r0 + (r1 - r0) * t;
+      const r2 = r * r;
+      for (let dy = -Math.ceil(r); dy <= Math.ceil(r); dy++) {
+        for (let dx = -Math.ceil(r); dx <= Math.ceil(r); dx++) {
+          if (dx * dx + dy * dy <= r2) {
+            this.set(cx + dx, cy + dy, ch, depth);
+          }
+        }
+      }
+    }
+  }
+
+  toRows() {
+    return this.grid.map(r => r.join(""));
+  }
+}
+
+/* ============================================================================
+   3. CONSTRUCCIÓN DE COROLA DE PÉTALOS Y ROSTRO SERENO DE LUMÍN
+   ============================================================================ */
+function buildLuminHeadAndPetals(pb, ox, oy, frameIdx, blink, healPulse) {
+  const petalBreath = [0, 1, 2, 1, 0, -1, -1, 0][frameIdx];
+  const topSway     = [0, 0, 1, 1, 0, -1, -1, 0][frameIdx];
+
+  // --- A. Corola de 6 pétalos luminosos alrededor de la cabeza (detrás del cráneo) ---
+  // 1. Pétalo superior izquierdo
+  pb.fillPoly([
+    [ox + 41, oy + 22],
+    [ox + 28 - petalBreath, oy + 10 - petalBreath],
+    [ox + 37, oy + 8 - petalBreath],
+    [ox + 46, oy + 20]
+  ], "p", 11);
+  pb.drawLine(ox + 30 - petalBreath, oy + 10 - petalBreath, ox + 37, oy + 9 - petalBreath, "P", 11.2);
+  pb.drawLine(ox + 33 - petalBreath, oy + 12 - petalBreath, ox + 42, oy + 20, "r", 11.2);
+
+  // 2. Pétalo superior derecho
+  pb.fillPoly([
+    [ox + 47, oy + 20],
+    [ox + 56 + petalBreath, oy + 8 - petalBreath],
+    [ox + 65 + petalBreath, oy + 12 - petalBreath],
+    [ox + 54, oy + 23]
+  ], "p", 11);
+  pb.drawLine(ox + 56 + petalBreath, oy + 9 - petalBreath, ox + 63 + petalBreath, oy + 12 - petalBreath, "P", 11.2);
+  pb.drawLine(ox + 59 + petalBreath, oy + 13 - petalBreath, ox + 51, oy + 21, "r", 11.2);
+
+  // 3. Pétalo lateral izquierdo (abierto en 3/4)
+  pb.fillPoly([
+    [ox + 31, oy + 26],
+    [ox + 17 - petalBreath, oy + 21],
+    [ox + 16 - petalBreath, oy + 31],
+    [ox + 29, oy + 36]
+  ], "p", 11.4);
+  pb.drawLine(ox + 18 - petalBreath, oy + 22, ox + 17 - petalBreath, oy + 30, "P", 11.6);
+  pb.drawLine(ox + 19 - petalBreath, oy + 26, ox + 29, oy + 30, "r", 11.6);
+
+  // 4. Pétalo lateral derecho (amplio y cálido)
+  pb.fillPoly([
+    [ox + 60, oy + 25],
+    [ox + 76 + petalBreath, oy + 21],
+    [ox + 77 + petalBreath, oy + 32],
+    [ox + 62, oy + 37]
+  ], "r", 11.4);
+  pb.fillPoly([
+    [ox + 60, oy + 25],
+    [ox + 76 + petalBreath, oy + 21],
+    [ox + 69 + petalBreath, oy + 29]
+  ], "p", 11.5);
+  pb.drawLine(ox + 75 + petalBreath, oy + 22, ox + 76 + petalBreath, oy + 31, "P", 11.6);
+
+  // 5. Pétalo inferior izquierdo (enmarca mejilla y cuello)
+  pb.fillPoly([
+    [ox + 30, oy + 37],
+    [ox + 18 - Math.round(petalBreath * 0.5), oy + 40],
+    [ox + 23, oy + 48],
+    [ox + 35, oy + 44]
+  ], "r", 11.8);
+  pb.drawLine(ox + 19 - Math.round(petalBreath * 0.5), oy + 41, ox + 23, oy + 47, "p", 12);
+
+  // 6. Pétalo inferior derecho
+  pb.fillPoly([
+    [ox + 60, oy + 38],
+    [ox + 73 + Math.round(petalBreath * 0.5), oy + 41],
+    [ox + 68, oy + 49],
+    [ox + 56, oy + 45]
+  ], "R", 11.8);
+  pb.drawLine(ox + 61, oy + 39, ox + 71 + Math.round(petalBreath * 0.5), oy + 42, "r", 12);
+
+  // --- B. Pistilo / Antena Floral Luminosa Superior ---
+  const px = ox + 47 + topSway;
+  const py = oy + 8;
+  pb.fillCapsule(ox + 46, oy + 20, px, py + 2, 1.6, 1.1, "f", 13);
+  // Esfera de luz curativa en la punta del pistilo
+  pb.fillPoly([
+    [px, py - 2],
+    [px + 3, py],
+    [px + 2, py + 3],
+    [px - 2, py + 3],
+    [px - 3, py]
+  ], healPulse ? "Y" : "y", 13.5);
+  pb.set(px - 1, py, healPulse ? "K" : "Y", 13.7);
+  if (healPulse) {
+    pb.set(px, py - 3, "Y", 13.7);
+  }
+
+  // --- C. Cabeza Pálida y Redondeada de Lumín ---
+  pb.fillPoly([
+    [ox + 38, oy + 20], // coronilla izq
+    [ox + 52, oy + 20], // coronilla der
+    [ox + 61, oy + 27], // sien der
+    [ox + 62, oy + 38], // mejilla der
+    [ox + 54, oy + 46], // mandíbula der
+    [ox + 35, oy + 46], // mentón suave
+    [ox + 28, oy + 40], // mejilla izq
+    [ox + 28, oy + 31], // frente baja izq
+    [ox + 32, oy + 24]  // frente alta izq
+  ], "B", 15);
+
+  // Iluminación pálida limpia en frente y rostro
+  pb.fillPoly([
+    [ox + 38, oy + 20],
+    [ox + 51, oy + 20],
+    [ox + 55, oy + 26],
+    [ox + 44, oy + 29],
+    [ox + 32, oy + 26]
+  ], "W", 15.2);
+  pb.drawLine(ox + 39, oy + 21, ox + 49, oy + 21, "H", 15.4);
+
+  // Sombra suave salvia en mejilla derecha
+  pb.fillPoly([
+    [ox + 57, oy + 26],
+    [ox + 61, oy + 27],
+    [ox + 62, oy + 38],
+    [ox + 54, oy + 46],
+    [ox + 54, oy + 36]
+  ], "q", 15.3);
+
+  // --- D. Cejas Finas, Serenas y Amables ---
+  pb.drawLine(ox + 30, oy + 27, ox + 35, oy + 26, "u", 17.5);
+  pb.drawLine(ox + 35, oy + 26, ox + 39, oy + 27, "u", 17.5);
+  pb.drawLine(ox + 48, oy + 27, ox + 53, oy + 26, "u", 17.5);
+  pb.drawLine(ox + 53, oy + 26, ox + 58, oy + 27, "u", 17.5);
+
+  // --- E. Ojos Grandes, Serenos y Alegres (esmeralda luminoso) ---
+  if (blink) {
+    // Parpadeo con pestañas suaves arqueadas hacia arriba (sonrisa ocular)
+    pb.drawLine(ox + 30, oy + 34, ox + 34, oy + 32, "o", 19.5);
+    pb.drawLine(ox + 34, oy + 32, ox + 39, oy + 34, "o", 19.5);
+    pb.drawLine(ox + 48, oy + 34, ox + 53, oy + 32, "o", 19.5);
+    pb.drawLine(ox + 53, oy + 32, ox + 58, oy + 34, "o", 19.5);
+  } else {
+    // Ojo izquierdo (3/4 perfil, grande y expresivo: 9×10 px)
+    pb.fillPoly([[ox + 30, oy + 29], [ox + 39, oy + 29], [ox + 39, oy + 38], [ox + 30, oy + 38]], "o", 18.5);
+    // Esclerótica acotada al borde izquierdo
+    pb.fillPoly([[ox + 30, oy + 30], [ox + 32, oy + 30], [ox + 32, oy + 37], [ox + 30, oy + 37]], "w", 18.7);
+    pb.drawLine(ox + 30, oy + 30, ox + 32, oy + 30, "s", 18.8);
+    // Iris esmeralda-turquesa
+    pb.fillPoly([[ox + 33, oy + 30], [ox + 38, oy + 30], [ox + 38, oy + 37], [ox + 33, oy + 37]], "i", 18.7);
+    pb.fillPoly([[ox + 33, oy + 35], [ox + 38, oy + 35], [ox + 38, oy + 37], [ox + 33, oy + 37]], "I", 18.8);
+    // Pupila
+    pb.fillPoly([[ox + 34, oy + 32], [ox + 37, oy + 32], [ox + 37, oy + 36], [ox + 34, oy + 36]], "z", 19);
+    pb.drawLine(ox + 30, oy + 29, ox + 39, oy + 29, "o", 19.2);
+    // Brillo doble estelar
+    pb.set(ox + 32, oy + 31, "w", 19.4);
+    pb.set(ox + 33, oy + 31, "w", 19.4);
+    pb.set(ox + 32, oy + 32, "w", 19.4);
+    pb.set(ox + 36, oy + 36, "w", 19.4);
+
+    // Ojo derecho (frontal-3/4, grande y expresivo: 10×10 px)
+    pb.fillPoly([[ox + 48, oy + 29], [ox + 58, oy + 29], [ox + 58, oy + 38], [ox + 48, oy + 38]], "o", 18.5);
+    // Esclerótica acotada al borde derecho
+    pb.fillPoly([[ox + 56, oy + 30], [ox + 58, oy + 30], [ox + 58, oy + 37], [ox + 56, oy + 37]], "w", 18.7);
+    pb.drawLine(ox + 56, oy + 30, ox + 58, oy + 30, "s", 18.8);
+    // Iris esmeralda-turquesa
+    pb.fillPoly([[ox + 49, oy + 30], [ox + 55, oy + 30], [ox + 55, oy + 37], [ox + 49, oy + 37]], "i", 18.7);
+    pb.fillPoly([[ox + 49, oy + 35], [ox + 55, oy + 35], [ox + 55, oy + 37], [ox + 49, oy + 37]], "I", 18.8);
+    // Pupila
+    pb.fillPoly([[ox + 51, oy + 32], [ox + 54, oy + 32], [ox + 54, oy + 36], [ox + 51, oy + 36]], "z", 19);
+    pb.drawLine(ox + 48, oy + 29, ox + 58, oy + 29, "o", 19.2);
+    // Brillo doble estelar
+    pb.set(ox + 50, oy + 31, "w", 19.4);
+    pb.set(ox + 51, oy + 31, "w", 19.4);
+    pb.set(ox + 50, oy + 32, "w", 19.4);
+    pb.set(ox + 54, oy + 36, "w", 19.4);
+  }
+
+  // --- F. Mejillas Sonrosadas, Naricita y Sonrisa Serena y Alegre ---
+  // Rubor suave bajo los ojos
+  pb.drawLine(ox + 30, oy + 39, ox + 32, oy + 39, "k", 19.6);
+  pb.drawLine(ox + 55, oy + 39, ox + 57, oy + 39, "k", 19.6);
+
+  // Pequeña nariz delicada
+  pb.set(ox + 40, oy + 37, "q", 19.8);
+  pb.set(ox + 41, oy + 37, "d", 19.8);
+
+  // Boca en sonrisa alegre y abierta (expresión de sanador amable)
+  pb.drawLine(ox + 36, oy + 40, ox + 46, oy + 40, "o", 20);
+  pb.fillPoly([
+    [ox + 37, oy + 41],
+    [ox + 45, oy + 41],
+    [ox + 44, oy + 44],
+    [ox + 38, oy + 44]
+  ], "m", 19.9);
+  pb.drawLine(ox + 39, oy + 43, ox + 43, oy + 43, "t", 20.1);
+}
+
+/* ============================================================================
+   4. CONSTRUCCIÓN DE CUERPO PÁLIDO FRÁGIL, CÁLIZ Y DESTELLOS CURATIVOS (8 FRAMES)
+   ============================================================================ */
+function buildLuminFrame(frameIdx, blink = false) {
+  const pb = new PixelBuffer(N);
+
+  // Flotación / balanceo ligero y frágil (8 frames)
+  const floatY    = [0, -1, -2, -1, 0, 1, 1, 0][frameIdx];
+  const headY     = [0, 0, -1, -2, -1, 0, 1, 0][frameIdx];
+  const swayX     = [0, 1, 1, 0, 0, -1, -1, 0][frameIdx];
+  const armFloat  = [0, -1, -2, -1, 0, 1, 1, 0][frameIdx];
+  const healPulse = (frameIdx === 2 || frameIdx === 3 || frameIdx === 4);
+
+  // --- A. PARTÍCULAS DE LUZ CURATIVA ASCENDENTES ---
+  const h1Y = 36 - frameIdx * 3;
+  const h1X = 18 + Math.round(Math.sin(frameIdx * 0.9) * 2);
+  if (h1Y > 6) {
+    pb.set(h1X, h1Y, "Y", 2);
+    if (frameIdx % 2 === 0) {
+      pb.set(h1X - 1, h1Y, "K", 2.1);
+      pb.set(h1X + 1, h1Y, "K", 2.1);
+      pb.set(h1X, h1Y - 1, "K", 2.1);
+      pb.set(h1X, h1Y + 1, "K", 2.1);
+    }
+  }
+  const h2Y = 48 - ((frameIdx + 4) % 8) * 3;
+  const h2X = 76 + Math.round(Math.cos(frameIdx * 0.8) * 2);
+  if (h2Y > 10) {
+    pb.set(h2X, h2Y, "Y", 2);
+    pb.set(h2X, h2Y - 1, "K", 2.1);
+  }
+
+  // --- B. PEQUEÑO PÉTALO CAUDAL (cola ligera) ---
+  pb.fillPoly([
+    [52 + swayX, 66 + floatY],
+    [61 + swayX, 64 + floatY],
+    [59 + swayX, 70 + floatY],
+    [51 + swayX, 70 + floatY]
+  ], "p", 5);
+  pb.drawLine(53 + swayX, 66 + floatY, 60 + swayX, 65 + floatY, "P", 5.2);
+
+  // --- C. BRAZO IZQUIERDO DELGADO Y PÁLIDO (al fondo, ligeramente elevado) ---
+  const laY = 53 + floatY + armFloat;
+  pb.fillCapsule(37 + swayX, 51 + floatY, 27 + swayX, laY, 2.2, 1.8, "B", 6);
+  pb.drawLine(36 + swayX, 50 + floatY, 27 + swayX, laY - 1, "W", 6.2);
+  // Manita en forma de pétalo suave
+  pb.fillPoly([
+    [27 + swayX, laY - 1],
+    [23 + swayX, laY - 2],
+    [24 + swayX, laY + 2],
+    [28 + swayX, laY + 1]
+  ], "p", 6.3);
+
+  // --- D. PIERNAS DELGADAS Y PIES LIGEROS DE SANADOR ---
+  // Pierna derecha (atrás, ligeramente flexionada en el aire)
+  pb.fillCapsule(49 + swayX, 69 + floatY, 51 + swayX, 81 + Math.round(floatY * 0.5), 2.8, 2.2, "q", 7);
+  pb.fillPoly([
+    [49 + swayX, 80 + Math.round(floatY * 0.5)],
+    [55 + swayX, 81 + Math.round(floatY * 0.5)],
+    [54 + swayX, 84 + Math.round(floatY * 0.5)],
+    [49 + swayX, 83 + Math.round(floatY * 0.5)]
+  ], "q", 7.2);
+
+  // Pierna izquierda (adelante, esbelta y pálida)
+  pb.fillCapsule(40 + swayX, 69 + floatY, 39 + swayX, 83 + Math.round(floatY * 0.5), 3.1, 2.3, "B", 10);
+  pb.fillCapsule(39 + swayX, 69 + floatY, 38 + swayX, 82 + Math.round(floatY * 0.5), 1.8, 1.4, "W", 10.1);
+  // Pie delicado apuntando al frente-izquierda
+  pb.fillPoly([
+    [34 + swayX, 83 + Math.round(floatY * 0.5)],
+    [42 + swayX, 82 + Math.round(floatY * 0.5)],
+    [42 + swayX, 85 + Math.round(floatY * 0.5)],
+    [34 + swayX, 85 + Math.round(floatY * 0.5)]
+  ], "B", 10.2);
+  pb.drawLine(35 + swayX, 83 + Math.round(floatY * 0.5), 40 + swayX, 83 + Math.round(floatY * 0.5), "W", 10.3);
+
+  // --- E. TORSO PÁLIDO Y ESBELTO (proporción de sanador ligero, no tanque) ---
+  pb.fillPoly([
+    [39 + swayX, 47 + floatY], // cuello estrecho
+    [50 + swayX, 47 + floatY],
+    [54 + swayX, 62 + floatY], // cadera ligera der
+    [51 + swayX, 71 + floatY], // base torso der
+    [38 + swayX, 71 + floatY], // base torso izq
+    [36 + swayX, 62 + floatY]  // cadera ligera izq
+  ], "B", 8);
+
+  // Iluminación frontal pálida
+  pb.fillPoly([
+    [39 + swayX, 49 + floatY],
+    [46 + swayX, 49 + floatY],
+    [46 + swayX, 69 + floatY],
+    [38 + swayX, 69 + floatY]
+  ], "W", 8.2);
+
+  // Sombra lateral derecha del torso
+  pb.fillPoly([
+    [48 + swayX, 48 + floatY],
+    [50 + swayX, 48 + floatY],
+    [54 + swayX, 62 + floatY],
+    [51 + swayX, 71 + floatY],
+    [48 + swayX, 71 + floatY]
+  ], "q", 8.2);
+
+  // Faldellín de pétalos suaves en la cintura (túnica botánica ligera)
+  pb.fillPoly([
+    [36 + swayX, 62 + floatY],
+    [44 + swayX, 64 + floatY],
+    [54 + swayX, 62 + floatY],
+    [55 + swayX, 68 + floatY],
+    [44 + swayX, 70 + floatY],
+    [35 + swayX, 68 + floatY]
+  ], "p", 8.5);
+  pb.drawLine(37 + swayX, 63 + floatY, 44 + swayX, 65 + floatY, "P", 8.6);
+  pb.drawLine(44 + swayX, 65 + floatY, 44 + swayX, 69 + floatY, "r", 8.6);
+
+  // --- F. CÁLIZ DE SÉPALOS TIERNOS EN EL CUELLO ---
+  pb.fillPoly([
+    [34 + swayX, 46 + floatY],
+    [44 + swayX, 53 + floatY],
+    [54 + swayX, 46 + floatY],
+    [49 + swayX, 45 + floatY],
+    [39 + swayX, 45 + floatY]
+  ], "f", 12.5);
+  pb.drawLine(36 + swayX, 47 + floatY, 43 + swayX, 52 + floatY, "L", 12.7);
+  pb.drawLine(44 + swayX, 47 + floatY, 44 + swayX, 52 + floatY, "F", 12.7);
+
+  // --- G. BRAZO DERECHO FINO EN GESTO DE SANACIÓN ---
+  const raY = 55 + floatY + armFloat;
+  pb.fillCapsule(51 + swayX, 50 + floatY, 60 + swayX, raY, 2.4, 1.9, "B", 11);
+  pb.drawLine(51 + swayX, 49 + floatY, 59 + swayX, raY - 1, "W", 11.2);
+  // Manita-pétalo derecha abierta
+  pb.fillPoly([
+    [59 + swayX, raY - 1],
+    [64 + swayX, raY - 2],
+    [64 + swayX, raY + 2],
+    [59 + swayX, raY + 2]
+  ], "p", 11.4);
+  pb.set(63 + swayX, raY - 1, "P", 11.5);
+
+  // --- H. COROLA DE PÉTALOS Y CABEZA DE LUMÍN ---
+  buildLuminHeadAndPetals(pb, swayX, headY, frameIdx, blink, healPulse);
+
+  return pb.toRows();
+}
+
+/* ============================================================================
+   5. RENDERIZADO CON SEL-OUT (CONTORNO SELECTIVO LUMINOSO Y DELICADO)
+   ============================================================================ */
+function renderRowsToCanvas(rows, palette = PALETTE, silhouette = false) {
+  const raw = document.createElement("canvas");
+  raw.width = raw.height = N;
+  const rg = raw.getContext("2d");
+
+  for (let y = 0; y < N; y++) {
+    const row = rows[y];
+    for (let x = 0; x < N; x++) {
+      const ch = row[x];
+      if (!ch || ch === ".") continue;
+      rg.fillStyle = silhouette ? "#b5f7a6" : (palette[ch] || "#ff00ff");
+      rg.fillRect(x, y, 1, 1);
+    }
+  }
+
+  const src = rg.getImageData(0, 0, N, N).data;
+  const out = document.createElement("canvas");
+  out.width = out.height = N;
+  const og = out.getContext("2d");
+  const img = og.createImageData(N, N);
+  const d = img.data;
+
+  const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const i = (y * N + x) * 4;
+      if (src[i + 3] > 0) continue;
+
+      let lit = 0, shadow = 0;
+      for (const [dx, dy] of dirs) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue;
+        const j = (ny * N + nx) * 4;
+        if (src[j + 3] < 100) continue;
+        if (dy > 0 || dx > 0) lit++;
+        else shadow++;
+      }
+
+      if (!lit && !shadow) continue;
+
+      if (silhouette) {
+        d[i] = 181; d[i + 1] = 247; d[i + 2] = 166; d[i + 3] = 255;
+      } else {
+        let r, g, b;
+        if (lit && !shadow) { r = 86; g = 133; b = 110; }       // sel-out salvia luminoso
+        else if (shadow && !lit) { r = 24; g = 41; b = 34; }    // sel-out bosque suave
+        else { r = 48; g = 79; b = 65; }                        // sel-out medio
+        d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255;
+      }
+    }
+  }
+
+  og.putImageData(img, 0, 0);
+  og.drawImage(raw, 0, 0);
+  return out;
+}
+
+/* ============================================================================
+   6. CONTROL DE FOTOGRAMAS, INTERFAZ Y EXPORTACIÓN
+   ============================================================================ */
+const FRAMES = Array.from({ length: 8 }, (_, i) => buildLuminFrame(i, false));
+const BLINK_FRAME = buildLuminFrame(0, true);
+
+let state = {
+  paused: false,
+  grid: false,
+  silhouette: false,
+  fps: 8,
+  lockedFrame: null,
+  currentIdx: 0
+};
+
+let renderedFrames = [];
+let renderedBlink = null;
+
+function rebuildCanvases() {
+  renderedFrames = FRAMES.map(rows => renderRowsToCanvas(rows, PALETTE, state.silhouette));
+  renderedBlink = renderRowsToCanvas(BLINK_FRAME, PALETTE, state.silhouette);
+
+  const gridEl = document.getElementById("framesGrid");
+  gridEl.innerHTML = "";
+  const all = [...renderedFrames, renderedBlink];
+  all.forEach((cv, idx) => {
+    const item = document.createElement("div");
+    item.className = "frame-item" + (state.lockedFrame === idx ? " current" : "");
+    const thumb = document.createElement("canvas");
+    thumb.width = thumb.height = N;
+    thumb.getContext("2d").drawImage(cv, 0, 0);
+    const label = document.createElement("small");
+    label.textContent = idx < 8 ? `Idle ${idx + 1}` : "Parpadeo";
+    item.appendChild(thumb);
+    item.appendChild(label);
+    item.addEventListener("click", () => {
+      if (state.lockedFrame === idx) {
+        state.lockedFrame = null;
+        state.paused = false;
+        document.getElementById("btnPause").textContent = "Pausar";
+        document.getElementById("btnPause").classList.remove("active");
+      } else {
+        state.lockedFrame = idx;
+        state.paused = true;
+        document.getElementById("btnPause").textContent = "Reanudar";
+        document.getElementById("btnPause").classList.add("active");
+      }
+      rebuildCanvases();
+      drawMain();
+    });
+    gridEl.appendChild(item);
+  });
+
+  const real = document.getElementById("real");
+  real.width = real.height = N;
+  const rctx = real.getContext("2d");
+  rctx.clearRect(0, 0, N, N);
+  rctx.drawImage(renderedFrames[0], 0, 0);
+}
+
+const big = document.getElementById("big");
+big.width = big.height = 384;
+const bg = big.getContext("2d");
+
+function drawMain() {
+  const size = 384;
+  const activeCanvas = state.currentIdx === 8 ? renderedBlink : renderedFrames[state.currentIdx];
+
+  bg.clearRect(0, 0, size, size);
+  bg.imageSmoothingEnabled = false;
+  bg.drawImage(activeCanvas, 0, 0, size, size);
+
+  if (state.grid) {
+    bg.strokeStyle = "rgba(187, 247, 173, 0.14)";
+    bg.lineWidth = 1;
+    const step = size / N;
+    for (let i = 1; i < N; i++) {
+      const p = Math.round(i * step) + 0.5;
+      bg.beginPath(); bg.moveTo(p, 0); bg.lineTo(p, size); bg.stroke();
+      bg.beginPath(); bg.moveTo(0, p); bg.lineTo(size, p); bg.stroke();
+    }
+  }
+
+  document.getElementById("frameLabel").textContent =
+    state.currentIdx === 8 ? "Parpadeo" : `Frame ${state.currentIdx + 1} / 8`;
+}
+
+let lastTime = 0, acc = 0, blinkTimer = 0;
+function loop(now) {
+  if (!lastTime) lastTime = now;
+  const dt = now - lastTime;
+  lastTime = now;
+
+  if (!state.paused && state.lockedFrame === null) {
+    acc += dt;
+    blinkTimer = (blinkTimer + dt) % 4000;
+    const frameDuration = 1000 / state.fps;
+    if (acc >= frameDuration) {
+      acc %= frameDuration;
+      const baseIdx = Math.floor((now / frameDuration) % 8);
+      state.currentIdx = (blinkTimer < 140) ? 8 : baseIdx;
+    }
+  } else if (state.lockedFrame !== null) {
+    state.currentIdx = state.lockedFrame;
+  }
+
+  drawMain();
+  requestAnimationFrame(loop);
+}
+
+function notify(msg) {
+  const el = document.getElementById("status");
+  el.textContent = msg;
+  setTimeout(() => { if (el.textContent === msg) el.textContent = ""; }, 2600);
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+document.getElementById("expPng").addEventListener("click", () => {
+  renderRowsToCanvas(FRAMES[0], PALETTE, false).toBlob(blob => {
+    downloadBlob(blob, "lumin-v5-idle0-96x96.png");
+    notify("PNG 96×96 descargado");
+  }, "image/png");
+});
+
+document.getElementById("expSheet").addEventListener("click", () => {
+  const allRows = [...FRAMES, BLINK_FRAME];
+  const sheet = document.createElement("canvas");
+  sheet.width = N * allRows.length;
+  sheet.height = N;
+  const sctx = sheet.getContext("2d");
+  sctx.imageSmoothingEnabled = false;
+  allRows.forEach((rows, idx) => {
+    sctx.drawImage(renderRowsToCanvas(rows, PALETTE, false), idx * N, 0);
+  });
+  sheet.toBlob(blob => {
+    downloadBlob(blob, "lumin-v5-spritesheet-9x96x96.png");
+    notify("Spritesheet (9 frames) descargado");
+  }, "image/png");
+});
+
+function exportAnimatedGif(canvases, delayCs) {
+  const width = N, height = N;
+  const colorMap = new Map();
+  const paletteRGB = [[0, 0, 0]];
+
+  const indexedFrames = canvases.map(cv => {
+    const data = cv.getContext("2d").getImageData(0, 0, width, height).data;
+    const pixels = new Uint8Array(width * height);
+    for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+      if (data[i + 3] < 128) {
+        pixels[p] = 0;
+      } else {
+        const key = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
+        let idx = colorMap.get(key);
+        if (idx === undefined) {
+          idx = paletteRGB.length;
+          if (idx < 256) {
+            colorMap.set(key, idx);
+            paletteRGB.push([data[i], data[i + 1], data[i + 2]]);
+          } else idx = 1;
+        }
+        pixels[p] = idx;
+      }
+    }
+    return pixels;
+  });
+
+  let colorDepth = 1;
+  while ((1 << colorDepth) < paletteRGB.length) colorDepth++;
+  const tableSize = 1 << colorDepth;
+
+  const bytes = [];
+  const writeStr = s => { for (let i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i)); };
+  const writeU16 = v => { bytes.push(v & 0xff, (v >> 8) & 0xff); };
+
+  writeStr("GIF89a");
+  writeU16(width); writeU16(height);
+  bytes.push(0x80 | ((colorDepth - 1) << 4) | (colorDepth - 1), 0, 0);
+
+  for (let i = 0; i < tableSize; i++) {
+    const rgb = paletteRGB[i] || [0, 0, 0];
+    bytes.push(rgb[0], rgb[1], rgb[2]);
+  }
+
+  bytes.push(0x21, 0xff, 0x0b);
+  writeStr("NETSCAPE2.0");
+  bytes.push(0x03, 0x01, 0x00, 0x00, 0x00);
+
+  function lzwEncode(pixels, minCodeSize) {
+    const clearCode = 1 << minCodeSize;
+    const eoiCode = clearCode + 1;
+    let codeSize = minCodeSize + 1;
+    let nextCode = eoiCode + 1;
+    let dict = new Map();
+    const out = [];
+    let bitBuf = 0, bitCnt = 0;
+    const emit = code => {
+      bitBuf |= (code << bitCnt);
+      bitCnt += codeSize;
+      while (bitCnt >= 8) {
+        out.push(bitBuf & 0xff);
+        bitBuf >>= 8;
+        bitCnt -= 8;
+      }
+    };
+    emit(clearCode);
+    let prefix = pixels[0];
+    for (let i = 1; i < pixels.length; i++) {
+      const k = pixels[i];
+      const key = (prefix << 8) | k;
+      if (dict.has(key)) prefix = dict.get(key);
+      else {
+        emit(prefix);
+        if (nextCode < 4096) {
+          dict.set(key, nextCode++);
+          if (nextCode > (1 << codeSize) && codeSize < 12) codeSize++;
+        } else {
+          emit(clearCode); dict.clear();
+          codeSize = minCodeSize + 1; nextCode = eoiCode + 1;
+        }
+        prefix = k;
+      }
+    }
+    emit(prefix); emit(eoiCode);
+    if (bitCnt > 0) out.push(bitBuf & 0xff);
+    return out;
+  }
+
+  const lzwMin = Math.max(2, colorDepth);
+  indexedFrames.forEach(pixels => {
+    bytes.push(0x21, 0xf9, 0x04, 0x09);
+    writeU16(delayCs);
+    bytes.push(0x00, 0x00, 0x2c);
+    writeU16(0); writeU16(0); writeU16(width); writeU16(height);
+    bytes.push(0x00, lzwMin);
+    const compressed = lzwEncode(pixels, lzwMin);
+    for (let i = 0; i < compressed.length; i += 255) {
+      const chunk = compressed.slice(i, i + 255);
+      bytes.push(chunk.length, ...chunk);
+    }
+    bytes.push(0x00);
+  });
+  bytes.push(0x3b);
+  return new Blob([new Uint8Array(bytes)], { type: "image/gif" });
+}
+
+document.getElementById("expGif").addEventListener("click", () => {
+  const sequence = [
+    ...FRAMES,
+    ...FRAMES.slice(0, 4),
+    BLINK_FRAME,
+    ...FRAMES.slice(5)
+  ].map(r => renderRowsToCanvas(r, PALETTE, false));
+  const delayCs = Math.max(4, Math.round(100 / state.fps));
+  downloadBlob(exportAnimatedGif(sequence, delayCs), "lumin-v5-idle-96x96.gif");
+  notify("GIF animado descargado");
+});
+
+const payload = {
+  character: "Lumín",
+  type: "Planta",
+  role: "Sanador",
+  version: "5.0",
+  resolution: N,
+  fps: state.fps,
+  palette: PALETTE,
+  frames: FRAMES,
+  blink: BLINK_FRAME
+};
+const jsonStr = JSON.stringify(payload, null, 2);
+document.getElementById("mapJson").value = jsonStr;
+
+document.getElementById("copyJson").addEventListener("click", () => {
+  navigator.clipboard.writeText(jsonStr).then(() => notify("JSON copiado al portapapeles"));
+});
+document.getElementById("expJson").addEventListener("click", () => {
+  downloadBlob(new Blob([jsonStr], { type: "application/json" }), "lumin-v5-96x96.json");
+  notify("JSON descargado");
+});
+
+document.getElementById("btnPause").addEventListener("click", e => {
+  state.paused = !state.paused;
+  if (!state.paused) state.lockedFrame = null;
+  e.target.textContent = state.paused ? "Reanudar" : "Pausar";
+  e.target.classList.toggle("active", state.paused);
+  rebuildCanvases();
+});
+document.getElementById("btnGrid").addEventListener("click", e => {
+  state.grid = !state.grid;
+  e.target.classList.toggle("active", state.grid);
+});
+document.getElementById("btnSilhouette").addEventListener("click", e => {
+  state.silhouette = !state.silhouette;
+  e.target.classList.toggle("active", state.silhouette);
+  rebuildCanvases();
+});
+document.getElementById("speedRange").addEventListener("input", e => {
+  state.fps = Number(e.target.value);
+  document.getElementById("speedVal").textContent = `${state.fps} FPS`;
+});
+
+rebuildCanvases();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "battle-mon-live",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Bridge local TikTok LIVE -> Battle Mon (MVP)",
+  "scripts": {
+    "start": "node bridge.js",
+    "sim": "node simulator.js",
+    "smoke": "node smoke.mjs"
+  },
+  "dependencies": {
+    "tiktok-live-connector": "^2.5.0",
+    "ws": "^8.18.0"
+  }
+}

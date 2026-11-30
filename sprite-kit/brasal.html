@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Brasal 64×64 · kit editable</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; background: #0d141c; color: #cfe3ff; font-family: system-ui, sans-serif; }
+  header { padding: 18px 24px 0; }
+  h1 { font-size: 17px; margin: 0 0 4px; letter-spacing: .05em; }
+  header p { margin: 0; font-size: 12.5px; color: #8fb8d8; }
+  main { display: flex; gap: 24px; align-items: flex-start; padding: 18px 24px 28px; flex-wrap: wrap; }
+  .card { background: #18212c; border-radius: 16px; padding: 16px; }
+  h2 { margin: 0 0 10px; font-size: 12.5px; letter-spacing: .09em; text-transform: uppercase; color: #8fb8d8; }
+  canvas { display: block; image-rendering: pixelated; }
+  #big { width: 480px; height: 480px; }
+  .real { display: flex; align-items: center; gap: 10px; margin-top: 14px; color: #7f97aa; font-size: 12px; }
+  .real canvas { width: 64px; height: 64px; background: #0f1720; border-radius: 8px; }
+  .row { display: flex; gap: 12px; }
+  .row canvas { width: 104px; height: 104px; }
+  small { color: #7f97aa; }
+  p { max-width: 390px; font-size: 13px; line-height: 1.55; color: #9fb6c8; }
+  textarea { width: 390px; height: 220px; background: #0f1720; color: #9fd0ff; border: 1px solid #2a3a4a; border-radius: 8px; padding: 10px; font: 11px/1.4 ui-monospace, monospace; resize: vertical; }
+  button { margin-top: 8px; background: #24405a; color: #dff2ff; border: 1px solid #3a5f80; border-radius: 8px; padding: 7px 12px; font: 600 12px system-ui; cursor: pointer; }
+  button:hover { background: #2e5476; }
+  ul { padding-left: 18px; margin: 8px 0 0; font-size: 12.5px; line-height: 1.55; color: #9fb6c8; }
+  code { color: #ffd88a; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Brasal · 64×64 · kit editable</h1>
+  <p>Un solo archivo. Edita <code>build()</code> o <code>PALETTE</code> y recarga. Sin dependencias.</p>
+</header>
+<main>
+  <section class="card">
+    <h2>Animado</h2>
+    <canvas id="big"></canvas>
+    <div class="real"><canvas id="real"></canvas><span>tamaño real (64 px)</span></div>
+  </section>
+  <aside class="card">
+    <h2>Fotogramas</h2>
+    <div class="row">
+      <div><canvas id="f0"></canvas><small>llama A</small></div>
+      <div><canvas id="f1"></canvas><small>llama B</small></div>
+      <div><canvas id="fb"></canvas><small>parpadeo</small></div>
+    </div>
+    <h2 style="margin-top:16px">Mapa generado</h2>
+    <textarea id="map" readonly spellcheck="false"></textarea>
+    <br>
+    <button id="copy">Copiar mapa</button>
+    <p><b>Reglas para la otra IA:</b></p>
+    <ul>
+      <li>Ojos GBA: iris ámbar grande, pupila oscura, blanco solo en la esquina exterior y un brillo arriba-izquierda.</li>
+      <li>Pose 3/4: ojo y pie izquierdos adelantados, brazo derecho al frente, llama separada del cuerpo.</li>
+      <li>Sel-out: contorno cálido en la luz y casi negro en la sombra; nunca negro puro en todo el borde.</li>
+      <li>Sin dithering, sin píxeles huérfanos, sombras en bloques.</li>
+      <li>Sombras cálidas (rojo/púrpura), luces amarillas; evitar bajar solo el brillo.</li>
+    </ul>
+  </aside>
+</main>
+<script>
+/* ============================================================
+   PALETA
+   b cuerpo · l luz · d sombra · e sombra profunda
+   B barriga · c sombra barriga · h brillo · q luz media
+   F llama exterior · f llama media · Y núcleo
+   w blanco · i iris · p pupila · m boca · t lengua · k garra
+   ============================================================ */
+const PALETTE = {
+  b: "#ef7b2c", l: "#ffb35c", d: "#b94b18", e: "#7e2a12",
+  B: "#ffdca8", c: "#dfa06a", h: "#ffe3b0", q: "#f4a05a",
+  F: "#ff5a24", f: "#ff9a2e", Y: "#ffd84a",
+  w: "#ffffff", i: "#e08a2e", p: "#2a130b", m: "#4a1a0d",
+  t: "#d95b5b", k: "#ffe6b8",
+};
+const N = 64;
+
+/* ============================================================
+   GENERADOR DEL SPRITE (edita aquí)
+   Devuelve 64 filas de 64 caracteres. "." = transparente.
+   phase: 0/1 para la animación de la llama.
+   blink: true para la pose de ojos cerrados.
+   ============================================================ */
+function build(phase, blink) {
+  const g = Array.from({ length: N }, () => Array(N).fill("."));
+  const set = (x, y, ch) => { if (x >= 0 && x < N && y >= 0 && y < N) g[y][x] = ch; };
+  const ell = (cx, cy, rx, ry, ch) => {
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const dx = (x - cx) / rx, dy = (y - cy) / ry;
+      if (dx * dx + dy * dy <= 1) set(x, y, ch);
+    }
+  };
+  const rell = (cx, cy, rx, ry, ang, ch) => {
+    const c = Math.cos(ang), s = Math.sin(ang);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const dx = x - cx, dy = y - cy;
+      const u = dx * c + dy * s, v = -dx * s + dy * c;
+      if ((u * u) / (rx * rx) + (v * v) / (ry * ry) <= 1) set(x, y, ch);
+    }
+  };
+  const rect = (x1, y1, x2, y2, ch) => {
+    for (let y = y1; y <= y2; y++) for (let x = x1; x <= x2; x++) set(x, y, ch);
+  };
+  const shift = phase ? 1 : 0;
+
+  // ---------- llama, separada del cuerpo ----------
+  ell(8, 38, 8, 16, "F");
+  ell(4, 30, 4.5, 9, "F");
+  ell(2, 24, 2.6, 6, "F");
+  ell(4 + shift, 20, 1.3, 6, "F");
+  ell(8 - shift, 16, 1.2, 7, "F");
+  ell(12 - shift, 23, 1.1, 5, "F");
+  ell(8, 40, 5, 11, "f");
+  ell(5, 32, 3.2, 6, "f");
+  ell(8, 42, 2.6, 7, "Y");
+  ell(5, 34, 1.4, 3.5, "Y");
+
+  // ---------- cresta ----------
+  ell(30, 9 + shift, 3.4, 8, "F");
+  ell(25, 13, 4, 6, "F");
+  ell(35, 13, 4, 6, "F");
+  ell(30, 10 + shift, 1.8, 4.5, "Y");
+
+  // ---------- pies: izquierdo adelante, derecho atrás ----------
+  ell(42, 52, 6.5, 7, "e");
+  ell(42, 50, 5.8, 6, "b");
+  ell(42, 56, 6, 2.6, "b");
+  ell(42, 58, 5.8, 1, "d");
+  for (let i = -1; i <= 1; i++) {
+    const tx = 42 + i * 4;
+    ell(tx, 56.5, 1.9, 2.2, "b");
+    set(tx, 59, "d"); set(tx, 60, "k");
+    if (i < 1) rect(tx + 2, 56, tx + 2, 58, "e");
+  }
+  ell(21, 54, 7.5, 7.5, "e");
+  ell(21, 52, 6.8, 6.5, "b");
+  ell(21, 58, 7, 2.8, "b");
+  ell(21, 60, 6.6, 1, "d");
+  for (let i = -1; i <= 1; i++) {
+    const tx = 21 + i * 4;
+    ell(tx, 58.5, 2.2, 2.4, "b");
+    set(tx, 61, "d"); set(tx, 62, "k");
+    if (i < 1) rect(tx + 2, 58, tx + 2, 60, "e");
+  }
+  ell(21, 56, 3.8, 1.1, "l");
+
+  // ---------- brazo derecho adelantado ----------
+  rell(49, 43, 7.5, 10, 0.22, "e");
+  rell(50, 42, 6.5, 9, 0.22, "b");
+  rell(53, 38, 3.2, 4, 0.22, "l");
+  rect(48, 48, 49, 50, "k"); rect(51, 49, 52, 51, "k"); rect(54, 48, 55, 50, "k");
+
+  // ---------- cuerpo girado a la izquierda ----------
+  ell(32, 47, 14, 12, "e");
+  ell(31, 44, 13, 11, "b");
+  ell(25, 38, 9, 5, "l");
+  ell(39, 47, 5, 8, "d");
+  ell(31, 49, 10, 8, "c");
+  ell(31, 46, 9, 8, "B");
+  ell(27, 42, 4, 3, "h");
+
+  // ---------- cabeza girada ----------
+  ell(32, 27, 17.5, 14.5, "e");
+  ell(31, 24, 16.5, 13.5, "b");
+  ell(27, 19, 11.8, 8.8, "q");
+  ell(27, 19, 11, 8, "l");
+  ell(30, 31, 9, 5, "l");
+  ell(30, 33, 8, 3, "b");
+
+  // ---------- ojos expresivos 3/4 ----------
+  if (blink) {
+    ell(21, 26, 5.6, 1.1, "m");
+    ell(39, 27, 4.8, 1, "m");
+  } else {
+    ell(21, 24, 6, 7, "e");
+    ell(21, 24, 5.3, 6.3, "i");
+    ell(22, 24.5, 2.4, 3.6, "p");
+    ell(21, 19.8, 5.4, 1.1, "e");
+    ell(17.6, 27.2, 1.5, 1.7, "w");
+    ell(19, 20.6, 1, 1.3, "w");
+
+    ell(39, 25, 4.9, 5.9, "e");
+    ell(39, 25, 4.3, 5.3, "i");
+    ell(40, 25.5, 2, 3, "p");
+    ell(39, 21.5, 4.3, 1, "e");
+    ell(42.2, 28, 1.2, 1.5, "w");
+    ell(37.6, 22.4, 0.9, 1.2, "w");
+  }
+
+  // ---------- boca y nariz ----------
+  ell(30, 34, 5, 2.2, "m");
+  ell(30, 35, 3, 1.2, "t");
+  rect(25, 33, 25, 34, "m");
+  rect(35, 33, 35, 34, "m");
+  set(27, 29, "d"); set(33, 29, "d");
+
+  return g.map(r => r.join(""));
+}
+
+const FRAMES = [build(0, false), build(1, false)];
+const BLINK = build(0, true);
+
+/* ============================================================
+   RENDER: mapa → canvas con sel-out
+   ============================================================ */
+function drawMap(cv, rows) {
+  cv.width = cv.height = N;
+  const g = cv.getContext("2d");
+  for (let y = 0; y < N; y++) {
+    const row = rows[y] || "";
+    for (let x = 0; x < N; x++) {
+      const ch = row[x];
+      if (!ch || ch === ".") continue;
+      const color = PALETTE[ch];
+      if (!color) continue;
+      g.fillStyle = color;
+      g.fillRect(x, y, 1, 1);
+    }
+  }
+}
+
+function selOut(cv) {
+  const src = cv.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, N, N).data;
+  const outCv = document.createElement("canvas");
+  outCv.width = outCv.height = N;
+  const g = outCv.getContext("2d");
+  const img = g.createImageData(N, N);
+  const d = img.data;
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const i = (y * N + x) * 4;
+      if (src[i + 3] > 0) continue;
+      let lit = 0, shadow = 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue;
+          const nx = x + dx, ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue;
+          const j = (ny * N + nx) * 4;
+          if (src[j + 3] < 100) continue;
+          if (dy > 0 || dx > 0) lit++; else shadow++;
+        }
+      }
+      if (!lit && !shadow) continue;
+      let r, gr, b;
+      if (lit && !shadow) { r = 122; gr = 42; b = 14; }
+      else if (shadow && !lit) { r = 31; gr = 10; b = 4; }
+      else { r = 74; gr = 26; b = 10; }
+      d[i] = r; d[i + 1] = gr; d[i + 2] = b; d[i + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  g.drawImage(cv, 0, 0);
+  return outCv;
+}
+
+function buildSprite(rows) {
+  const c = document.createElement("canvas");
+  drawMap(c, rows);
+  return selOut(c);
+}
+
+const sprites = FRAMES.map(buildSprite);
+const blinkSprite = buildSprite(BLINK);
+
+function put(id, src) {
+  const old = document.getElementById(id);
+  const c = document.createElement("canvas");
+  c.id = id;
+  c.width = c.height = N;
+  c.getContext("2d").drawImage(src, 0, 0);
+  old.replaceWith(c);
+}
+put("f0", sprites[0]);
+put("f1", sprites[1]);
+put("fb", blinkSprite);
+
+const real = document.getElementById("real");
+real.width = real.height = N;
+real.getContext("2d").drawImage(sprites[0], 0, 0);
+
+const big = document.getElementById("big");
+big.width = big.height = N;
+const bg = big.getContext("2d");
+bg.imageSmoothingEnabled = false;
+const t0 = performance.now();
+function tick(now) {
+  const e = now - t0;
+  const blinkOn = (e % 4200) < 150;
+  const frame = blinkOn ? blinkSprite : sprites[Math.floor(e / 190) % 2];
+  bg.clearRect(0, 0, N, N);
+  bg.drawImage(frame, 0, 0);
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+const mapEl = document.getElementById("map");
+mapEl.value = JSON.stringify({ frames: FRAMES, blink: BLINK }, null, 2);
+document.getElementById("copy").addEventListener("click", () => {
+  mapEl.select();
+  navigator.clipboard.writeText(mapEl.value).catch(() => document.execCommand("copy"));
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Salpico v5 · 96×96 · Battle Mon (Agua / Veloz)</title>
+<style>
+  :root {
+    --bg: #071018;
+    --card: #0f1e2b;
+    --card-border: #1c384d;
+    --panel: #0a151f;
+    --text: #def4ff;
+    --muted: #7ea8c4;
+    --accent: #38e8ff;
+    --btn: #16364a;
+    --btn-hover: #1f4c69;
+    --btn-active: #256e87;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  }
+  header {
+    padding: 18px 24px 12px;
+    border-bottom: 1px solid #152b3b;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  header h1 {
+    font-size: 17px;
+    margin: 0 0 4px;
+    letter-spacing: .04em;
+    color: #ffffff;
+  }
+  header p {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .badge {
+    background: #0c2936;
+    border: 1px solid #299bb8;
+    color: #7ef2ff;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+  main {
+    display: grid;
+    grid-template-columns: minmax(340px, 500px) 1fr;
+    gap: 20px;
+    padding: 20px 24px 32px;
+    align-items: start;
+  }
+  @media (max-width: 980px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 16px;
+    border: 1px solid var(--card-border);
+  }
+  h2 {
+    margin: 0 0 12px;
+    font-size: 11.5px;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  canvas {
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+  .stage-wrap {
+    display: flex;
+    justify-content: center;
+    background: radial-gradient(circle at 50% 80%, #153447 0%, #08121b 76%);
+    border-radius: 12px;
+    padding: 12px;
+    border: 1px solid #173042;
+  }
+  #big { width: 384px; height: 384px; }
+  @media (max-width: 520px) {
+    #big { width: 288px; height: 288px; }
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+    align-items: center;
+  }
+  button {
+    background: var(--btn);
+    color: #e4f6ff;
+    border: 1px solid #295875;
+    border-radius: 8px;
+    padding: 6px 11px;
+    font: 600 12px system-ui, sans-serif;
+    cursor: pointer;
+    transition: background .15s, border-color .15s;
+  }
+  button:hover { background: var(--btn-hover); }
+  button.active { background: var(--btn-active); border-color: #7ef2ff; }
+  button.primary { background: #13748a; border-color: #38e8ff; color: #fff; }
+  button.primary:hover { background: #188ba6; }
+  .speed-ctrl {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #183042;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .speed-ctrl input[type="range"] { flex: 1; accent-color: var(--accent); }
+  .real-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 12px;
+    padding: 10px 12px;
+    background: var(--panel);
+    border-radius: 10px;
+    border: 1px solid #162c3d;
+  }
+  .real-row canvas {
+    width: 96px;
+    height: 96px;
+    background: repeating-conic-gradient(#112230 0% 25%, #0b1721 0% 50%) 50% / 12px 12px;
+    border-radius: 6px;
+  }
+  .frames-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    gap: 8px;
+  }
+  .frame-item {
+    background: var(--panel);
+    border: 1px solid #162c3d;
+    border-radius: 8px;
+    padding: 6px;
+    text-align: center;
+    cursor: pointer;
+  }
+  .frame-item.current { border-color: var(--accent); }
+  .frame-item canvas { width: 64px; height: 64px; margin: 0 auto 4px; }
+  .frame-item small { font-size: 10.5px; color: var(--muted); display: block; }
+  .export-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+  textarea {
+    width: 100%;
+    height: 150px;
+    margin-top: 10px;
+    background: var(--panel);
+    color: #9ef0ff;
+    border: 1px solid #203d52;
+    border-radius: 8px;
+    padding: 10px;
+    font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+    resize: vertical;
+  }
+  .notes {
+    margin-top: 14px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: #9cc0d9;
+  }
+  .notes ul { padding-left: 18px; margin: 6px 0 0; }
+  .notes li { margin-bottom: 4px; }
+  #status {
+    font-size: 11.5px;
+    color: #7ee0a3;
+    margin-left: 8px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>3) SALPICO · 96×96 · Battle Mon (Agua / Veloz)</h1>
+    <p>Rana eléctrica compacta con piel húmeda satinada, patas palmeadas, aletas hidrodinámicas y postura de salto ágil.</p>
+  </div>
+  <span class="badge">Agua · Veloz · 96×96</span>
+</header>
+
+<main>
+  <section class="card">
+    <h2>
+      <span>Lienzo de Inspección</span>
+      <span id="frameLabel">Frame 1 / 8</span>
+    </h2>
+
+    <div class="stage-wrap">
+      <canvas id="big"></canvas>
+    </div>
+
+    <div class="toolbar">
+      <button id="btnPause">Pausar</button>
+      <button id="btnGrid">Cuadrícula</button>
+      <button id="btnSilhouette">Silueta</button>
+    </div>
+
+    <div class="speed-ctrl">
+      <label for="speedRange">Velocidad Idle:</label>
+      <input id="speedRange" type="range" min="6" max="16" value="11">
+      <span id="speedVal">11 FPS</span>
+    </div>
+
+    <div class="real-row">
+      <canvas id="real"></canvas>
+      <div>
+        <strong style="font-size:13px; color:#fff;">Escala Nativa 1:1 (96×96 px)</strong>
+        <p style="margin:4px 0 0; font-size:12px; color:var(--muted); line-height:1.45;">
+          Silueta dinámica agazapada: ancas flexionadas listas para propulsión, patas palmeadas abiertas, aletas cefálicas y sonrisa pícara.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <aside class="card">
+    <h2>Ciclo Idle de 8 Fotogramas + Parpadeo (clic para fijar)</h2>
+    <div class="frames-grid" id="framesGrid"></div>
+
+    <h2 style="margin-top:16px;">
+      <span>Exportación de Producción</span>
+      <span id="status"></span>
+    </h2>
+    <div class="export-grid">
+      <button class="primary" id="expPng">Exportar PNG (96×96)</button>
+      <button class="primary" id="expSheet">Exportar Spritesheet</button>
+      <button class="primary" id="expGif">Exportar GIF Animado</button>
+      <button id="expJson">Descargar JSON</button>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px;">
+      <span style="font-size:11.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.08em;">Matriz JSON (96×96)</span>
+      <button id="copyJson" style="padding:4px 9px; font-size:11px;">Copiar JSON</button>
+    </div>
+    <textarea id="mapJson" readonly spellcheck="false"></textarea>
+
+    <div class="notes">
+      <strong>Identidad visual y anatómica de Salpico:</strong>
+      <ul>
+        <li><b>Piel Húmeda con Brillos Especulares:</b> Tonos azul turquesa y cerúleo con reflejos blancos nítidos en frente, lomo y muslos que simulan piel anfibia mojada.</li>
+        <li><b>Marcas Bioeléctricas y Aletas:</b> Franjas amarillo-eléctrico con núcleo blanco en los sacos vocales, hombros y ancas, acompañadas de aletas en forma de rayo en cabeza y antebrazos.</li>
+        <li><b>Patas Palmeadas y Ventosas:</b> Dedos largos unidos por membranas translúcidas cian-limón y puntas con almohadillas adherentes redondeadas.</li>
+        <li><b>Rebote Veloz (8 frames):</b> Flexión elástica de ancas y torso, vibración rápida de aletas y destello eléctrico intermitente.</li>
+      </ul>
+    </div>
+  </aside>
+</main>
+
+<script>
+const N = 96;
+
+/* ============================================================================
+   1. PALETA INDEXADA DE SALPICO (Piel húmeda cerúlea, bioelectricidad y membranas)
+   ============================================================================ */
+const PALETTE = {
+  // Contorno y oclusión
+  O: "#091526", // contorno en sombra profunda
+  o: "#132c47", // líneas internas / cuenca ocular / pliegues
+  u: "#266a8a", // contorno iluminado (sel-out húmedo)
+
+  // Piel anfibia húmeda (cerúleo vibrante -> cobalto -> brillo especular)
+  H: "#d6fbff", // reflejo húmedo especular
+  l: "#6ee0f5", // luz directa piel húmeda
+  q: "#33b5de", // tono medio iluminado
+  b: "#1a88c2", // azul anfibio base
+  d: "#135b91", // sombra media cobalto
+  e: "#0d3a66", // sombra profunda índigo
+
+  // Vientre y garganta clara (blanco-celeste con sombreado suave)
+  W: "#ffffff", // brillo garganta / vientre
+  B: "#d9f4ff", // vientre base
+  c: "#99cde6", // sombra vientre
+  C: "#6aa2c4", // pliegue ventral
+
+  // Marcas bioeléctricas y aletas energizadas (amarillo voltio / lima)
+  K: "#ffffff", // chispa / núcleo eléctrico
+  Y: "#fff04d", // amarillo eléctrico brillante
+  y: "#d9c21c", // amarillo bioeléctrico medio
+  f: "#45f0df", // membrana / aleta turquesa translúcida
+  F: "#1eb8b8", // borde membrana turquesa
+
+  // Ojos, boca y ventosas
+  w: "#ffffff", // esclerótica / brillo ojo
+  s: "#b8d0e0", // sombra esclerótica
+  I: "#ffae19", // iris ámbar-dorado brillante
+  i: "#cc6614", // iris ámbar profundo
+  p: "#12101c", // pupila horizontal
+  m: "#661838", // interior boca
+  t: "#f26b8a", // lengua anfibia
+  k: "#99f5ff", // almohadillas / ventosas
+};
+
+/* ============================================================================
+   2. MOTOR DE CONSTRUCCIÓN POR PLANOS Y POLÍGONOS ANATÓMICOS
+   ============================================================================ */
+class PixelBuffer {
+  constructor(size = N) {
+    this.n = size;
+    this.grid = Array.from({ length: size }, () => Array(size).fill("."));
+    this.z = Array.from({ length: size }, () => Array(size).fill(-999));
+  }
+
+  set(x, y, ch, depth = 0) {
+    x = Math.round(x);
+    y = Math.round(y);
+    if (x >= 0 && x < this.n && y >= 0 && y < this.n && depth >= this.z[y][x]) {
+      this.grid[y][x] = ch;
+      this.z[y][x] = depth;
+    }
+  }
+
+  fillPoly(pts, ch, depth = 0) {
+    let minY = this.n, maxY = 0;
+    for (const [, y] of pts) {
+      if (y < minY) minY = Math.floor(y);
+      if (y > maxY) maxY = Math.ceil(y);
+    }
+    minY = Math.max(0, minY);
+    maxY = Math.min(this.n - 1, maxY);
+
+    for (let y = minY; y <= maxY; y++) {
+      const nodes = [];
+      let j = pts.length - 1;
+      for (let i = 0; i < pts.length; i++) {
+        const yi = pts[i][1], yj = pts[j][1];
+        const xi = pts[i][0], xj = pts[j][0];
+        if ((yi < y + 0.5 && yj >= y + 0.5) || (yj < y + 0.5 && yi >= y + 0.5)) {
+          nodes.push(xi + ((y + 0.5 - yi) / (yj - yi)) * (xj - xi));
+        }
+        j = i;
+      }
+      nodes.sort((a, b) => a - b);
+      for (let i = 0; i < nodes.length; i += 2) {
+        if (i + 1 >= nodes.length) break;
+        const xStart = Math.max(0, Math.round(nodes[i]));
+        const xEnd = Math.min(this.n - 1, Math.round(nodes[i + 1]));
+        for (let x = xStart; x <= xEnd; x++) {
+          this.set(x, y, ch, depth);
+        }
+      }
+    }
+  }
+
+  drawLine(x0, y0, x1, y1, ch, depth = 0, thick = 1) {
+    x0 = Math.round(x0); y0 = Math.round(y0);
+    x1 = Math.round(x1); y1 = Math.round(y1);
+    const dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+    const dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+    let err = dx + dy;
+    while (true) {
+      this.set(x0, y0, ch, depth);
+      if (thick > 1) {
+        this.set(x0 + 1, y0, ch, depth);
+        this.set(x0, y0 + 1, ch, depth);
+      }
+      if (x0 === x1 && y0 === y1) break;
+      const e2 = 2 * err;
+      if (e2 >= dy) { err += dy; x0 += sx; }
+      if (e2 <= dx) { err += dx; y0 += sy; }
+    }
+  }
+
+  fillCapsule(x0, y0, x1, y1, r0, r1, ch, depth = 0) {
+    const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1) * 2;
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps;
+      const cx = x0 + (x1 - x0) * t;
+      const cy = y0 + (y1 - y0) * t;
+      const r = r0 + (r1 - r0) * t;
+      const r2 = r * r;
+      for (let dy = -Math.ceil(r); dy <= Math.ceil(r); dy++) {
+        for (let dx = -Math.ceil(r); dx <= Math.ceil(r); dx++) {
+          if (dx * dx + dy * dy <= r2) {
+            this.set(cx + dx, cy + dy, ch, depth);
+          }
+        }
+      }
+    }
+  }
+
+  toRows() {
+    return this.grid.map(r => r.join(""));
+  }
+}
+
+/* ============================================================================
+   3. CONSTRUCCIÓN DE CABEZA DE SALPICO (Batracio ágil, cejas altas y sonrisa pícara)
+   ============================================================================ */
+function buildSalpicoHead(pb, ox, oy, frameIdx, blink, sparkOn) {
+  const finFlutter = [0, -1, -2, -1, 0, 1, 1, 0][frameIdx];
+
+  // --- A. Aletas cefálicas en forma de rayo hidrodinámico ---
+  // Aleta izquierda (al fondo)
+  pb.fillPoly([
+    [ox + 34, oy + 26],
+    [ox + 39, oy + 14 + finFlutter],
+    [ox + 42, oy + 19 + finFlutter],
+    [ox + 45, oy + 15 + finFlutter],
+    [ox + 44, oy + 26]
+  ], "F", 13);
+  pb.drawLine(ox + 36, oy + 24, ox + 39, oy + 15 + finFlutter, "f", 13.2);
+
+  // Aleta derecha (protagonista, con filo eléctrico)
+  pb.fillPoly([
+    [ox + 49, oy + 25],
+    [ox + 61, oy + 12 + finFlutter],
+    [ox + 60, oy + 19 + finFlutter],
+    [ox + 66, oy + 17 + finFlutter],
+    [ox + 58, oy + 29]
+  ], "f", 15);
+  pb.drawLine(ox + 51, oy + 24, ox + 61, oy + 13 + finFlutter, "Y", 15.2);
+  pb.drawLine(ox + 54, oy + 27, ox + 65, oy + 18 + finFlutter, "F", 15.2);
+
+  // --- B. Cráneo ancho de rana con arcos orbitales elevados ---
+  pb.fillPoly([
+    [ox + 28, oy + 26], // arco orbital izq
+    [ox + 36, oy + 23], // frente izq
+    [ox + 47, oy + 23], // frente der
+    [ox + 56, oy + 26], // arco orbital der
+    [ox + 63, oy + 34], // sien / mejilla der
+    [ox + 61, oy + 44], // saco vocal der
+    [ox + 49, oy + 49], // mandíbula der
+    [ox + 28, oy + 49], // mentón
+    [ox + 21, oy + 43], // hocico inferior
+    [ox + 21, oy + 36], // punta hocico
+    [ox + 25, oy + 30]  // puente nasal
+  ], "b", 16);
+
+  // Brillo húmedo satinado en la frente y arcos orbitales
+  pb.fillPoly([
+    [ox + 30, oy + 25],
+    [ox + 53, oy + 25],
+    [ox + 56, oy + 28],
+    [ox + 46, oy + 30],
+    [ox + 28, oy + 29]
+  ], "q", 16.2);
+  pb.fillPoly([
+    [ox + 33, oy + 25],
+    [ox + 48, oy + 25],
+    [ox + 45, oy + 27],
+    [ox + 32, oy + 27]
+  ], "l", 16.3);
+  pb.drawLine(ox + 35, oy + 25, ox + 44, oy + 25, "H", 16.5); // reflejo húmedo
+
+  // Sombra lateral derecha del cráneo
+  pb.fillPoly([
+    [ox + 57, oy + 27],
+    [ox + 63, oy + 34],
+    [ox + 61, oy + 44],
+    [ox + 51, oy + 48],
+    [ox + 54, oy + 38]
+  ], "d", 16.3);
+
+  // --- C. Cejas arqueadas pícaras (integración orbital de batracio) ---
+  // Ceja izquierda (elevada con actitud traviesa)
+  pb.fillPoly([
+    [ox + 25, oy + 27],
+    [ox + 31, oy + 24],
+    [ox + 37, oy + 26],
+    [ox + 37, oy + 28],
+    [ox + 30, oy + 27],
+    [ox + 24, oy + 29]
+  ], "l", 18.5);
+  pb.drawLine(ox + 29, oy + 24, ox + 36, oy + 26, "H", 18.7);
+  pb.fillPoly([[ox + 25, oy + 29], [ox + 37, oy + 28], [ox + 36, oy + 30], [ox + 25, oy + 30]], "d", 18.8);
+
+  // Ceja derecha (más alta aún, guiño de velocidad/confianza)
+  pb.fillPoly([
+    [ox + 44, oy + 26],
+    [ox + 51, oy + 23],
+    [ox + 58, oy + 26],
+    [ox + 58, oy + 28],
+    [ox + 51, oy + 26],
+    [ox + 44, oy + 28]
+  ], "l", 18.5);
+  pb.drawLine(ox + 47, oy + 24, ox + 55, oy + 24, "H", 18.7);
+  pb.fillPoly([[ox + 44, oy + 28], [ox + 58, oy + 28], [ox + 57, oy + 30], [ox + 45, oy + 30]], "d", 18.8);
+
+  // --- D. Ojos Grandes y Expresivos de Rana Eléctrica ---
+  if (blink) {
+    pb.drawLine(ox + 26, oy + 34, ox + 36, oy + 35, "o", 20.5);
+    pb.drawLine(ox + 27, oy + 35, ox + 35, oy + 35, "f", 20.3);
+    pb.drawLine(ox + 45, oy + 35, ox + 56, oy + 34, "o", 20.5);
+    pb.drawLine(ox + 46, oy + 35, ox + 55, oy + 35, "f", 20.3);
+  } else {
+    // Ojo izquierdo (3/4 perfil, 10×9 px)
+    pb.fillPoly([[ox + 26, oy + 30], [ox + 36, oy + 30], [ox + 36, oy + 38], [ox + 26, oy + 38]], "o", 19.5);
+    // Esclerótica blanca lateral
+    pb.fillPoly([[ox + 26, oy + 31], [ox + 28, oy + 31], [ox + 28, oy + 37], [ox + 26, oy + 37]], "w", 19.7);
+    pb.drawLine(ox + 26, oy + 31, ox + 28, oy + 31, "s", 19.8);
+    // Iris ámbar eléctrico
+    pb.fillPoly([[ox + 29, oy + 31], [ox + 35, oy + 31], [ox + 35, oy + 37], [ox + 29, oy + 37]], "i", 19.7);
+    pb.fillPoly([[ox + 29, oy + 35], [ox + 35, oy + 35], [ox + 35, oy + 37], [ox + 29, oy + 37]], "I", 19.8);
+    // Pupila anfibia horizontal-ovalada
+    pb.fillPoly([[ox + 30, oy + 33], [ox + 34, oy + 33], [ox + 34, oy + 35], [ox + 30, oy + 35]], "p", 20);
+    // Brillo húmedo especular
+    pb.set(ox + 28, oy + 32, "w", 20.2);
+    pb.set(ox + 29, oy + 32, "w", 20.2);
+    pb.set(ox + 28, oy + 33, "w", 20.2);
+    pb.set(ox + 33, oy + 36, "w", 20.2);
+
+    // Ojo derecho (frontal-3/4, 11×9 px)
+    pb.fillPoly([[ox + 45, oy + 30], [ox + 56, oy + 30], [ox + 56, oy + 38], [ox + 45, oy + 38]], "o", 19.5);
+    // Esclerótica lateral derecha
+    pb.fillPoly([[ox + 54, oy + 31], [ox + 56, oy + 31], [ox + 56, oy + 37], [ox + 54, oy + 37]], "w", 19.7);
+    pb.drawLine(ox + 54, oy + 31, ox + 56, oy + 31, "s", 19.8);
+    // Iris ámbar eléctrico
+    pb.fillPoly([[ox + 46, oy + 31], [ox + 53, oy + 31], [ox + 53, oy + 37], [ox + 46, oy + 37]], "i", 19.7);
+    pb.fillPoly([[ox + 46, oy + 35], [ox + 53, oy + 35], [ox + 53, oy + 37], [ox + 46, oy + 37]], "I", 19.8);
+    // Pupila horizontal
+    pb.fillPoly([[ox + 48, oy + 33], [ox + 52, oy + 33], [ox + 52, oy + 35], [ox + 48, oy + 35]], "p", 20);
+    // Brillo húmedo especular
+    pb.set(ox + 47, oy + 32, "w", 20.2);
+    pb.set(ox + 48, oy + 32, "w", 20.2);
+    pb.set(ox + 47, oy + 33, "w", 20.2);
+    pb.set(ox + 52, oy + 36, "w", 20.2);
+  }
+
+  // --- E. Hocico Corto, Saco Vocal con Marca Bioeléctrica y Sonrisa Pícara ---
+  // Puente nasal húmedo
+  pb.fillPoly([
+    [ox + 34, oy + 34],
+    [ox + 41, oy + 34],
+    [ox + 32, oy + 39],
+    [ox + 21, oy + 38],
+    [ox + 24, oy + 34]
+  ], "q", 20.5);
+  pb.drawLine(ox + 23, oy + 36, ox + 34, oy + 35, "H", 20.7);
+
+  // Fosas nasales superiores de batracio
+  pb.set(ox + 24, oy + 37, "o", 21);
+  pb.set(ox + 32, oy + 37, "o", 21);
+
+  // Marca bioeléctrica en el saco vocal derecho (mejilla)
+  pb.fillPoly([
+    [ox + 51, oy + 40],
+    [ox + 58, oy + 39],
+    [ox + 59, oy + 43],
+    [ox + 52, oy + 44]
+  ], sparkOn ? "Y" : "y", 20.6);
+  if (sparkOn) pb.set(ox + 54, oy + 41, "K", 20.8);
+
+  // Boca ancha en sonrisa pícara asimétrica
+  pb.drawLine(ox + 22, oy + 41, ox + 34, oy + 42, "o", 21);
+  pb.drawLine(ox + 34, oy + 42, ox + 47, oy + 40, "o", 21);
+  pb.set(ox + 48, oy + 39, "o", 21); // comisura elevada pícara
+
+  // Interior de boca con pequeña sonrisa abierta
+  pb.fillPoly([
+    [ox + 29, oy + 42],
+    [ox + 44, oy + 41],
+    [ox + 42, oy + 44],
+    [ox + 31, oy + 44]
+  ], "m", 20.8);
+  pb.drawLine(ox + 33, oy + 44, ox + 40, oy + 44, "t", 20.9);
+
+  // Garganta / mandíbula inferior clara (saco vocal)
+  pb.fillPoly([
+    [ox + 22, oy + 43],
+    [ox + 46, oy + 44],
+    [ox + 48, oy + 49],
+    [ox + 28, oy + 49],
+    [ox + 22, oy + 45]
+  ], "B", 20.5);
+  pb.drawLine(ox + 24, oy + 45, ox + 43, oy + 45, "W", 20.7);
+  // Sombra bajo la barbilla
+  pb.drawLine(ox + 28, oy + 50, ox + 48, oy + 50, "o", 21.5);
+}
+
+/* ============================================================================
+   4. CONSTRUCCIÓN DE CUERPO, ANCAS, PATAS PALMEADAS Y CHISPAS (8 FRAMES)
+   ============================================================================ */
+function buildSalpicoFrame(frameIdx, blink = false) {
+  const pb = new PixelBuffer(N);
+
+  // Rebote elástico rápido de rana veloz (8 frames)
+  const crouchY  = [0, 1, 2, 1, 0, -1, -1, 0][frameIdx];
+  const headY    = [0, 1, 2, 2, 0, -1, -1, 0][frameIdx];
+  const armPush  = [0, 1, 1, 0, 0, -1, 0, 0][frameIdx];
+  const sparkOn  = (frameIdx === 1 || frameIdx === 5 || frameIdx === 6);
+
+  // --- A. ESTELA DE AGUA Y CHISPAS BIOELÉCTRICAS ---
+  const drop1Y = 38 - frameIdx * 3;
+  const drop1X = 72 + Math.round(Math.sin(frameIdx * 1.1) * 2);
+  if (drop1Y > 10) {
+    pb.set(drop1X, drop1Y, "f", 2);
+    pb.set(drop1X, drop1Y - 1, "H", 2.1);
+  }
+  if (sparkOn) {
+    // Mini arco eléctrico saltando cerca de la aleta/anca
+    pb.drawLine(67, 25 + headY, 71, 22 + headY, "Y", 3);
+    pb.set(72, 21 + headY, "K", 3.1);
+    pb.set(20, 56 + crouchY, "Y", 14);
+  }
+
+  // --- B. ANCA Y PATA TRASERA IZQUIERDA (al fondo, flexionada) ---
+  pb.fillCapsule(34, 66 + crouchY, 22, 61 + crouchY, 6.5, 5.5, "d", 5);
+  pb.fillCapsule(22, 61 + crouchY, 25, 79, 5.2, 4.2, "e", 5.2);
+  // Pie palmeado izquierdo (apoyado)
+  pb.fillPoly([
+    [13, 82], [27, 79], [29, 83], [12, 84]
+  ], "f", 5.5);
+  pb.drawLine(13, 83, 26, 80, "d", 5.6); // dedo 1
+  pb.drawLine(16, 84, 27, 81, "d", 5.6); // dedo 2
+  pb.set(12, 83, "k", 5.8); // ventosa punta
+
+  // --- C. TORSO COMPACTO Y VIENTRE HIDRODINÁMICO ---
+  pb.fillPoly([
+    [32, 48 + crouchY],
+    [52, 48 + crouchY],
+    [60, 62 + crouchY],
+    [54, 75 + crouchY],
+    [34, 75 + crouchY],
+    [28, 62 + crouchY]
+  ], "b", 8);
+
+  // Lomo húmedo con brillo especular
+  pb.fillPoly([
+    [50, 49 + crouchY],
+    [57, 56 + crouchY],
+    [59, 68 + crouchY],
+    [53, 72 + crouchY],
+    [51, 58 + crouchY]
+  ], "q", 8.2);
+  pb.drawLine(53, 52 + crouchY, 57, 61 + crouchY, "H", 8.4);
+
+  // Pecho y vientre claro
+  pb.fillPoly([
+    [32, 51 + crouchY],
+    [47, 51 + crouchY],
+    [50, 65 + crouchY],
+    [46, 74 + crouchY],
+    [34, 74 + crouchY],
+    [30, 63 + crouchY]
+  ], "B", 8.5);
+  pb.fillPoly([
+    [33, 53 + crouchY],
+    [42, 53 + crouchY],
+    [43, 65 + crouchY],
+    [33, 65 + crouchY]
+  ], "W", 8.6);
+  // Franja bioeléctrica pectoral (chevron amarillo)
+  pb.drawLine(33, 58 + crouchY, 40, 61 + crouchY, sparkOn ? "Y" : "y", 8.8, 2);
+  pb.drawLine(40, 61 + crouchY, 47, 58 + crouchY, sparkOn ? "Y" : "y", 8.8, 2);
+
+  // --- D. BRAZO DELANTERO IZQUIERDO (apoyado al frente-izquierda) ---
+  const laY = 56 + crouchY + armPush;
+  pb.fillCapsule(30, laY, 24, 77, 4.2, 3.6, "b", 10);
+  pb.fillCapsule(29, laY, 23, 76, 2.5, 2.2, "l", 10.1);
+  // Mano izquierda con dedos largos y ventosas
+  pb.fillPoly([[18, 81], [27, 78], [28, 82], [19, 83]], "f", 10.2);
+  [18, 21, 25].forEach((vx, idx) => {
+    pb.drawLine(24, 79, vx, 82 + (idx === 1 ? 1 : 0), "b", 10.3);
+    pb.set(vx, 82 + (idx === 1 ? 1 : 0), "k", 10.5);
+  });
+
+  // --- E. BRAZO DELANTERO DERECHO (en primer plano, listo para impulsarse) ---
+  const raY = 55 + crouchY + armPush;
+  pb.fillCapsule(52, raY, 47, 79, 4.8, 4.0, "b", 12);
+  pb.fillCapsule(50, raY, 45, 78, 2.8, 2.4, "l", 12.1);
+  pb.fillCapsule(54, raY + 2, 50, 79, 2.6, 2.4, "d", 12.1);
+  // Aleta corta en antebrazo derecho
+  pb.fillPoly([
+    [53, raY + 5], [59, raY + 3], [58, raY + 9], [52, raY + 11]
+  ], "f", 11.8);
+  // Mano derecha palmeada con 3 dedos y ventosas
+  pb.fillPoly([[40, 82], [51, 79], [53, 84], [41, 85]], "f", 12.2);
+  [40, 45, 50].forEach((vx, idx) => {
+    const vy = 84 + (idx === 1 ? 1 : 0);
+    pb.drawLine(47, 80, vx, vy, "b", 12.3);
+    pb.set(vx, vy, "k", 12.5);
+    pb.set(vx, vy + 1, "k", 12.5);
+  });
+
+  // --- F. ANCA MUSCULOSA Y PATA PALMEADA DERECHA (motor de velocidad) ---
+  // Muslo trasero potente flexionado en Z
+  pb.fillCapsule(55, 67 + crouchY, 68, 60 + crouchY, 7.6, 6.8, "b", 11);
+  pb.fillCapsule(56, 65 + crouchY, 67, 58 + crouchY, 5.2, 4.6, "q", 11.1);
+  pb.drawLine(58, 62 + crouchY, 66, 57 + crouchY, "H", 11.3); // reflejo húmedo en muslo
+  // Marca bioeléctrica en forma de rayo sobre el muslo
+  pb.fillPoly([
+    [61, 61 + crouchY], [66, 59 + crouchY], [64, 64 + crouchY], [68, 63 + crouchY], [62, 67 + crouchY]
+  ], sparkOn ? "Y" : "y", 11.4);
+
+  // Pantorrilla flexionada
+  pb.fillCapsule(68, 61 + crouchY, 63, 79, 5.6, 4.4, "b", 11.5);
+  pb.fillCapsule(70, 62 + crouchY, 65, 79, 3.6, 3.0, "d", 11.6);
+
+  // Gran pata trasera palmeada con membrana turquesa y 4 dedos largos
+  pb.fillPoly([
+    [55, 84], // punta dedo interior
+    [62, 79], // tobillo
+    [77, 82], // punta dedo exterior
+    [72, 86], // borde membrana
+    [61, 87]  // borde membrana
+  ], "f", 12.4);
+  pb.drawLine(56, 85, 75, 84, "F", 12.5); // borde membrana
+
+  // Dedos largos de impulsión + ventosas brillantes
+  [
+    [55, 84],
+    [61, 87],
+    [69, 86],
+    [77, 82]
+  ].forEach(([tx, ty]) => {
+    pb.drawLine(63, 80, tx, ty, "b", 12.6);
+    pb.fillPoly([[tx - 1, ty - 1], [tx + 1, ty - 1], [tx + 1, ty + 1], [tx - 1, ty + 1]], "k", 12.8);
+  });
+
+  // --- G. CABEZA DE SALPICO ---
+  buildSalpicoHead(pb, 0, headY, frameIdx, blink, sparkOn);
+
+  return pb.toRows();
+}
+
+/* ============================================================================
+   5. RENDERIZADO CON SEL-OUT (CONTORNO SELECTIVO ANFIBIO)
+   ============================================================================ */
+function renderRowsToCanvas(rows, palette = PALETTE, silhouette = false) {
+  const raw = document.createElement("canvas");
+  raw.width = raw.height = N;
+  const rg = raw.getContext("2d");
+
+  for (let y = 0; y < N; y++) {
+    const row = rows[y];
+    for (let x = 0; x < N; x++) {
+      const ch = row[x];
+      if (!ch || ch === ".") continue;
+      rg.fillStyle = silhouette ? "#7ef2ff" : (palette[ch] || "#ff00ff");
+      rg.fillRect(x, y, 1, 1);
+    }
+  }
+
+  const src = rg.getImageData(0, 0, N, N).data;
+  const out = document.createElement("canvas");
+  out.width = out.height = N;
+  const og = out.getContext("2d");
+  const img = og.createImageData(N, N);
+  const d = img.data;
+
+  const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const i = (y * N + x) * 4;
+      if (src[i + 3] > 0) continue;
+
+      let lit = 0, shadow = 0;
+      for (const [dx, dy] of dirs) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue;
+        const j = (ny * N + nx) * 4;
+        if (src[j + 3] < 100) continue;
+        if (dy > 0 || dx > 0) lit++;
+        else shadow++;
+      }
+
+      if (!lit && !shadow) continue;
+
+      if (silhouette) {
+        d[i] = 126; d[i + 1] = 242; d[i + 2] = 255; d[i + 3] = 255;
+      } else {
+        let r, g, b;
+        if (lit && !shadow) { r = 38; g = 106; b = 138; }       // sel-out cian húmedo
+        else if (shadow && !lit) { r = 9; g = 21; b = 38; }     // sel-out índigo oscuro
+        else { r = 20; g = 54; b = 82; }                        // sel-out medio
+        d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255;
+      }
+    }
+  }
+
+  og.putImageData(img, 0, 0);
+  og.drawImage(raw, 0, 0);
+  return out;
+}
+
+/* ============================================================================
+   6. CONTROL DE FOTOGRAMAS, INTERFAZ Y EXPORTACIÓN
+   ============================================================================ */
+const FRAMES = Array.from({ length: 8 }, (_, i) => buildSalpicoFrame(i, false));
+const BLINK_FRAME = buildSalpicoFrame(0, true);
+
+let state = {
+  paused: false,
+  grid: false,
+  silhouette: false,
+  fps: 11,
+  lockedFrame: null,
+  currentIdx: 0
+};
+
+let renderedFrames = [];
+let renderedBlink = null;
+
+function rebuildCanvases() {
+  renderedFrames = FRAMES.map(rows => renderRowsToCanvas(rows, PALETTE, state.silhouette));
+  renderedBlink = renderRowsToCanvas(BLINK_FRAME, PALETTE, state.silhouette);
+
+  const gridEl = document.getElementById("framesGrid");
+  gridEl.innerHTML = "";
+  const all = [...renderedFrames, renderedBlink];
+  all.forEach((cv, idx) => {
+    const item = document.createElement("div");
+    item.className = "frame-item" + (state.lockedFrame === idx ? " current" : "");
+    const thumb = document.createElement("canvas");
+    thumb.width = thumb.height = N;
+    thumb.getContext("2d").drawImage(cv, 0, 0);
+    const label = document.createElement("small");
+    label.textContent = idx < 8 ? `Idle ${idx + 1}` : "Parpadeo";
+    item.appendChild(thumb);
+    item.appendChild(label);
+    item.addEventListener("click", () => {
+      if (state.lockedFrame === idx) {
+        state.lockedFrame = null;
+        state.paused = false;
+        document.getElementById("btnPause").textContent = "Pausar";
+        document.getElementById("btnPause").classList.remove("active");
+      } else {
+        state.lockedFrame = idx;
+        state.paused = true;
+        document.getElementById("btnPause").textContent = "Reanudar";
+        document.getElementById("btnPause").classList.add("active");
+      }
+      rebuildCanvases();
+      drawMain();
+    });
+    gridEl.appendChild(item);
+  });
+
+  const real = document.getElementById("real");
+  real.width = real.height = N;
+  const rctx = real.getContext("2d");
+  rctx.clearRect(0, 0, N, N);
+  rctx.drawImage(renderedFrames[0], 0, 0);
+}
+
+const big = document.getElementById("big");
+big.width = big.height = 384;
+const bg = big.getContext("2d");
+
+function drawMain() {
+  const size = 384;
+  const activeCanvas = state.currentIdx === 8 ? renderedBlink : renderedFrames[state.currentIdx];
+
+  bg.clearRect(0, 0, size, size);
+  bg.imageSmoothingEnabled = false;
+  bg.drawImage(activeCanvas, 0, 0, size, size);
+
+  if (state.grid) {
+    bg.strokeStyle = "rgba(158, 240, 255, 0.14)";
+    bg.lineWidth = 1;
+    const step = size / N;
+    for (let i = 1; i < N; i++) {
+      const p = Math.round(i * step) + 0.5;
+      bg.beginPath(); bg.moveTo(p, 0); bg.lineTo(p, size); bg.stroke();
+      bg.beginPath(); bg.moveTo(0, p); bg.lineTo(size, p); bg.stroke();
+    }
+  }
+
+  document.getElementById("frameLabel").textContent =
+    state.currentIdx === 8 ? "Parpadeo" : `Frame ${state.currentIdx + 1} / 8`;
+}
+
+let lastTime = 0, acc = 0, blinkTimer = 0;
+function loop(now) {
+  if (!lastTime) lastTime = now;
+  const dt = now - lastTime;
+  lastTime = now;
+
+  if (!state.paused && state.lockedFrame === null) {
+    acc += dt;
+    blinkTimer = (blinkTimer + dt) % 3600;
+    const frameDuration = 1000 / state.fps;
+    if (acc >= frameDuration) {
+      acc %= frameDuration;
+      const baseIdx = Math.floor((now / frameDuration) % 8);
+      state.currentIdx = (blinkTimer < 130) ? 8 : baseIdx;
+    }
+  } else if (state.lockedFrame !== null) {
+    state.currentIdx = state.lockedFrame;
+  }
+
+  drawMain();
+  requestAnimationFrame(loop);
+}
+
+function notify(msg) {
+  const el = document.getElementById("status");
+  el.textContent = msg;
+  setTimeout(() => { if (el.textContent === msg) el.textContent = ""; }, 2600);
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+document.getElementById("expPng").addEventListener("click", () => {
+  renderRowsToCanvas(FRAMES[0], PALETTE, false).toBlob(blob => {
+    downloadBlob(blob, "salpico-v5-idle0-96x96.png");
+    notify("PNG 96×96 descargado");
+  }, "image/png");
+});
+
+document.getElementById("expSheet").addEventListener("click", () => {
+  const allRows = [...FRAMES, BLINK_FRAME];
+  const sheet = document.createElement("canvas");
+  sheet.width = N * allRows.length;
+  sheet.height = N;
+  const sctx = sheet.getContext("2d");
+  sctx.imageSmoothingEnabled = false;
+  allRows.forEach((rows, idx) => {
+    sctx.drawImage(renderRowsToCanvas(rows, PALETTE, false), idx * N, 0);
+  });
+  sheet.toBlob(blob => {
+    downloadBlob(blob, "salpico-v5-spritesheet-9x96x96.png");
+    notify("Spritesheet (9 frames) descargado");
+  }, "image/png");
+});
+
+function exportAnimatedGif(canvases, delayCs) {
+  const width = N, height = N;
+  const colorMap = new Map();
+  const paletteRGB = [[0, 0, 0]];
+
+  const indexedFrames = canvases.map(cv => {
+    const data = cv.getContext("2d").getImageData(0, 0, width, height).data;
+    const pixels = new Uint8Array(width * height);
+    for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+      if (data[i + 3] < 128) {
+        pixels[p] = 0;
+      } else {
+        const key = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
+        let idx = colorMap.get(key);
+        if (idx === undefined) {
+          idx = paletteRGB.length;
+          if (idx < 256) {
+            colorMap.set(key, idx);
+            paletteRGB.push([data[i], data[i + 1], data[i + 2]]);
+          } else idx = 1;
+        }
+        pixels[p] = idx;
+      }
+    }
+    return pixels;
+  });
+
+  let colorDepth = 1;
+  while ((1 << colorDepth) < paletteRGB.length) colorDepth++;
+  const tableSize = 1 << colorDepth;
+
+  const bytes = [];
+  const writeStr = s => { for (let i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i)); };
+  const writeU16 = v => { bytes.push(v & 0xff, (v >> 8) & 0xff); };
+
+  writeStr("GIF89a");
+  writeU16(width); writeU16(height);
+  bytes.push(0x80 | ((colorDepth - 1) << 4) | (colorDepth - 1), 0, 0);
+
+  for (let i = 0; i < tableSize; i++) {
+    const rgb = paletteRGB[i] || [0, 0, 0];
+    bytes.push(rgb[0], rgb[1], rgb[2]);
+  }
+
+  bytes.push(0x21, 0xff, 0x0b);
+  writeStr("NETSCAPE2.0");
+  bytes.push(0x03, 0x01, 0x00, 0x00, 0x00);
+
+  function lzwEncode(pixels, minCodeSize) {
+    const clearCode = 1 << minCodeSize;
+    const eoiCode = clearCode + 1;
+    let codeSize = minCodeSize + 1;
+    let nextCode = eoiCode + 1;
+    let dict = new Map();
+    const out = [];
+    let bitBuf = 0, bitCnt = 0;
+    const emit = code => {
+      bitBuf |= (code << bitCnt);
+      bitCnt += codeSize;
+      while (bitCnt >= 8) {
+        out.push(bitBuf & 0xff);
+        bitBuf >>= 8;
+        bitCnt -= 8;
+      }
+    };
+    emit(clearCode);
+    let prefix = pixels[0];
+    for (let i = 1; i < pixels.length; i++) {
+      const k = pixels[i];
+      const key = (prefix << 8) | k;
+      if (dict.has(key)) prefix = dict.get(key);
+      else {
+        emit(prefix);
+        if (nextCode < 4096) {
+          dict.set(key, nextCode++);
+          if (nextCode > (1 << codeSize) && codeSize < 12) codeSize++;
+        } else {
+          emit(clearCode); dict.clear();
+          codeSize = minCodeSize + 1; nextCode = eoiCode + 1;
+        }
+        prefix = k;
+      }
+    }
+    emit(prefix); emit(eoiCode);
+    if (bitCnt > 0) out.push(bitBuf & 0xff);
+    return out;
+  }
+
+  const lzwMin = Math.max(2, colorDepth);
+  indexedFrames.forEach(pixels => {
+    bytes.push(0x21, 0xf9, 0x04, 0x09);
+    writeU16(delayCs);
+    bytes.push(0x00, 0x00, 0x2c);
+    writeU16(0); writeU16(0); writeU16(width); writeU16(height);
+    bytes.push(0x00, lzwMin);
+    const compressed = lzwEncode(pixels, lzwMin);
+    for (let i = 0; i < compressed.length; i += 255) {
+      const chunk = compressed.slice(i, i + 255);
+      bytes.push(chunk.length, ...chunk);
+    }
+    bytes.push(0x00);
+  });
+  bytes.push(0x3b);
+  return new Blob([new Uint8Array(bytes)], { type: "image/gif" });
+}
+
+document.getElementById("expGif").addEventListener("click", () => {
+  const sequence = [
+    ...FRAMES,
+    ...FRAMES.slice(0, 4),
+    BLINK_FRAME,
+    ...FRAMES.slice(5)
+  ].map(r => renderRowsToCanvas(r, PALETTE, false));
+  const delayCs = Math.max(4, Math.round(100 / state.fps));
+  downloadBlob(exportAnimatedGif(sequence, delayCs), "salpico-v5-idle-96x96.gif");
+  notify("GIF animado descargado");
+});
+
+const payload = {
+  character: "Salpico",
+  type: "Agua",
+  role: "Veloz",
+  version: "5.0",
+  resolution: N,
+  fps: state.fps,
+  palette: PALETTE,
+  frames: FRAMES,
+  blink: BLINK_FRAME
+};
+const jsonStr = JSON.stringify(payload, null, 2);
+document.getElementById("mapJson").value = jsonStr;
+
+document.getElementById("copyJson").addEventListener("click", () => {
+  navigator.clipboard.writeText(jsonStr).then(() => notify("JSON copiado al portapapeles"));
+});
+document.getElementById("expJson").addEventListener("click", () => {
+  downloadBlob(new Blob([jsonStr], { type: "application/json" }), "salpico-v5-96x96.json");
+  notify("JSON descargado");
+});
+
+document.getElementById("btnPause").addEventListener("click", e => {
+  state.paused = !state.paused;
+  if (!state.paused) state.lockedFrame = null;
+  e.target.textContent = state.paused ? "Reanudar" : "Pausar";
+  e.target.classList.toggle("active", state.paused);
+  rebuildCanvases();
+});
+document.getElementById("btnGrid").addEventListener("click", e => {
+  state.grid = !state.grid;
+  e.target.classList.toggle("active", state.grid);
+});
+document.getElementById("btnSilhouette").addEventListener("click", e => {
+  state.silhouette = !state.silhouette;
+  e.target.classList.toggle("active", state.silhouette);
+  rebuildCanvases();
+});
+document.getElementById("speedRange").addEventListener("input", e => {
+  state.fps = Number(e.target.value);
+  document.getElementById("speedVal").textContent = `${state.fps} FPS`;
+});
+
+rebuildCanvases();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

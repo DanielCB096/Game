@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Brasal v5 · 96×96 · Reconstrucción Artística y Anatómica</title>
+<style>
+  :root {
+    --bg: #0a0f16;
+    --card: #131c27;
+    --card-border: #223142;
+    --panel: #0d141d;
+    --text: #d8e8ff;
+    --muted: #88a4c0;
+    --accent: #ff8c38;
+    --btn: #1f374f;
+    --btn-hover: #2b4d6e;
+    --btn-active: #3a6b99;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  }
+  header {
+    padding: 18px 24px 12px;
+    border-bottom: 1px solid #192432;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  header h1 {
+    font-size: 17px;
+    margin: 0 0 4px;
+    letter-spacing: .04em;
+    color: #ffffff;
+  }
+  header p {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .badge {
+    background: #231815;
+    border: 1px solid #6e351e;
+    color: #ffb074;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+  main {
+    display: grid;
+    grid-template-columns: minmax(340px, 520px) 1fr;
+    gap: 20px;
+    padding: 20px 24px 32px;
+    align-items: start;
+  }
+  @media (max-width: 980px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 16px;
+    border: 1px solid var(--card-border);
+  }
+  h2 {
+    margin: 0 0 12px;
+    font-size: 11.5px;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  canvas {
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+  .stage-wrap {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    background: radial-gradient(circle at 50% 78%, #1c2b3c 0%, #0b1118 76%);
+    border-radius: 12px;
+    padding: 12px;
+    border: 1px solid #1b2836;
+  }
+  .stage-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .stage-box span {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: .05em;
+    text-transform: uppercase;
+  }
+  #big { width: 384px; height: 384px; }
+  #bigPrev { width: 220px; height: 220px; }
+  .compare-active #big { width: 230px; height: 230px; }
+  @media (max-width: 520px) {
+    #big { width: 288px; height: 288px; }
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+    align-items: center;
+  }
+  button {
+    background: var(--btn);
+    color: #e4f2ff;
+    border: 1px solid #35587a;
+    border-radius: 8px;
+    padding: 6px 11px;
+    font: 600 12px system-ui, sans-serif;
+    cursor: pointer;
+    transition: background .15s, border-color .15s;
+  }
+  button:hover { background: var(--btn-hover); }
+  button.active { background: var(--btn-active); border-color: #7cc0ff; }
+  button.primary { background: #9c3d16; border-color: #e06a34; color: #fff; }
+  button.primary:hover { background: #b84a1c; }
+  .speed-ctrl {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #1e2c3c;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .speed-ctrl input[type="range"] { flex: 1; accent-color: var(--accent); }
+  .real-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 12px;
+    padding: 10px 12px;
+    background: var(--panel);
+    border-radius: 10px;
+    border: 1px solid #1d2b3a;
+  }
+  .real-row canvas {
+    width: 96px;
+    height: 96px;
+    background: repeating-conic-gradient(#131c26 0% 25%, #0e151d 0% 50%) 50% / 12px 12px;
+    border-radius: 6px;
+  }
+  .frames-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    gap: 8px;
+  }
+  .frame-item {
+    background: var(--panel);
+    border: 1px solid #1d2b3a;
+    border-radius: 8px;
+    padding: 6px;
+    text-align: center;
+    cursor: pointer;
+  }
+  .frame-item.current { border-color: var(--accent); }
+  .frame-item canvas { width: 64px; height: 64px; margin: 0 auto 4px; }
+  .frame-item small { font-size: 10.5px; color: var(--muted); display: block; }
+  .export-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+  textarea {
+    width: 100%;
+    height: 150px;
+    margin-top: 10px;
+    background: var(--panel);
+    color: #9fd0ff;
+    border: 1px solid #263749;
+    border-radius: 8px;
+    padding: 10px;
+    font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+    resize: vertical;
+  }
+  .notes {
+    margin-top: 14px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: #9bb4cc;
+  }
+  .notes ul { padding-left: 18px; margin: 6px 0 0; }
+  .notes li { margin-bottom: 4px; }
+  #status {
+    font-size: 11.5px;
+    color: #7ee0a3;
+    margin-left: 8px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>BRASAL v5 · 96×96 · Reconstrucción Artística y Anatómica</h1>
+    <p>Cráneo facetado, arcos superciliares integrados, hocico con puente nasal, ciclo Idle de 8 fotogramas y exportación completa.</p>
+  </div>
+  <span class="badge">NDS / GBA Pixel Art Standard</span>
+</header>
+
+<main>
+  <!-- COLUMNA IZQUIERDA: VISOR Y CONTROLES -->
+  <section class="card">
+    <h2>
+      <span>Lienzo de Inspección</span>
+      <span id="frameLabel">Frame 1 / 8</span>
+    </h2>
+
+    <div class="stage-wrap" id="stageWrap">
+      <div class="stage-box">
+        <canvas id="big"></canvas>
+        <span>Brasal v5 (Reconstruido)</span>
+      </div>
+      <div class="stage-box" id="prevBox" style="display:none;">
+        <canvas id="bigPrev"></canvas>
+        <span>v4 (Referencia previa)</span>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button id="btnPause">Pausar</button>
+      <button id="btnGrid">Cuadrícula</button>
+      <button id="btnSilhouette">Silueta</button>
+      <button id="btnCompare">Comparar v4 vs v5</button>
+    </div>
+
+    <div class="speed-ctrl">
+      <label for="speedRange">Velocidad Idle:</label>
+      <input id="speedRange" type="range" min="4" max="16" value="9">
+      <span id="speedVal">9 FPS</span>
+    </div>
+
+    <div class="real-row">
+      <canvas id="real"></canvas>
+      <div>
+        <strong style="font-size:13px; color:#fff;">Escala Nativa 1:1 (96×96 px)</strong>
+        <p style="margin:4px 0 0; font-size:12px; color:var(--muted); line-height:1.45;">
+          Verificación de legibilidad en juego: cejas marcadas, ojos ámbar con cuenca definida, hocico separado del cráneo y silueta limpia.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- COLUMNA DERECHA: FOTOGRAMAS Y EXPORTACIÓN -->
+  <aside class="card">
+    <h2>Ciclo Idle de 8 Fotogramas + Parpadeo (clic para fijar)</h2>
+    <div class="frames-grid" id="framesGrid"></div>
+
+    <h2 style="margin-top:16px;">
+      <span>Exportación de Producción</span>
+      <span id="status"></span>
+    </h2>
+    <div class="export-grid">
+      <button class="primary" id="expPng">Exportar PNG (96×96)</button>
+      <button class="primary" id="expSheet">Exportar Spritesheet</button>
+      <button class="primary" id="expGif">Exportar GIF Animado</button>
+      <button id="expJson">Descargar JSON</button>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px;">
+      <span style="font-size:11.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.08em;">Matriz JSON (96×96)</span>
+      <button id="copyJson" style="padding:4px 9px; font-size:11px;">Copiar JSON</button>
+    </div>
+    <textarea id="mapJson" readonly spellcheck="false"></textarea>
+
+    <div class="notes">
+      <strong>Claves de la reconstrucción anatómica v5:</strong>
+      <ul>
+        <li><b>Cráneo y Cejas:</b> Frente inclinada en 3/4 con arcos superciliares prominentes que proyectan sombra directa sobre la cuenca ocular.</li>
+        <li><b>Hocico y Mandíbula:</b> Puente nasal definido con plano superior iluminado, fosa nasal esculpida, labio superior curvo y mandíbula inferior articulada.</li>
+        <li><b>Ojos Expresivos:</b> Cuenca oscura, párpado superior firme, esclerótica lateral acotada, iris ámbar de dos tonos y brillo especular intencional.</li>
+        <li><b>Ciclo Idle de 8 Frames:</b> Desfase orgánico entre tórax, cabeza, brazos, cola y lenguas de fuego independientes.</li>
+      </ul>
+    </div>
+  </aside>
+</main>
+
+<script>
+const N = 96;
+
+/* ============================================================================
+   1. DEFINICIÓN DE PALETA (Hue-shifting controlado, 21 colores intencionales)
+   ============================================================================ */
+const PALETTE = {
+  // Contorno y oclusión
+  O: "#230a12", // contorno en sombra profunda
+  o: "#45131d", // línea interna / cuenca ocular / pliegues
+  u: "#7c261c", // contorno iluminado (sel-out cálido)
+
+  // Piel naranja (5 tonos + brillo especular)
+  H: "#ffdf8e", // brillo máximo (puente nasal, frente, cresta hombro)
+  l: "#ffab4a", // luz directa
+  q: "#f58531", // transición luz-base
+  b: "#e35c1e", // naranja base vibrante
+  d: "#b3351d", // sombra media rojiza
+  e: "#781c24", // sombra profunda vino-púrpura
+
+  // Vientre crema (4 tonos)
+  W: "#fff7e0", // brillo vientre
+  B: "#ffdba1", // crema base
+  c: "#d9935f", // sombra vientre
+  C: "#ab613c", // pliegue abdominal
+
+  // Fuego (5 temperaturas)
+  K: "#ffffff", // núcleo incandescente
+  Y: "#ffe147", // amarillo vivo
+  f: "#ff921c", // naranja fuego
+  F: "#e63919", // bermellón intenso
+  R: "#a8181c", // punta carmesí
+
+  // Ojos, boca y garras
+  w: "#ffffff", // esclerótica / brillo especular
+  s: "#b8c7d9", // sombra de párpado sobre esclerótica
+  I: "#f2911d", // iris ámbar iluminado
+  i: "#bd4611", // iris ámbar profundo
+  p: "#1b0910", // pupila
+  m: "#54111e", // interior boca
+  t: "#eb5c6e", // lengua
+  k: "#fff2d4", // garra marfil
+  g: "#c79e6b", // sombra garra
+};
+
+/* ============================================================================
+   2. MOTOR DE CONSTRUCCIÓN POR PLANOS Y POLÍGONOS ANATÓMICOS
+   Evita esferas matemáticas; construye facetas, arcos y clústeres limpios.
+   ============================================================================ */
+class PixelBuffer {
+  constructor(size = N) {
+    this.n = size;
+    this.grid = Array.from({ length: size }, () => Array(size).fill("."));
+    this.z = Array.from({ length: size }, () => Array(size).fill(-999));
+  }
+
+  set(x, y, ch, depth = 0) {
+    x = Math.round(x);
+    y = Math.round(y);
+    if (x >= 0 && x < this.n && y >= 0 && y < this.n && depth >= this.z[y][x]) {
+      this.grid[y][x] = ch;
+      this.z[y][x] = depth;
+    }
+  }
+
+  get(x, y) {
+    x = Math.round(x);
+    y = Math.round(y);
+    if (x < 0 || x >= this.n || y < 0 || y >= this.n) return ".";
+    return this.grid[y][x];
+  }
+
+  // Rellena un polígono convexo/cóncavo definido por vértices [x, y]
+  fillPoly(pts, ch, depth = 0) {
+    let minY = this.n, maxY = 0;
+    for (const [, y] of pts) {
+      if (y < minY) minY = Math.floor(y);
+      if (y > maxY) maxY = Math.ceil(y);
+    }
+    minY = Math.max(0, minY);
+    maxY = Math.min(this.n - 1, maxY);
+
+    for (let y = minY; y <= maxY; y++) {
+      const nodes = [];
+      let j = pts.length - 1;
+      for (let i = 0; i < pts.length; i++) {
+        const yi = pts[i][1], yj = pts[j][1];
+        const xi = pts[i][0], xj = pts[j][0];
+        if ((yi < y + 0.5 && yj >= y + 0.5) || (yj < y + 0.5 && yi >= y + 0.5)) {
+          nodes.push(xi + ((y + 0.5 - yi) / (yj - yi)) * (xj - xi));
+        }
+        j = i;
+      }
+      nodes.sort((a, b) => a - b);
+      for (let i = 0; i < nodes.length; i += 2) {
+        if (i + 1 >= nodes.length) break;
+        const xStart = Math.max(0, Math.round(nodes[i]));
+        const xEnd = Math.min(this.n - 1, Math.round(nodes[i + 1]));
+        for (let x = xStart; x <= xEnd; x++) {
+          this.set(x, y, ch, depth);
+        }
+      }
+    }
+  }
+
+  // Traza una línea pixel-perfect de grosor configurable
+  drawLine(x0, y0, x1, y1, ch, depth = 0, thick = 1) {
+    x0 = Math.round(x0); y0 = Math.round(y0);
+    x1 = Math.round(x1); y1 = Math.round(y1);
+    const dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+    const dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+    let err = dx + dy;
+    while (true) {
+      this.set(x0, y0, ch, depth);
+      if (thick > 1) {
+        this.set(x0 + 1, y0, ch, depth);
+        this.set(x0, y0 + 1, ch, depth);
+      }
+      if (x0 === x1 && y0 === y1) break;
+      const e2 = 2 * err;
+      if (e2 >= dy) { err += dy; x0 += sx; }
+      if (e2 <= dx) { err += dx; y0 += sy; }
+    }
+  }
+
+  // Cápsula anatómica (para extremidades y cola con grosor variable)
+  fillCapsule(x0, y0, x1, y1, r0, r1, ch, depth = 0) {
+    const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1) * 2;
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps;
+      const cx = x0 + (x1 - x0) * t;
+      const cy = y0 + (y1 - y0) * t;
+      const r = r0 + (r1 - r0) * t;
+      const r2 = r * r;
+      for (let dy = -Math.ceil(r); dy <= Math.ceil(r); dy++) {
+        for (let dx = -Math.ceil(r); dx <= Math.ceil(r); dx++) {
+          if (dx * dx + dy * dy <= r2) {
+            this.set(cx + dx, cy + dy, ch, depth);
+          }
+        }
+      }
+    }
+  }
+
+  toRows() {
+    return this.grid.map(r => r.join(""));
+  }
+}
+
+/* ============================================================================
+   3. CONSTRUCCIÓN DE LA CABEZA (PRIORIDAD ABSOLUTA: CRÁNEO, CEJAS, HOCICO, OJOS)
+   ============================================================================ */
+function buildHead(pb, ox, oy, frameIdx, blink) {
+  // --- A. Cresta de fuego cefálica (3 lenguas orgánicas detrás del cráneo) ---
+  const crestShift = [0, 0, 1, 1, 0, -1, -1, 0][frameIdx];
+  const tipH = [0, -1, -2, -1, 0, 1, 0, 0][frameIdx];
+
+  // Lengua central principal
+  pb.fillPoly([
+    [ox + 42, oy + 20],
+    [ox + 45 + crestShift, oy + 8 + tipH],
+    [ox + 48 + crestShift, oy + 11 + tipH],
+    [ox + 51, oy + 20]
+  ], "F", 12);
+  pb.fillPoly([
+    [ox + 44, oy + 20],
+    [ox + 46 + crestShift, oy + 12 + tipH],
+    [ox + 49, oy + 20]
+  ], "f", 12.2);
+  pb.drawLine(ox + 46, oy + 19, ox + 46 + crestShift, oy + 15 + tipH, "Y", 12.4);
+
+  // Lengua secundaria izquierda y derecha
+  pb.fillPoly([[ox + 38, oy + 21], [ox + 39 - crestShift, oy + 13], [ox + 43, oy + 20]], "F", 11.8);
+  pb.fillPoly([[ox + 50, oy + 21], [ox + 54 + crestShift, oy + 14], [ox + 55, oy + 22]], "F", 11.8);
+
+  // --- B. Estructura craneal facetada (no es un círculo) ---
+  // Silueta base del cráneo + pómulos + mandíbula
+  pb.fillPoly([
+    [ox + 35, oy + 20], // coronilla izq
+    [ox + 53, oy + 19], // coronilla der
+    [ox + 62, oy + 24], // sien derecha
+    [ox + 66, oy + 34], // pómulo derecho
+    [ox + 64, oy + 44], // ángulo mandíbula derecha
+    [ox + 53, oy + 51], // base mandíbula
+    [ox + 34, oy + 51], // mentón
+    [ox + 26, oy + 45], // punta hocico inferior
+    [ox + 25, oy + 38], // punta hocico superior
+    [ox + 29, oy + 33], // puente nasal
+    [ox + 30, oy + 25], // arco superciliar izquierdo
+  ], "b", 15);
+
+  // Plano superior iluminado de la frente (define volumen craneal)
+  pb.fillPoly([
+    [ox + 36, oy + 20],
+    [ox + 52, oy + 20],
+    [ox + 58, oy + 24],
+    [ox + 52, oy + 27],
+    [ox + 36, oy + 26],
+    [ox + 32, oy + 23]
+  ], "l", 15.2);
+  pb.fillPoly([
+    [ox + 38, oy + 21],
+    [ox + 49, oy + 21],
+    [ox + 46, oy + 24],
+    [ox + 36, oy + 24]
+  ], "H", 15.4);
+
+  // Sombra lateral derecha del cráneo y sien (volumen 3D)
+  pb.fillPoly([
+    [ox + 59, oy + 24],
+    [ox + 62, oy + 25],
+    [ox + 66, oy + 34],
+    [ox + 64, oy + 44],
+    [ox + 55, oy + 50],
+    [ox + 56, oy + 42],
+    [ox + 60, oy + 33]
+  ], "d", 15.3);
+  pb.fillPoly([
+    [ox + 63, oy + 33],
+    [ox + 66, oy + 35],
+    [ox + 64, oy + 44],
+    [ox + 58, oy + 49],
+    [ox + 60, oy + 42]
+  ], "e", 15.5);
+
+  // --- C. Arcos superciliares / Cejas integradas al cráneo ---
+  // Ceja izquierda (en perspectiva 3/4, inclinación segura y amigable)
+  pb.fillPoly([
+    [ox + 29, oy + 27],
+    [ox + 34, oy + 25],
+    [ox + 41, oy + 27],
+    [ox + 41, oy + 29],
+    [ox + 33, oy + 28],
+    [ox + 28, oy + 29]
+  ], "q", 18);
+  pb.drawLine(ox + 33, oy + 25, ox + 39, oy + 26, "l", 18.2);
+  // Sombra proyectada por la ceja izquierda sobre la cuenca ocular
+  pb.fillPoly([
+    [ox + 29, oy + 29],
+    [ox + 41, oy + 29],
+    [ox + 40, oy + 31],
+    [ox + 29, oy + 31]
+  ], "d", 18.3);
+
+  // Ceja derecha (más amplia y expresiva)
+  pb.fillPoly([
+    [ox + 47, oy + 27],
+    [ox + 54, oy + 25],
+    [ox + 61, oy + 27],
+    [ox + 61, oy + 29],
+    [ox + 54, oy + 28],
+    [ox + 47, oy + 29]
+  ], "q", 18);
+  pb.drawLine(ox + 49, oy + 26, ox + 57, oy + 25, "l", 18.2);
+  // Sombra proyectada por la ceja derecha
+  pb.fillPoly([
+    [ox + 47, oy + 29],
+    [ox + 61, oy + 29],
+    [ox + 60, oy + 31],
+    [ox + 48, oy + 31]
+  ], "d", 18.3);
+
+  // Entrecejo (pliegue sutil entre ambas cejas)
+  pb.drawLine(ox + 43, oy + 27, ox + 44, oy + 30, "d", 17.5);
+
+  // --- D. Ojos expresivos dentro de su cuenca ocular ---
+  if (blink) {
+    // Ojo izquierdo cerrado
+    pb.drawLine(ox + 30, oy + 35, ox + 34, oy + 36, "o", 20);
+    pb.drawLine(ox + 34, oy + 36, ox + 39, oy + 35, "o", 20);
+    pb.drawLine(ox + 31, oy + 36, ox + 38, oy + 36, "d", 19.8);
+    // Ojo derecho cerrado
+    pb.drawLine(ox + 49, oy + 35, ox + 54, oy + 36, "o", 20);
+    pb.drawLine(ox + 54, oy + 36, ox + 59, oy + 35, "o", 20);
+    pb.drawLine(ox + 50, oy + 36, ox + 58, oy + 36, "d", 19.8);
+  } else {
+    // OJO IZQUIERDO (3/4 perfil, 8×9 px)
+    pb.fillPoly([[ox + 30, oy + 31], [ox + 39, oy + 31], [ox + 39, oy + 39], [ox + 30, oy + 39]], "o", 19);
+    // Esclerótica acotada al borde izquierdo
+    pb.fillPoly([[ox + 30, oy + 32], [ox + 32, oy + 32], [ox + 32, oy + 38], [ox + 30, oy + 38]], "w", 19.2);
+    pb.drawLine(ox + 30, oy + 32, ox + 32, oy + 32, "s", 19.3); // sombra de párpado
+    // Iris ámbar
+    pb.fillPoly([[ox + 33, oy + 32], [ox + 38, oy + 32], [ox + 38, oy + 38], [ox + 33, oy + 38]], "i", 19.2);
+    pb.fillPoly([[ox + 33, oy + 36], [ox + 38, oy + 36], [ox + 38, oy + 38], [ox + 33, oy + 38]], "I", 19.3);
+    // Pupila
+    pb.fillPoly([[ox + 34, oy + 33], [ox + 36, oy + 33], [ox + 36, oy + 37], [ox + 34, oy + 37]], "p", 19.4);
+    // Párpado superior firme (da carácter y seguridad)
+    pb.drawLine(ox + 30, oy + 31, ox + 39, oy + 31, "o", 19.6);
+    // Brillo especular intencional
+    pb.set(ox + 32, oy + 33, "w", 19.8);
+    pb.set(ox + 33, oy + 33, "w", 19.8);
+    pb.set(ox + 32, oy + 34, "w", 19.8);
+    pb.set(ox + 36, oy + 37, "w", 19.8); // reflejo inferior
+    // Borde inferior del párpado (volumen de mejilla)
+    pb.drawLine(ox + 30, oy + 39, ox + 38, oy + 39, "q", 19.6);
+
+    // OJO DERECHO (frontal-3/4, 10×9 px)
+    pb.fillPoly([[ox + 49, oy + 31], [ox + 59, oy + 31], [ox + 59, oy + 39], [ox + 49, oy + 39]], "o", 19);
+    // Esclerótica acotada al borde derecho
+    pb.fillPoly([[ox + 57, oy + 32], [ox + 59, oy + 32], [ox + 59, oy + 38], [ox + 57, oy + 38]], "w", 19.2);
+    pb.drawLine(ox + 57, oy + 32, ox + 59, oy + 32, "s", 19.3);
+    // Iris ámbar
+    pb.fillPoly([[ox + 50, oy + 32], [ox + 56, oy + 32], [ox + 56, oy + 38], [ox + 50, oy + 38]], "i", 19.2);
+    pb.fillPoly([[ox + 50, oy + 36], [ox + 56, oy + 36], [ox + 56, oy + 38], [ox + 50, oy + 38]], "I", 19.3);
+    // Pupila
+    pb.fillPoly([[ox + 52, oy + 33], [ox + 55, oy + 33], [ox + 55, oy + 37], [ox + 52, oy + 37]], "p", 19.4);
+    // Párpado superior
+    pb.drawLine(ox + 49, oy + 31, ox + 59, oy + 31, "o", 19.6);
+    // Brillo especular
+    pb.set(ox + 51, oy + 33, "w", 19.8);
+    pb.set(ox + 52, oy + 33, "w", 19.8);
+    pb.set(ox + 51, oy + 34, "w", 19.8);
+    pb.set(ox + 55, oy + 37, "w", 19.8);
+    // Párpado inferior
+    pb.drawLine(ox + 50, oy + 39, ox + 59, oy + 39, "q", 19.6);
+  }
+
+  // --- E. Hocico esculpido (Puente nasal, punta, fosas nasales, mejilla y mandíbula) ---
+  // Plano superior del puente nasal (iluminado)
+  pb.fillPoly([
+    [ox + 38, oy + 35],
+    [ox + 44, oy + 35],
+    [ox + 35, oy + 40],
+    [ox + 26, oy + 39],
+    [ox + 29, oy + 35]
+  ], "l", 20.5);
+  pb.drawLine(ox + 28, oy + 37, ox + 38, oy + 36, "H", 20.7);
+
+  // Volumen lateral del hocico y labio superior
+  pb.fillPoly([
+    [ox + 25, oy + 39],
+    [ox + 46, oy + 39],
+    [ox + 51, oy + 43],
+    [ox + 45, oy + 46],
+    [ox + 27, oy + 44],
+    [ox + 25, oy + 41]
+  ], "b", 20.2);
+
+  // Sombra bajo la punta del hocico (separa el hocico de la mandíbula)
+  pb.drawLine(ox + 26, oy + 43, ox + 33, oy + 44, "d", 20.4);
+
+  // Fosas nasales esculpidas con luz en el borde
+  pb.set(ox + 30, oy + 39, "o", 21);
+  pb.set(ox + 31, oy + 40, "o", 21);
+  pb.set(ox + 30, oy + 38, "H", 21); // brillo en aleta nasal izq
+
+  pb.set(ox + 38, oy + 39, "o", 21);
+  pb.set(ox + 39, oy + 40, "o", 21);
+  pb.set(ox + 38, oy + 38, "l", 21); // brillo en aleta nasal der
+
+  // Mejilla redondeada derecha (conecta hocico con cráneo)
+  pb.fillPoly([
+    [ox + 48, oy + 40],
+    [ox + 58, oy + 40],
+    [ox + 59, oy + 45],
+    [ox + 51, oy + 47]
+  ], "q", 17);
+
+  // --- F. Boca y Mandíbula Inferior Articulada ---
+  // Línea de sonrisa natural con comisura marcada
+  pb.drawLine(ox + 28, oy + 44, ox + 36, oy + 45, "o", 21);
+  pb.drawLine(ox + 36, oy + 45, ox + 47, oy + 44, "o", 21);
+  pb.set(ox + 48, oy + 43, "o", 21); // comisura sonrisa
+
+  // Interior de la boca abierta (sonrisa segura)
+  pb.fillPoly([
+    [ox + 31, oy + 45],
+    [ox + 46, oy + 45],
+    [ox + 44, oy + 48],
+    [ox + 33, oy + 48]
+  ], "m", 20.8);
+  // Lengua
+  pb.fillPoly([
+    [ox + 35, oy + 47],
+    [ox + 42, oy + 47],
+    [ox + 41, oy + 48],
+    [ox + 35, oy + 48]
+  ], "t", 20.9);
+  // Colmillos pequeños integrados al labio superior (no flotantes)
+  pb.set(ox + 32, oy + 45, "w", 21.1);
+  pb.set(ox + 44, oy + 45, "w", 21.1);
+
+  // Mandíbula inferior y mentón con sombra de oclusión
+  pb.fillPoly([
+    [ox + 31, oy + 48],
+    [ox + 46, oy + 48],
+    [ox + 49, oy + 51],
+    [ox + 34, oy + 51]
+  ], "b", 20.5);
+  pb.drawLine(ox + 33, oy + 49, ox + 45, oy + 49, "q", 20.6); // labio inferior
+  // Sombra proyectada por la cabeza sobre el cuello
+  pb.drawLine(ox + 34, oy + 52, ox + 55, oy + 52, "e", 22);
+  pb.drawLine(ox + 36, oy + 53, ox + 53, oy + 53, "o", 22);
+}
+
+/* ============================================================================
+   4. CONSTRUCCIÓN DEL CUERPO, EXTREMIDADES, COLA Y FUEGO
+   ============================================================================ */
+function buildFrame(frameIdx, blink = false) {
+  const pb = new PixelBuffer(N);
+
+  // Desfases orgánicos para ciclo Idle de 8 fotogramas
+  const chestY = [0, 0, 1, 1, 1, 0, 0, 0][frameIdx];
+  const headY  = [0, 0, 0, 1, 1, 1, 0, 0][frameIdx];
+  const headX  = [0, 0, 0, 0, 0, 0, 0, 0][frameIdx];
+  const armSwing = [0, 0, 1, 1, 0, 0, -1, 0][frameIdx];
+  const tailWag  = [0, 1, 2, 1, 0, -1, -2, -1][frameIdx];
+
+  // --- A. COLA CON CONTINUIDAD ANATÓMICA ---
+  const tailTipX = 16 + tailWag;
+  const tailTipY = 59 + Math.round(tailWag * 0.4);
+  // Segmentos de la cola desde la cadera hasta la punta
+  pb.fillCapsule(36, 74 + chestY, 24, 72 + chestY, 7.2, 5.2, "b", 4);
+  pb.fillCapsule(36, 76 + chestY, 24, 74 + chestY, 6.2, 4.5, "d", 4.1);
+  pb.fillCapsule(24, 72 + chestY, tailTipX, tailTipY, 5.0, 2.8, "b", 4.2);
+  pb.fillCapsule(24, 73 + chestY, tailTipX + 1, tailTipY + 1, 4.0, 2.2, "d", 4.3);
+  pb.drawLine(34, 70 + chestY, 20, 67 + chestY, "l", 4.4); // luz dorsal en la cola
+
+  // --- B. LLAMA ORGÁNICA CON LENGUAS INDEPENDIENTES (8 fotogramas) ---
+  const fx = tailTipX - 1;
+  const fy = tailTipY - 2;
+  const tongue1 = [0, -2, -4, -3, -1, 1, 2, 1][frameIdx];
+  const tongue2 = [2, 0, -2, -3, -2, 0, 3, 3][frameIdx];
+  const sideL   = [-1, -2, -1, 0, 1, 0, -1, -1][frameIdx];
+  const sideR   = [1, 0, -1, -2, -1, 1, 2, 1][frameIdx];
+
+  // Cuerpo exterior bermellón (silueta irregular con 3 puntas)
+  pb.fillPoly([
+    [fx - 4, fy + 3],
+    [fx - 9 + sideL, fy - 7],
+    [fx - 7 + sideL, fy - 17],
+    [fx - 4 + tongue2, fy - 25], // lengua izquierda
+    [fx - 2, fy - 19],
+    [fx + tongue1, fy - 33],     // lengua central alta
+    [fx + 3, fy - 21],
+    [fx + 6 + sideR, fy - 24],   // lengua derecha
+    [fx + 8 + sideR, fy - 12],
+    [fx + 6, fy + 2]
+  ], "F", 5);
+
+  // Puntas rojo carmesí en extremos superiores
+  pb.drawLine(fx + tongue1, fy - 31, fx + tongue1, fy - 34, "R", 5.1);
+  pb.drawLine(fx - 4 + tongue2, fy - 24, fx - 4 + tongue2, fy - 26, "R", 5.1);
+
+  // Capa media naranja dorado
+  pb.fillPoly([
+    [fx - 3, fy + 2],
+    [fx - 6 + sideL * 0.5, fy - 8],
+    [fx - 3 + tongue2 * 0.5, fy - 18],
+    [fx + tongue1 * 0.5, fy - 23],
+    [fx + 4 + sideR * 0.5, fy - 15],
+    [fx + 4, fy + 1]
+  ], "f", 5.2);
+
+  // Núcleo amarillo vivo
+  pb.fillPoly([
+    [fx - 2, fy + 1],
+    [fx - 3, fy - 7],
+    [fx, fy - 14],
+    [fx + 2, fy - 7],
+    [fx + 2, fy + 1]
+  ], "Y", 5.3);
+
+  // Corazón incandescente blanco
+  pb.fillPoly([
+    [fx - 1, fy],
+    [fx - 1, fy - 5],
+    [fx + 1, fy - 5],
+    [fx + 1, fy]
+  ], "K", 5.4);
+
+  // Chispas dinámicas independientes
+  const sparkA = [[fx - 6, fy - 28], [fx - 7, fy - 31], [fx - 6, fy - 34], [fx - 5, fy - 37],
+                  [fx + 5, fy - 26], [fx + 6, fy - 29], [fx + 5, fy - 32], [fx + 4, fy - 35]][frameIdx];
+  pb.set(sparkA[0], sparkA[1], frameIdx % 2 === 0 ? "Y" : "F", 5.5);
+
+  // --- C. BRAZO IZQUIERDO (al fondo, articulado al hombro izquierdo) ---
+  const laY = 55 + chestY - armSwing;
+  pb.fillCapsule(31, laY, 24, laY + 10, 4.5, 3.6, "d", 6);
+  pb.fillCapsule(30, laY + 1, 23, laY + 11, 3.5, 2.8, "e", 6.1);
+  // Garras brazo izquierdo
+  pb.set(21, laY + 12, "k", 6.2); pb.set(21, laY + 13, "g", 6.2);
+  pb.set(24, laY + 13, "k", 6.2); pb.set(24, laY + 14, "g", 6.2);
+
+  // --- D. PIERNAS Y PIES PLANTADOS (peso equilibrado) ---
+  // Pierna derecha (atrás)
+  pb.fillCapsule(56, 71 + chestY * 0.5, 59, 82, 7.2, 6.0, "d", 7);
+  pb.fillCapsule(58, 72 + chestY * 0.5, 61, 82, 5.5, 4.8, "e", 7.1);
+  // Pie derecho
+  pb.fillPoly([
+    [53, 81], [65, 81], [67, 86], [52, 86]
+  ], "d", 7.2);
+  // 3 garras pie derecho
+  [54, 59, 64].forEach((gx, idx) => {
+    pb.set(gx, 87, "k", 7.3);
+    pb.set(gx, 88, "g", 7.3);
+    if (idx < 2) pb.drawLine(gx + 2, 83, gx + 2, 86, "o", 7.3);
+  });
+
+  // Pierna izquierda (adelante, soporta peso principal)
+  pb.fillCapsule(37, 71 + chestY * 0.5, 36, 83, 8.5, 7.2, "b", 10);
+  pb.fillCapsule(35, 71 + chestY * 0.5, 34, 82, 6.2, 5.2, "q", 10.1);
+  pb.fillCapsule(40, 73 + chestY * 0.5, 40, 83, 5.2, 4.6, "d", 10.1);
+  // Pie izquierdo ancho y firme
+  pb.fillPoly([
+    [27, 82], [44, 82], [45, 88], [26, 88]
+  ], "b", 10.2);
+  pb.drawLine(28, 83, 42, 83, "l", 10.3);
+  pb.drawLine(27, 88, 44, 88, "d", 10.3);
+  // 3 garras pie izquierdo
+  [28, 35, 42].forEach((gx, idx) => {
+    pb.fillPoly([[gx - 1, 89], [gx + 1, 89], [gx, 91]], "k", 10.4);
+    pb.set(gx, 91, "g", 10.4);
+    if (idx < 2) pb.drawLine(gx + 3, 84, gx + 3, 88, "o", 10.4);
+  });
+
+  // --- E. TORSO COMPACTO Y ROBUSTO + VIENTRE CREMA ---
+  pb.fillPoly([
+    [35, 51 + chestY], // cuello izq
+    [55, 51 + chestY], // cuello der
+    [62, 61 + chestY], // hombro der
+    [61, 74 + chestY], // cadera der
+    [51, 79 + chestY], // entrepierna
+    [34, 77 + chestY], // cadera izq
+    [31, 63 + chestY]  // costado izq
+  ], "b", 8);
+
+  // Luz cálida rebotada desde la llama sobre costado izquierdo
+  pb.fillPoly([
+    [31, 60 + chestY],
+    [35, 58 + chestY],
+    [35, 74 + chestY],
+    [32, 72 + chestY]
+  ], "l", 8.2);
+
+  // Sombra derecha del torso
+  pb.fillPoly([
+    [55, 52 + chestY],
+    [62, 61 + chestY],
+    [61, 74 + chestY],
+    [53, 78 + chestY],
+    [55, 65 + chestY]
+  ], "d", 8.2);
+
+  // Parche crema del vientre (integrado anatómicamente al pecho)
+  pb.fillPoly([
+    [38, 55 + chestY],
+    [50, 55 + chestY],
+    [54, 65 + chestY],
+    [51, 75 + chestY],
+    [40, 75 + chestY],
+    [36, 65 + chestY]
+  ], "B", 8.5);
+  pb.fillPoly([
+    [39, 57 + chestY],
+    [46, 57 + chestY],
+    [47, 66 + chestY],
+    [39, 66 + chestY]
+  ], "W", 8.6);
+  // Sombra inferior del vientre y pliegues ventrales sutiles
+  pb.fillPoly([
+    [38, 72 + chestY],
+    [52, 72 + chestY],
+    [50, 76 + chestY],
+    [40, 76 + chestY]
+  ], "c", 8.6);
+  pb.drawLine(38, 63 + chestY, 51, 63 + chestY, "c", 8.7);
+  pb.drawLine(38, 69 + chestY, 51, 69 + chestY, "c", 8.7);
+
+  // --- F. BRAZO DERECHO (adelantado, marcando actitud) ---
+  const raY = 56 + chestY + armSwing;
+  pb.fillCapsule(60, raY, 67, raY + 12, 6.2, 4.8, "b", 11);
+  pb.fillCapsule(61, raY, 68, raY + 9, 4.2, 3.2, "l", 11.1);
+  pb.fillCapsule(59, raY + 3, 65, raY + 13, 4.0, 3.5, "d", 11.1);
+  // Pliegue de axila / unión hombro-torso
+  pb.drawLine(58, raY + 1, 58, raY + 7, "o", 11.2);
+  // 3 garras mano derecha
+  [[63, raY + 14], [66, raY + 15], [69, raY + 13]].forEach(([gx, gy]) => {
+    pb.set(gx, gy, "k", 11.3);
+    pb.set(gx, gy + 1, "g", 11.3);
+  });
+
+  // --- G. CABEZA RECONSTRUIDA (con desfase de animación) ---
+  buildHead(pb, headX, headY, frameIdx, blink);
+
+  return pb.toRows();
+}
+
+/* ============================================================================
+   5. RENDERIZADO CON SEL-OUT (CONTORNO SELECTIVO DE 1 PX)
+   ============================================================================ */
+function renderRowsToCanvas(rows, palette = PALETTE, silhouette = false) {
+  const raw = document.createElement("canvas");
+  raw.width = raw.height = N;
+  const rg = raw.getContext("2d");
+
+  for (let y = 0; y < N; y++) {
+    const row = rows[y];
+    for (let x = 0; x < N; x++) {
+      const ch = row[x];
+      if (!ch || ch === ".") continue;
+      rg.fillStyle = silhouette ? "#7cc0ff" : (palette[ch] || "#ff00ff");
+      rg.fillRect(x, y, 1, 1);
+    }
+  }
+
+  const src = rg.getImageData(0, 0, N, N).data;
+  const out = document.createElement("canvas");
+  out.width = out.height = N;
+  const og = out.getContext("2d");
+  const img = og.createImageData(N, N);
+  const d = img.data;
+
+  const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const i = (y * N + x) * 4;
+      if (src[i + 3] > 0) continue;
+
+      let lit = 0, shadow = 0;
+      for (const [dx, dy] of dirs) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue;
+        const j = (ny * N + nx) * 4;
+        if (src[j + 3] < 100) continue;
+        // Luz viene desde arriba-izquierda
+        if (dy > 0 || dx > 0) lit++;
+        else shadow++;
+      }
+
+      if (!lit && !shadow) continue;
+
+      if (silhouette) {
+        d[i] = 124; d[i + 1] = 192; d[i + 2] = 255; d[i + 3] = 255;
+      } else {
+        let r, g, b;
+        if (lit && !shadow) { r = 136; g = 42; b = 22; }       // sel-out iluminado
+        else if (shadow && !lit) { r = 32; g = 9; b = 17; }    // sel-out en sombra
+        else { r = 78; g = 22; b = 20; }                       // sel-out medio
+        d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255;
+      }
+    }
+  }
+
+  og.putImageData(img, 0, 0);
+  og.drawImage(raw, 0, 0);
+  return out;
+}
+
+/* ============================================================================
+   6. VERSIÓN PREVIA (v4) PARA COMPARACIÓN LADO A LADO
+   ============================================================================ */
+function buildV4Reference() {
+  const pb = new PixelBuffer(N);
+  // Representación simplificada de la v4 esférica para auditoría visual
+  pb.fillCapsule(31, 72, 17, 65, 5.5, 4.1, "b", 1);
+  for (let i = 0; i < 40; i++) {
+    const t = i / 39;
+    const sway = Math.sin(t * 5) * (1.5 + t * 2.5);
+    pb.fillCapsule(15 - t * 2 + sway, 65 - i, 15 - t * 2 + sway, 65 - i, (1 - t) * 9, (1 - t) * 9, t < 0.6 ? "f" : "F", 2);
+  }
+  pb.fillCapsule(47, 65, 47, 65, 17, 16, "b", 5);
+  pb.fillCapsule(44, 67, 44, 67, 11.5, 11.5, "B", 6);
+  pb.fillCapsule(36, 76, 36, 83, 9, 8, "b", 7);
+  pb.fillCapsule(60, 75, 60, 82, 7.5, 7, "d", 4);
+  pb.fillCapsule(67, 61, 67, 61, 7, 11, "b", 8);
+  // Cabeza ovalada v4
+  pb.fillCapsule(46.5, 36, 46.5, 36, 19.5, 15.5, "b", 10);
+  pb.fillCapsule(40.5, 43.5, 40.5, 43.5, 14, 8.8, "q", 11);
+  pb.fillPoly([[30, 31], [39, 31], [39, 40], [30, 40]], "i", 12);
+  pb.fillPoly([[33, 33], [36, 33], [36, 38], [33, 38]], "p", 13);
+  pb.fillPoly([[51, 31], [59, 31], [59, 40], [51, 40]], "i", 12);
+  pb.fillPoly([[53, 33], [56, 33], [56, 38], [53, 38]], "p", 13);
+  return renderRowsToCanvas(pb.toRows(), PALETTE, false);
+}
+
+/* ============================================================================
+   7. GENERACIÓN DE FOTOGRAMAS Y ESTADO DE LA APLICACIÓN
+   ============================================================================ */
+const FRAMES = Array.from({ length: 8 }, (_, i) => buildFrame(i, false));
+const BLINK_FRAME = buildFrame(0, true);
+const v4Canvas = buildV4Reference();
+
+let state = {
+  paused: false,
+  grid: false,
+  silhouette: false,
+  compare: false,
+  fps: 9,
+  lockedFrame: null, // null = automático, 0..8 = frame fijo
+  currentIdx: 0
+};
+
+let renderedFrames = [];
+let renderedBlink = null;
+
+function rebuildCanvases() {
+  renderedFrames = FRAMES.map(rows => renderRowsToCanvas(rows, PALETTE, state.silhouette));
+  renderedBlink = renderRowsToCanvas(BLINK_FRAME, PALETTE, state.silhouette);
+
+  // Actualizar miniaturas de los 8 frames + parpadeo
+  const gridEl = document.getElementById("framesGrid");
+  gridEl.innerHTML = "";
+  const all = [...renderedFrames, renderedBlink];
+  all.forEach((cv, idx) => {
+    const item = document.createElement("div");
+    item.className = "frame-item" + (state.lockedFrame === idx ? " current" : "");
+    const thumb = document.createElement("canvas");
+    thumb.width = thumb.height = N;
+    thumb.getContext("2d").drawImage(cv, 0, 0);
+    const label = document.createElement("small");
+    label.textContent = idx < 8 ? `Idle ${idx + 1}` : "Parpadeo";
+    item.appendChild(thumb);
+    item.appendChild(label);
+    item.addEventListener("click", () => {
+      if (state.lockedFrame === idx) {
+        state.lockedFrame = null;
+        state.paused = false;
+        document.getElementById("btnPause").textContent = "Pausar";
+        document.getElementById("btnPause").classList.remove("active");
+      } else {
+        state.lockedFrame = idx;
+        state.paused = true;
+        document.getElementById("btnPause").textContent = "Reanudar";
+        document.getElementById("btnPause").classList.add("active");
+      }
+      rebuildCanvases();
+      drawMain();
+    });
+    gridEl.appendChild(item);
+  });
+
+  // Actualizar vista 1:1
+  const real = document.getElementById("real");
+  real.width = real.height = N;
+  const rctx = real.getContext("2d");
+  rctx.clearRect(0, 0, N, N);
+  rctx.drawImage(renderedFrames[0], 0, 0);
+
+  // Actualizar comparación v4
+  const bigPrev = document.getElementById("bigPrev");
+  bigPrev.width = bigPrev.height = 220;
+  const pctx = bigPrev.getContext("2d");
+  pctx.imageSmoothingEnabled = false;
+  pctx.clearRect(0, 0, 220, 220);
+  pctx.drawImage(v4Canvas, 0, 0, 220, 220);
+}
+
+const big = document.getElementById("big");
+big.width = big.height = 384;
+const bg = big.getContext("2d");
+
+function drawMain() {
+  const size = state.compare ? 230 : 384;
+  if (big.width !== size) {
+    big.width = big.height = size;
+  }
+  const activeCanvas = state.currentIdx === 8 ? renderedBlink : renderedFrames[state.currentIdx];
+
+  bg.clearRect(0, 0, size, size);
+  bg.imageSmoothingEnabled = false;
+  bg.drawImage(activeCanvas, 0, 0, size, size);
+
+  if (state.grid) {
+    bg.strokeStyle = "rgba(136, 164, 192, 0.16)";
+    bg.lineWidth = 1;
+    const step = size / N;
+    for (let i = 1; i < N; i++) {
+      const p = Math.round(i * step) + 0.5;
+      bg.beginPath(); bg.moveTo(p, 0); bg.lineTo(p, size); bg.stroke();
+      bg.beginPath(); bg.moveTo(0, p); bg.lineTo(size, p); bg.stroke();
+    }
+  }
+
+  document.getElementById("frameLabel").textContent =
+    state.currentIdx === 8 ? "Parpadeo" : `Frame ${state.currentIdx + 1} / 8`;
+}
+
+let lastTime = 0;
+let acc = 0;
+let blinkTimer = 0;
+
+function loop(now) {
+  if (!lastTime) lastTime = now;
+  const dt = now - lastTime;
+  lastTime = now;
+
+  if (!state.paused && state.lockedFrame === null) {
+    acc += dt;
+    blinkTimer = (blinkTimer + dt) % 4000;
+    const frameDuration = 1000 / state.fps;
+    if (acc >= frameDuration) {
+      acc %= frameDuration;
+      const baseIdx = Math.floor((now / frameDuration) % 8);
+      state.currentIdx = (blinkTimer < 140) ? 8 : baseIdx;
+    }
+  } else if (state.lockedFrame !== null) {
+    state.currentIdx = state.lockedFrame;
+  }
+
+  drawMain();
+  requestAnimationFrame(loop);
+}
+
+/* ============================================================================
+   8. EXPORTACIÓN (PNG, SPRITESHEET, GIF LZW PURO Y JSON)
+   ============================================================================ */
+function notify(msg) {
+  const el = document.getElementById("status");
+  el.textContent = msg;
+  setTimeout(() => { if (el.textContent === msg) el.textContent = ""; }, 2600);
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// 8.1 Exportar PNG transparente (96×96)
+document.getElementById("expPng").addEventListener("click", () => {
+  const cv = renderRowsToCanvas(FRAMES[0], PALETTE, false);
+  cv.toBlob(blob => {
+    downloadBlob(blob, "brasal-v5-idle0-96x96.png");
+    notify("PNG 96×96 descargado");
+  }, "image/png");
+});
+
+// 8.2 Exportar Spritesheet horizontal (8 frames + parpadeo = 864×96)
+document.getElementById("expSheet").addEventListener("click", () => {
+  const allRows = [...FRAMES, BLINK_FRAME];
+  const sheet = document.createElement("canvas");
+  sheet.width = N * allRows.length;
+  sheet.height = N;
+  const sctx = sheet.getContext("2d");
+  sctx.imageSmoothingEnabled = false;
+  allRows.forEach((rows, idx) => {
+    const fc = renderRowsToCanvas(rows, PALETTE, false);
+    sctx.drawImage(fc, idx * N, 0);
+  });
+  sheet.toBlob(blob => {
+    downloadBlob(blob, "brasal-v5-spritesheet-9x96x96.png");
+    notify("Spritesheet (9 frames) descargado");
+  }, "image/png");
+});
+
+// 8.3 Codificador GIF89a LZW sin dependencias (con transparencia)
+function exportAnimatedGif(canvases, delayCs) {
+  const width = N, height = N;
+  // Construir tabla global de colores (máx 256, índice 0 = transparente)
+  const colorMap = new Map();
+  const paletteRGB = [[0, 0, 0]]; // índice 0 reservado para transparencia
+
+  const indexedFrames = canvases.map(cv => {
+    const data = cv.getContext("2d").getImageData(0, 0, width, height).data;
+    const pixels = new Uint8Array(width * height);
+    for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+      if (data[i + 3] < 128) {
+        pixels[p] = 0;
+      } else {
+        const key = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
+        let idx = colorMap.get(key);
+        if (idx === undefined) {
+          idx = paletteRGB.length;
+          if (idx < 256) {
+            colorMap.set(key, idx);
+            paletteRGB.push([data[i], data[i + 1], data[i + 2]]);
+          } else {
+            idx = 1;
+          }
+        }
+        pixels[p] = idx;
+      }
+    }
+    return pixels;
+  });
+
+  // Tamaño de tabla potencia de 2
+  let colorDepth = 1;
+  while ((1 << colorDepth) < paletteRGB.length) colorDepth++;
+  const tableSize = 1 << colorDepth;
+
+  const bytes = [];
+  const writeStr = s => { for (let i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i)); };
+  const writeU16 = v => { bytes.push(v & 0xff, (v >> 8) & 0xff); };
+
+  // Header GIF89a
+  writeStr("GIF89a");
+  writeU16(width);
+  writeU16(height);
+  bytes.push(0x80 | ((colorDepth - 1) << 4) | (colorDepth - 1)); // Global Color Table Flag
+  bytes.push(0); // Background color index
+  bytes.push(0); // Pixel aspect ratio
+
+  // Global Color Table
+  for (let i = 0; i < tableSize; i++) {
+    const rgb = paletteRGB[i] || [0, 0, 0];
+    bytes.push(rgb[0], rgb[1], rgb[2]);
+  }
+
+  // Netscape Loop Extension (bucle infinito)
+  bytes.push(0x21, 0xff, 0x0b);
+  writeStr("NETSCAPE2.0");
+  bytes.push(0x03, 0x01, 0x00, 0x00, 0x00);
+
+  // Compresión LZW por fotograma
+  function lzwEncode(pixels, minCodeSize) {
+    const clearCode = 1 << minCodeSize;
+    const eoiCode = clearCode + 1;
+    let codeSize = minCodeSize + 1;
+    let nextCode = eoiCode + 1;
+    let dict = new Map();
+
+    const out = [];
+    let bitBuf = 0, bitCnt = 0;
+    const emit = code => {
+      bitBuf |= (code << bitCnt);
+      bitCnt += codeSize;
+      while (bitCnt >= 8) {
+        out.push(bitBuf & 0xff);
+        bitBuf >>= 8;
+        bitCnt -= 8;
+      }
+    };
+
+    emit(clearCode);
+    let prefix = pixels[0];
+    for (let i = 1; i < pixels.length; i++) {
+      const k = pixels[i];
+      const key = (prefix << 8) | k;
+      if (dict.has(key)) {
+        prefix = dict.get(key);
+      } else {
+        emit(prefix);
+        if (nextCode < 4096) {
+          dict.set(key, nextCode++);
+          if (nextCode > (1 << codeSize) && codeSize < 12) codeSize++;
+        } else {
+          emit(clearCode);
+          dict.clear();
+          codeSize = minCodeSize + 1;
+          nextCode = eoiCode + 1;
+        }
+        prefix = k;
+      }
+    }
+    emit(prefix);
+    emit(eoiCode);
+    if (bitCnt > 0) out.push(bitBuf & 0xff);
+    return out;
+  }
+
+  const lzwMin = Math.max(2, colorDepth);
+  indexedFrames.forEach(pixels => {
+    // Graphic Control Extension (con transparencia índice 0 y disposal = 2)
+    bytes.push(0x21, 0xf9, 0x04, 0x09);
+    writeU16(delayCs);
+    bytes.push(0x00, 0x00);
+
+    // Image Descriptor
+    bytes.push(0x2c);
+    writeU16(0); writeU16(0);
+    writeU16(width); writeU16(height);
+    bytes.push(0x00);
+
+    // Image Data
+    bytes.push(lzwMin);
+    const compressed = lzwEncode(pixels, lzwMin);
+    for (let i = 0; i < compressed.length; i += 255) {
+      const chunk = compressed.slice(i, i + 255);
+      bytes.push(chunk.length, ...chunk);
+    }
+    bytes.push(0x00);
+  });
+
+  bytes.push(0x3b); // Trailer
+  return new Blob([new Uint8Array(bytes)], { type: "image/gif" });
+}
+
+document.getElementById("expGif").addEventListener("click", () => {
+  const sequence = [
+    ...FRAMES,
+    ...FRAMES.slice(0, 4),
+    BLINK_FRAME,
+    ...FRAMES.slice(5)
+  ].map(r => renderRowsToCanvas(r, PALETTE, false));
+  const delayCs = Math.max(4, Math.round(100 / state.fps));
+  const gifBlob = exportAnimatedGif(sequence, delayCs);
+  downloadBlob(gifBlob, "brasal-v5-idle-96x96.gif");
+  notify("GIF animado descargado");
+});
+
+// 8.4 JSON de fotogramas (compatible con versiones previas)
+const payload = {
+  character: "Brasal",
+  version: "5.0",
+  resolution: N,
+  fps: state.fps,
+  palette: PALETTE,
+  frames: FRAMES,
+  blink: BLINK_FRAME
+};
+const jsonStr = JSON.stringify(payload, null, 2);
+document.getElementById("mapJson").value = jsonStr;
+
+document.getElementById("copyJson").addEventListener("click", () => {
+  navigator.clipboard.writeText(jsonStr).then(() => notify("JSON copiado al portapapeles"));
+});
+document.getElementById("expJson").addEventListener("click", () => {
+  downloadBlob(new Blob([jsonStr], { type: "application/json" }), "brasal-v5-96x96.json");
+  notify("JSON descargado");
+});
+
+/* ============================================================================
+   9. CONTROLES DE INTERFAZ Y ARRANQUE
+   ============================================================================ */
+document.getElementById("btnPause").addEventListener("click", e => {
+  state.paused = !state.paused;
+  if (!state.paused) state.lockedFrame = null;
+  e.target.textContent = state.paused ? "Reanudar" : "Pausar";
+  e.target.classList.toggle("active", state.paused);
+  rebuildCanvases();
+});
+
+document.getElementById("btnGrid").addEventListener("click", e => {
+  state.grid = !state.grid;
+  e.target.classList.toggle("active", state.grid);
+});
+
+document.getElementById("btnSilhouette").addEventListener("click", e => {
+  state.silhouette = !state.silhouette;
+  e.target.classList.toggle("active", state.silhouette);
+  rebuildCanvases();
+});
+
+document.getElementById("btnCompare").addEventListener("click", e => {
+  state.compare = !state.compare;
+  e.target.classList.toggle("active", state.compare);
+  document.getElementById("prevBox").style.display = state.compare ? "flex" : "none";
+  document.getElementById("stageWrap").classList.toggle("compare-active", state.compare);
+});
+
+document.getElementById("speedRange").addEventListener("input", e => {
+  state.fps = Number(e.target.value);
+  document.getElementById("speedVal").textContent = `${state.fps} FPS`;
+});
+
+rebuildCanvases();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

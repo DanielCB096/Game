@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Battle Mon · LIVE overlay</title>
+<style>
+  :root { color-scheme: dark; --bg: rgba(8, 12, 18, .82); --line: rgba(120, 180, 230, .22); --text: #e8f3ff; --muted: #8fb0c9; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: transparent; font-family: "Segoe UI", system-ui, sans-serif; color: var(--text); }
+  body { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; padding: 18px; }
+  .panel { background: var(--bg); border: 1px solid var(--line); border-radius: 18px; backdrop-filter: blur(8px); box-shadow: 0 18px 50px rgba(0,0,0,.35); }
+  #left { width: min(360px, 34vw); padding: 14px; }
+  #right { width: min(460px, 42vw); padding: 16px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .badge { display: inline-flex; align-items: center; gap: 7px; font-weight: 800; letter-spacing: .08em; font-size: 12px; text-transform: uppercase; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #ff5d5d; box-shadow: 0 0 12px #ff5d5d; }
+  .dot.on { background: #5dff9d; box-shadow: 0 0 12px #5dff9d; }
+  h2 { margin: 10px 0 8px; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  li { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: center; padding: 7px 8px; border-radius: 10px; background: rgba(255,255,255,.04); font-size: 13px; }
+  li .rank { color: var(--muted); font-family: ui-monospace, monospace; font-size: 11px; }
+  li .nick { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+  li .nick small { color: var(--muted); font-weight: 500; margin-left: 6px; font-size: 10px; }
+  li .coins { color: #ffd166; font-family: ui-monospace, monospace; font-size: 12px; }
+  #last { margin-top: 12px; padding: 12px; border-radius: 14px; background: rgba(255,255,255,.04); border: 1px solid var(--line); min-height: 92px; }
+  #last .who { font-size: 18px; font-weight: 900; letter-spacing: .01em; }
+  #last .what { margin-top: 2px; color: var(--muted); font-size: 12px; }
+  #last .effect { margin-top: 8px; font-size: 14px; font-weight: 700; }
+  #cta {
+    position: fixed; top: 30px; right: 30px; width: 360px; padding: 18px 20px;
+    border-radius: 18px; text-align: left;
+    background: linear-gradient(155deg, rgba(255, 209, 102, .18), rgba(8, 12, 18, .94) 55%);
+    border: 1px solid rgba(255, 209, 102, .5);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, .45);
+  }
+  #cta .kicker { font-size: 12px; letter-spacing: .14em; font-weight: 900; color: #ffd166; text-transform: uppercase; }
+  #cta .big { margin-top: 6px; font-size: 26px; line-height: 1.05; font-weight: 900; }
+  #cta .small { margin-top: 8px; font-size: 13px; line-height: 1.35; color: var(--muted); }
+  #cta .tiers { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+  #cta .tiers b { font-size: 11px; padding: 3px 7px; border-radius: 999px; background: rgba(255, 255, 255, .07); }
+  #cta .pulse { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #5dff9d; box-shadow: 0 0 10px #5dff9d; animation: breathe 1.8s ease-in-out infinite; }
+  @keyframes breathe { 0%, 100% { opacity: .45; transform: scale(.85); } 50% { opacity: 1; transform: scale(1.15); } }
+  .tier { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 900; letter-spacing: .06em; color: #081018; }
+  .legend { display: grid; gap: 6px; margin-top: 10px; font-size: 11px; color: var(--muted); }
+  .legend span { display: flex; justify-content: space-between; gap: 12px; }
+  .energy { font-family: ui-monospace, monospace; color: #8be9fd; font-size: 12px; }
+  @media (max-width: 720px) { body { flex-direction: column; align-items: stretch; } #left, #right { width: 100%; } }
+  /* Vertical 1080×1920: ranking arriba, juego al centro y último regalo abajo */
+  @media (max-aspect-ratio: 4/5) {
+    body { flex-direction: column; align-items: stretch; justify-content: space-between; padding: 30px; gap: 20px; }
+    #left { width: 100%; max-width: 640px; padding: 20px; align-self: flex-start; }
+    #right { width: 100%; padding: 22px; }
+    .badge { font-size: 22px; }
+    .dot { width: 14px; height: 14px; }
+    .energy { font-size: 20px; }
+    h2 { font-size: 17px; margin: 14px 0 10px; }
+    ol { gap: 8px; }
+    li { grid-template-columns: 30px 1fr auto; padding: 12px 14px; border-radius: 14px; font-size: 22px; }
+    li .rank { font-size: 15px; }
+    li .coins { font-size: 20px; }
+    #last { min-height: 150px; padding: 20px; }
+    #last .who { font-size: 34px; }
+    #last .what { font-size: 20px; }
+    #last .effect { font-size: 22px; margin-top: 12px; }
+    .tier { font-size: 15px; padding: 4px 10px; }
+    .legend { font-size: 16px; gap: 8px; }
+    #cta { width: 360px; padding: 18px; }
+    #cta .kicker { font-size: 15px; }
+    #cta .big { font-size: 30px; }
+    #cta .small { font-size: 17px; }
+    #cta .tiers b { font-size: 14px; padding: 4px 8px; }
+  }
+</style>
+</head>
+<body>
+  <aside id="left" class="panel">
+    <div class="row">
+      <span class="badge"><span class="dot" id="dot"></span> Battle Mon LIVE</span>
+      <span class="energy" id="energy">⚡ 0</span>
+    </div>
+    <h2>Donantes</h2>
+    <ol id="ranking"><li><span class="rank">—</span><span class="nick">Sé el primero en donar</span><span class="coins"></span></li></ol>
+    <div class="legend" id="legend"></div>
+  </aside>
+
+  <section id="right" class="panel">
+    <h2>Último regalo</h2>
+    <div id="last">
+      <div class="who">Tu nombre aquí</div>
+      <div class="what">El próximo regalo aparece en pantalla.</div>
+      <div class="effect" style="color:var(--muted)">Dona desde el LIVE y entra al ranking.</div>
+    </div>
+  </section>
+
+  <aside id="cta">
+    <div class="kicker"><span class="pulse"></span> Apoya a tu criatura</div>
+    <div class="big">DONA Y HAZLA MÁS FUERTE</div>
+    <div class="small">Cada regalo suma poder en la arena. Sin azar: más monedas, más ventaja.</div>
+    <div class="tiers">
+      <b>T1 1+</b><b>T2 10+</b><b>T3 100+</b><b>T4 500+</b><b>T5 3000+</b>
+    </div>
+  </aside>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let ws = null;
+let retry = 0;
+let lastSeq = 0;
+let tiers = [];
+let users = new Map();
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function fmt(n) { return Number(n || 0).toLocaleString("es-MX"); }
+
+function effectLabel(tier) {
+  const e = tier?.effect || {};
+  switch (e.kind) {
+    case "spark": return `+${Math.round(e.hpPct * 100)}% PV y +${Math.round(e.speedPct * 100)}% velocidad (${e.duration}s)`;
+    case "shield": return `Escudo ${Math.round(e.shieldPct * 100)}% + ${Math.round((e.atkMult - 1) * 100)}% ATK (${e.duration}s)`;
+    case "mutate": return `+${Math.round((e.hpMult - 1) * 100)}% PV, +${Math.round((e.atkMult - 1) * 100)}% ATK y AoE`;
+    case "cataclysm": return `Revive al ${Math.round(e.reviveHpPct * 100)}% o meteoro ${Math.round(e.meteorPct * 100)}%`;
+    case "boss": return `PV ×${e.hpMult}, ATK ×${e.atkMult}, equipo +${Math.round(e.teamAtkPct * 100)}%`;
+    default: return "Efecto de combate";
+  }
+}
+
+function renderLegend() {
+  $("legend").innerHTML = tiers.map(t => `
+    <span><b style="color:${t.color}">${esc(t.id)} · ${esc(t.name)}</b><em>${t.min}+</em></span>
+  `).join("");
+}
+
+function renderRanking() {
+  const list = [...users.values()].sort((a, b) => b.coins - a.coins).slice(0, 6);
+  if (!list.length) {
+    $("ranking").innerHTML = `<li><span class="rank">—</span><span class="nick">Sé el primero en donar</span><span class="coins"></span></li>`;
+    return;
+  }
+  $("ranking").innerHTML = list.map((u, i) => {
+    const tier = tiers.find(t => t.id === u.tier) || { color: "#8fb0c9" };
+    const handle = u.handle && u.handle !== u.nick ? `<small>@${esc(u.handle)}</small>` : "";
+    return `<li>
+      <span class="rank">${i + 1}</span>
+      <span class="nick" title="${esc(u.nick)}">${esc(u.nick)}${handle}</span>
+      <span class="coins" style="color:${tier.color}">${fmt(u.coins)}</span>
+    </li>`;
+  }).join("");
+}
+
+function showGrant(g) {
+  const tier = g.tier || tiers.find(t => t.id === g.tier?.id) || { color: "#8fb0c9", name: "Regalo", effect: {} };
+  const tierObj = typeof g.tier === "string" ? tiers.find(t => t.id === g.tier) : tier;
+  const color = tierObj?.color || "#8fb0c9";
+  const name = tierObj?.name || "Regalo";
+  const id = tierObj?.id || "T?";
+  $("last").innerHTML = `
+    <div class="who">${esc(g.user?.nick || g.user?.handle || "Viewer")}</div>
+    <div class="what">${esc(g.gift?.name || "Regalo")} · ${fmt(g.coins)} monedas · total ${fmt(g.totalCoins)}</div>
+    <div class="effect" style="color:${color}">
+      <span class="tier" style="background:${color}">${esc(id)} ${esc(name)}</span>
+      ${esc(effectLabel(tierObj))}
+    </div>`;
+  $("last").animate(
+    [{ transform: "translateY(10px) scale(.98)", opacity: .4 }, { transform: "none", opacity: 1 }],
+    { duration: 220, easing: "ease-out" }
+  );
+}
+
+function onMessage(ev) {
+  let msg;
+  try { msg = JSON.parse(ev.data); } catch { return; }
+  if (msg.type === "hello" && msg.tiers) {
+    tiers = msg.tiers;
+    renderLegend();
+  } else if (msg.type === "snapshot") {
+    tiers = msg.tiers || tiers;
+    lastSeq = msg.lastSeq || 0;
+    users = new Map((msg.users || []).map(u => [u.id, u]));
+    if (msg.energy != null) $("energy").textContent = `⚡ ${fmt(msg.energy)}`;
+    renderLegend();
+    renderRanking();
+    const last = (msg.grants || [])[msg.grants.length - 1];
+    if (last) showGrant(last);
+  } else if (msg.type === "grant") {
+    const u = users.get(msg.user.id) || { ...msg.user, coins: 0 };
+    u.nick = msg.user.nick;
+    u.handle = msg.user.handle;
+    u.coins = msg.totalCoins ?? (u.coins + msg.coins);
+    u.tier = msg.tier?.id || u.tier;
+    users.set(msg.user.id, u);
+    lastSeq = Math.max(lastSeq, msg.seq || 0);
+    if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: "ack", seq: lastSeq }));
+    renderRanking();
+    showGrant(msg);
+  } else if (msg.type === "energy") {
+    $("energy").textContent = `⚡ ${fmt(msg.energy)}`;
+  } else if (msg.type === "reset") {
+    users = new Map();
+    lastSeq = 0;
+    $("energy").textContent = "⚡ 0";
+    renderRanking();
+    $("last").innerHTML = `
+      <div class="who">Ranking reiniciado</div>
+      <div class="what">El próximo regalo abre la tabla.</div>
+      <div class="effect" style="color:var(--muted)">Dona desde el LIVE.</div>`;
+  }
+}
+
+function connect() {
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  ws = new WebSocket(`${proto}://${location.host}/ws`);
+  ws.onopen = () => {
+    retry = 0;
+    $("dot").classList.add("on");
+    ws.send(JSON.stringify({ type: "hello", lastSeq }));
+  };
+  ws.onmessage = onMessage;
+  ws.onclose = () => {
+    $("dot").classList.remove("on");
+    retry++;
+    setTimeout(connect, Math.min(8000, 400 + retry * 600));
+  };
+  ws.onerror = () => { try { ws.close(); } catch {} };
+}
+
+connect();
+</script>
+</body>
+</html>

@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Verdín v5 · 96×96 · Battle Mon (Planta / Apoyo)</title>
+<style>
+  :root {
+    --bg: #08120c;
+    --card: #112117;
+    --card-border: #203d2b;
+    --panel: #0b1710;
+    --text: #e3f7e8;
+    --muted: #84b392;
+    --accent: #6ee07a;
+    --btn: #1a3b27;
+    --btn-hover: #245236;
+    --btn-active: #2e7348;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  }
+  header {
+    padding: 18px 24px 12px;
+    border-bottom: 1px solid #183021;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  header h1 {
+    font-size: 17px;
+    margin: 0 0 4px;
+    letter-spacing: .04em;
+    color: #ffffff;
+  }
+  header p {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .badge {
+    background: #102e1a;
+    border: 1px solid #359c54;
+    color: #8ef5a8;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+  main {
+    display: grid;
+    grid-template-columns: minmax(340px, 500px) 1fr;
+    gap: 20px;
+    padding: 20px 24px 32px;
+    align-items: start;
+  }
+  @media (max-width: 980px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 16px;
+    border: 1px solid var(--card-border);
+  }
+  h2 {
+    margin: 0 0 12px;
+    font-size: 11.5px;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  canvas {
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+  .stage-wrap {
+    display: flex;
+    justify-content: center;
+    background: radial-gradient(circle at 50% 80%, #193824 0%, #09140d 76%);
+    border-radius: 12px;
+    padding: 12px;
+    border: 1px solid #1b3624;
+  }
+  #big { width: 384px; height: 384px; }
+  @media (max-width: 520px) {
+    #big { width: 288px; height: 288px; }
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+    align-items: center;
+  }
+  button {
+    background: var(--btn);
+    color: #e6faeb;
+    border: 1px solid #2e6342;
+    border-radius: 8px;
+    padding: 6px 11px;
+    font: 600 12px system-ui, sans-serif;
+    cursor: pointer;
+    transition: background .15s, border-color .15s;
+  }
+  button:hover { background: var(--btn-hover); }
+  button.active { background: var(--btn-active); border-color: #8ef5a8; }
+  button.primary { background: #1c7a3d; border-color: #6ee07a; color: #fff; }
+  button.primary:hover { background: #23944b; }
+  .speed-ctrl {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #1c3626;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .speed-ctrl input[type="range"] { flex: 1; accent-color: var(--accent); }
+  .real-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 12px;
+    padding: 10px 12px;
+    background: var(--panel);
+    border-radius: 10px;
+    border: 1px solid #193022;
+  }
+  .real-row canvas {
+    width: 96px;
+    height: 96px;
+    background: repeating-conic-gradient(#13261a 0% 25%, #0d1a12 0% 50%) 50% / 12px 12px;
+    border-radius: 6px;
+  }
+  .frames-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    gap: 8px;
+  }
+  .frame-item {
+    background: var(--panel);
+    border: 1px solid #193022;
+    border-radius: 8px;
+    padding: 6px;
+    text-align: center;
+    cursor: pointer;
+  }
+  .frame-item.current { border-color: var(--accent); }
+  .frame-item canvas { width: 64px; height: 64px; margin: 0 auto 4px; }
+  .frame-item small { font-size: 10.5px; color: var(--muted); display: block; }
+  .export-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+  textarea {
+    width: 100%;
+    height: 150px;
+    margin-top: 10px;
+    background: var(--panel);
+    color: #a8f5bc;
+    border: 1px solid #244731;
+    border-radius: 8px;
+    padding: 10px;
+    font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+    resize: vertical;
+  }
+  .notes {
+    margin-top: 14px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: #a3c9ae;
+  }
+  .notes ul { padding-left: 18px; margin: 6px 0 0; }
+  .notes li { margin-bottom: 4px; }
+  #status {
+    font-size: 11.5px;
+    color: #7ee0a3;
+    margin-left: 8px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>4) VERDÍN · 96×96 · Battle Mon (Planta / Apoyo)</h1>
+    <p>Brote elemental amable con corona de hojas nervadas, cuerpo compacto de semilla, ojos curiosos y esporas de polen.</p>
+  </div>
+  <span class="badge">Planta · Apoyo · 96×96</span>
+</header>
+
+<main>
+  <section class="card">
+    <h2>
+      <span>Lienzo de Inspección</span>
+      <span id="frameLabel">Frame 1 / 8</span>
+    </h2>
+
+    <div class="stage-wrap">
+      <canvas id="big"></canvas>
+    </div>
+
+    <div class="toolbar">
+      <button id="btnPause">Pausar</button>
+      <button id="btnGrid">Cuadrícula</button>
+      <button id="btnSilhouette">Silueta</button>
+    </div>
+
+    <div class="speed-ctrl">
+      <label for="speedRange">Velocidad Idle:</label>
+      <input id="speedRange" type="range" min="4" max="14" value="8">
+      <span id="speedVal">8 FPS</span>
+    </div>
+
+    <div class="real-row">
+      <canvas id="real"></canvas>
+      <div>
+        <strong style="font-size:13px; color:#fff;">Escala Nativa 1:1 (96×96 px)</strong>
+        <p style="margin:4px 0 0; font-size:12px; color:var(--muted); line-height:1.45;">
+          Silueta reconocible y acogedora: corona de hojas alrededor de la cabeza, brote apical con yema dorada y postura curiosa 3/4.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <aside class="card">
+    <h2>Ciclo Idle de 8 Fotogramas + Parpadeo (clic para fijar)</h2>
+    <div class="frames-grid" id="framesGrid"></div>
+
+    <h2 style="margin-top:16px;">
+      <span>Exportación de Producción</span>
+      <span id="status"></span>
+    </h2>
+    <div class="export-grid">
+      <button class="primary" id="expPng">Exportar PNG (96×96)</button>
+      <button class="primary" id="expSheet">Exportar Spritesheet</button>
+      <button class="primary" id="expGif">Exportar GIF Animado</button>
+      <button id="expJson">Descargar JSON</button>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px;">
+      <span style="font-size:11.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.08em;">Matriz JSON (96×96)</span>
+      <button id="copyJson" style="padding:4px 9px; font-size:11px;">Copiar JSON</button>
+    </div>
+    <textarea id="mapJson" readonly spellcheck="false"></textarea>
+
+    <div class="notes">
+      <strong>Identidad visual y anatómica de Verdín:</strong>
+      <ul>
+        <li><b>Corona de Hojas Alrededor de la Cabeza:</b> Sépalos verdes desplegados alrededor de la nuca, sienes y collar cervical con nervaduras centrales iluminadas y un brote apical con yema dorada.</li>
+        <li><b>Rostro Tranquilo y Curioso:</b> Cráneo redondeado de brote tierno en tono verde lima-salvia, cejas suaves arqueadas, ojos grandes color miel-ámbar con brillos cálidos y sonrisa serena.</li>
+        <li><b>Cuerpo Compacto de Bulbo:</b> Torso corto con pechera crema-marfil, brazos-tallo rematados en pequeñas hojas y patas cortas tipo raíz firme.</li>
+        <li><b>Balanceo Botánico (8 frames):</b> Oscilación orgánica de las hojas del collar, pulso suave en la yema superior y esporas de apoyo flotando.</li>
+      </ul>
+    </div>
+  </aside>
+</main>
+
+<script>
+const N = 96;
+
+/* ============================================================================
+   1. PALETA INDEXADA DE VERDÍN (Verde brote, bosque profundo, crema vegetal y polen)
+   ============================================================================ */
+const PALETTE = {
+  // Contorno y oclusión
+  O: "#0c1f14", // contorno en sombra profunda
+  o: "#1a3b26", // líneas internas / nervaduras oscuras / cuenca ocular
+  u: "#377346", // contorno iluminado (sel-out botánico)
+
+  // Piel vegetal del rostro y cuerpo (verde lima tierno -> verde musgo -> sombra bosque)
+  H: "#e4ffad", // brillo especular tierno
+  l: "#a8eb73", // luz directa brote
+  q: "#76cf59", // tono medio iluminado
+  b: "#4db048", // verde brote base
+  d: "#32823d", // sombra media verde bosque
+  e: "#1f5732", // sombra profunda pino
+
+  // Hojas de la corona y cuello (verde esmeralda / hoja madura)
+  L: "#9ef086", // brillo nervadura / filo hoja
+  f: "#44bd58", // hoja iluminada
+  F: "#298f49", // hoja base
+  V: "#19613a", // hoja en sombra
+
+  // Pechera / vientre semilla (crema vegetal cálido)
+  W: "#fffbe6", // brillo crema
+  B: "#f2e5bd", // crema semilla base
+  c: "#cbb889", // sombra crema
+  C: "#99875c", // pliegue semilla
+
+  // Yema apical, polen de apoyo y ojos
+  K: "#ffffff", // núcleo brillo / esclerótica
+  Y: "#ffe854", // polen / yema dorada brillante
+  y: "#e0ad26", // yema ámbar medio
+  w: "#ffffff", // esclerótica / reflejo ojo
+  s: "#c5d9cc", // sombra esclerótica
+  I: "#f7a623", // iris miel iluminado
+  i: "#bd6315", // iris miel oscuro
+  p: "#17141c", // pupila
+  m: "#78293b", // interior boca
+  t: "#e87488", // lengua
+};
+
+/* ============================================================================
+   2. MOTOR DE CONSTRUCCIÓN POR PLANOS Y POLÍGONOS ANATÓMICOS
+   ============================================================================ */
+class PixelBuffer {
+  constructor(size = N) {
+    this.n = size;
+    this.grid = Array.from({ length: size }, () => Array(size).fill("."));
+    this.z = Array.from({ length: size }, () => Array(size).fill(-999));
+  }
+
+  set(x, y, ch, depth = 0) {
+    x = Math.round(x);
+    y = Math.round(y);
+    if (x >= 0 && x < this.n && y >= 0 && y < this.n && depth >= this.z[y][x]) {
+      this.grid[y][x] = ch;
+      this.z[y][x] = depth;
+    }
+  }
+
+  fillPoly(pts, ch, depth = 0) {
+    let minY = this.n, maxY = 0;
+    for (const [, y] of pts) {
+      if (y < minY) minY = Math.floor(y);
+      if (y > maxY) maxY = Math.ceil(y);
+    }
+    minY = Math.max(0, minY);
+    maxY = Math.min(this.n - 1, maxY);
+
+    for (let y = minY; y <= maxY; y++) {
+      const nodes = [];
+      let j = pts.length - 1;
+      for (let i = 0; i < pts.length; i++) {
+        const yi = pts[i][1], yj = pts[j][1];
+        const xi = pts[i][0], xj = pts[j][0];
+        if ((yi < y + 0.5 && yj >= y + 0.5) || (yj < y + 0.5 && yi >= y + 0.5)) {
+          nodes.push(xi + ((y + 0.5 - yi) / (yj - yi)) * (xj - xi));
+        }
+        j = i;
+      }
+      nodes.sort((a, b) => a - b);
+      for (let i = 0; i < nodes.length; i += 2) {
+        if (i + 1 >= nodes.length) break;
+        const xStart = Math.max(0, Math.round(nodes[i]));
+        const xEnd = Math.min(this.n - 1, Math.round(nodes[i + 1]));
+        for (let x = xStart; x <= xEnd; x++) {
+          this.set(x, y, ch, depth);
+        }
+      }
+    }
+  }
+
+  drawLine(x0, y0, x1, y1, ch, depth = 0, thick = 1) {
+    x0 = Math.round(x0); y0 = Math.round(y0);
+    x1 = Math.round(x1); y1 = Math.round(y1);
+    const dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+    const dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+    let err = dx + dy;
+    while (true) {
+      this.set(x0, y0, ch, depth);
+      if (thick > 1) {
+        this.set(x0 + 1, y0, ch, depth);
+        this.set(x0, y0 + 1, ch, depth);
+      }
+      if (x0 === x1 && y0 === y1) break;
+      const e2 = 2 * err;
+      if (e2 >= dy) { err += dy; x0 += sx; }
+      if (e2 <= dx) { err += dx; y0 += sy; }
+    }
+  }
+
+  fillCapsule(x0, y0, x1, y1, r0, r1, ch, depth = 0) {
+    const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1) * 2;
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps;
+      const cx = x0 + (x1 - x0) * t;
+      const cy = y0 + (y1 - y0) * t;
+      const r = r0 + (r1 - r0) * t;
+      const r2 = r * r;
+      for (let dy = -Math.ceil(r); dy <= Math.ceil(r); dy++) {
+        for (let dx = -Math.ceil(r); dx <= Math.ceil(r); dx++) {
+          if (dx * dx + dy * dy <= r2) {
+            this.set(cx + dx, cy + dy, ch, depth);
+          }
+        }
+      }
+    }
+  }
+
+  toRows() {
+    return this.grid.map(r => r.join(""));
+  }
+}
+
+/* ============================================================================
+   3. CONSTRUCCIÓN DE CABEZA DE VERDÍN (Corona de hojas y rostro curioso)
+   ============================================================================ */
+function buildVerdinHead(pb, ox, oy, frameIdx, blink, budGlow) {
+  const leafSway = [0, 1, 2, 1, 0, -1, -2, -1][frameIdx];
+  const budNod   = [0, 0, 1, 2, 1, 0, -1, 0][frameIdx];
+
+  // --- A. Hojas posteriores de la corona cefálica (detrás del cráneo) ---
+  // Hoja superior izquierda
+  pb.fillPoly([
+    [ox + 37, oy + 24],
+    [ox + 26 + leafSway, oy + 14],
+    [ox + 33 + leafSway, oy + 12],
+    [ox + 44, oy + 21]
+  ], "f", 12);
+  pb.drawLine(ox + 39, oy + 22, ox + 29 + leafSway, oy + 14, "L", 12.2);
+
+  // Hoja superior derecha
+  pb.fillPoly([
+    [ox + 49, oy + 22],
+    [ox + 60 + leafSway, oy + 12],
+    [ox + 66 + leafSway, oy + 17],
+    [ox + 56, oy + 26]
+  ], "F", 12);
+  pb.drawLine(ox + 51, oy + 23, ox + 62 + leafSway, oy + 15, "f", 12.2);
+
+  // Hoja lateral izquierda (asoma detrás de la sien izquierda en 3/4)
+  pb.fillPoly([
+    [ox + 29, oy + 31],
+    [ox + 17, oy + 26 + leafSway],
+    [ox + 19, oy + 34 + leafSway],
+    [ox + 28, oy + 38]
+  ], "f", 12.5);
+  pb.drawLine(ox + 28, oy + 33, ox + 19, oy + 29 + leafSway, "L", 12.7);
+
+  // Hoja lateral derecha (amplia, enmarcando la cabeza)
+  pb.fillPoly([
+    [ox + 61, oy + 30],
+    [ox + 75, oy + 26 - leafSway],
+    [ox + 74, oy + 35 - leafSway],
+    [ox + 62, oy + 39]
+  ], "F", 13);
+  pb.fillPoly([
+    [ox + 61, oy + 30],
+    [ox + 75, oy + 26 - leafSway],
+    [ox + 68, oy + 33 - leafSway]
+  ], "f", 13.2);
+  pb.drawLine(ox + 62, oy + 33, ox + 73, oy + 29 - leafSway, "L", 13.4);
+
+  // --- B. Tallo y Brote Apical con Yema Dorada ---
+  const bx = ox + 46 + budNod;
+  const by = oy + 10;
+  pb.fillCapsule(ox + 45, oy + 21, bx, by + 3, 2.2, 1.5, "b", 14);
+  // Hojitas pequeñas en la base de la yema
+  pb.fillPoly([[bx - 1, by + 4], [bx - 6, by + 2], [bx - 2, by + 6]], "f", 14.2);
+  pb.fillPoly([[bx + 1, by + 4], [bx + 6, by + 2], [bx + 2, by + 6]], "F", 14.2);
+  // Yema floral dorada (pulsa en el ciclo)
+  pb.fillPoly([
+    [bx, by - 2],
+    [bx + 3, by + 1],
+    [bx + 2, by + 4],
+    [bx - 2, by + 4],
+    [bx - 3, by + 1]
+  ], budGlow ? "Y" : "y", 14.5);
+  pb.set(bx - 1, by, budGlow ? "K" : "Y", 14.7);
+
+  // --- C. Cráneo de Brote Tierno (forma orgánica de semilla/gota suave) ---
+  pb.fillPoly([
+    [ox + 37, oy + 21], // coronilla izq
+    [ox + 51, oy + 21], // coronilla der
+    [ox + 61, oy + 28], // sien der
+    [ox + 63, oy + 39], // mejilla der
+    [ox + 55, oy + 48], // mandíbula der
+    [ox + 33, oy + 48], // mentón suave
+    [ox + 26, oy + 42], // mejilla izq / hocico
+    [ox + 26, oy + 34], // frente baja izq
+    [ox + 30, oy + 26]  // frente alta izq
+  ], "b", 16);
+
+  // Luz suave en la frente redondeada
+  pb.fillPoly([
+    [ox + 37, oy + 21],
+    [ox + 50, oy + 21],
+    [ox + 55, oy + 26],
+    [ox + 45, oy + 29],
+    [ox + 32, oy + 27]
+  ], "q", 16.2);
+  pb.fillPoly([
+    [ox + 39, oy + 22],
+    [ox + 48, oy + 22],
+    [ox + 45, oy + 25],
+    [ox + 35, oy + 25]
+  ], "l", 16.4);
+  pb.drawLine(ox + 38, oy + 22, ox + 46, oy + 22, "H", 16.6);
+
+  // Sombra derecha del cráneo y mejilla
+  pb.fillPoly([
+    [ox + 57, oy + 27],
+    [ox + 61, oy + 28],
+    [ox + 63, oy + 39],
+    [ox + 55, oy + 48],
+    [ox + 54, oy + 38]
+  ], "d", 16.3);
+
+  // --- D. Cejas Amables y Curiosas ---
+  // Ceja izquierda (ligeramente arqueada hacia arriba con curiosidad)
+  pb.fillPoly([
+    [ox + 28, oy + 29],
+    [ox + 33, oy + 27],
+    [ox + 39, oy + 28],
+    [ox + 39, oy + 30],
+    [ox + 33, oy + 29],
+    [ox + 28, oy + 30]
+  ], "l", 18);
+  pb.drawLine(ox + 31, oy + 27, ox + 38, oy + 28, "H", 18.2);
+  pb.fillPoly([[ox + 28, oy + 30], [ox + 39, oy + 30], [ox + 38, oy + 31], [ox + 28, oy + 31]], "d", 18.3);
+
+  // Ceja derecha
+  pb.fillPoly([
+    [ox + 46, oy + 28],
+    [ox + 53, oy + 27],
+    [ox + 59, oy + 29],
+    [ox + 59, oy + 30],
+    [ox + 53, oy + 29],
+    [ox + 46, oy + 30]
+  ], "l", 18);
+  pb.drawLine(ox + 48, oy + 28, ox + 56, oy + 27, "H", 18.2);
+  pb.fillPoly([[ox + 46, oy + 30], [ox + 59, oy + 30], [ox + 58, oy + 31], [ox + 47, oy + 31]], "d", 18.3);
+
+  // --- E. Ojos Grandes, Tranquilos y Curiosos ---
+  if (blink) {
+    pb.drawLine(ox + 29, oy + 36, ox + 33, oy + 35, "o", 20);
+    pb.drawLine(ox + 33, oy + 35, ox + 38, oy + 36, "o", 20);
+    pb.drawLine(ox + 48, oy + 36, ox + 53, oy + 35, "o", 20);
+    pb.drawLine(ox + 53, oy + 35, ox + 58, oy + 36, "o", 20);
+  } else {
+    // Ojo izquierdo (3/4 perfil, 9×9 px)
+    pb.fillPoly([[ox + 29, oy + 31], [ox + 38, oy + 31], [ox + 38, oy + 39], [ox + 29, oy + 39]], "o", 19);
+    // Esclerótica acotada al borde izquierdo
+    pb.fillPoly([[ox + 29, oy + 32], [ox + 31, oy + 32], [ox + 31, oy + 38], [ox + 29, oy + 38]], "w", 19.2);
+    pb.drawLine(ox + 29, oy + 32, ox + 31, oy + 32, "s", 19.3);
+    // Iris miel-ámbar
+    pb.fillPoly([[ox + 32, oy + 32], [ox + 37, oy + 32], [ox + 37, oy + 38], [ox + 32, oy + 38]], "i", 19.2);
+    pb.fillPoly([[ox + 32, oy + 36], [ox + 37, oy + 36], [ox + 37, oy + 38], [ox + 32, oy + 38]], "I", 19.3);
+    // Pupila
+    pb.fillPoly([[ox + 33, oy + 33], [ox + 36, oy + 33], [ox + 36, oy + 37], [ox + 33, oy + 37]], "p", 19.4);
+    pb.drawLine(ox + 29, oy + 31, ox + 38, oy + 31, "o", 19.6);
+    // Brillo cálido doble
+    pb.set(ox + 31, oy + 33, "w", 19.8);
+    pb.set(ox + 32, oy + 33, "w", 19.8);
+    pb.set(ox + 31, oy + 34, "w", 19.8);
+    pb.set(ox + 35, oy + 37, "w", 19.8);
+
+    // Ojo derecho (frontal-3/4, 10×9 px)
+    pb.fillPoly([[ox + 48, oy + 31], [ox + 58, oy + 31], [ox + 58, oy + 39], [ox + 48, oy + 39]], "o", 19);
+    // Esclerótica acotada al borde derecho
+    pb.fillPoly([[ox + 56, oy + 32], [ox + 58, oy + 32], [ox + 58, oy + 38], [ox + 56, oy + 38]], "w", 19.2);
+    pb.drawLine(ox + 56, oy + 32, ox + 58, oy + 32, "s", 19.3);
+    // Iris miel-ámbar
+    pb.fillPoly([[ox + 49, oy + 32], [ox + 55, oy + 32], [ox + 55, oy + 38], [ox + 49, oy + 38]], "i", 19.2);
+    pb.fillPoly([[ox + 49, oy + 36], [ox + 55, oy + 36], [ox + 55, oy + 38], [ox + 49, oy + 38]], "I", 19.3);
+    // Pupila
+    pb.fillPoly([[ox + 51, oy + 33], [ox + 54, oy + 33], [ox + 54, oy + 37], [ox + 51, oy + 37]], "p", 19.4);
+    pb.drawLine(ox + 48, oy + 31, ox + 58, oy + 31, "o", 19.6);
+    // Brillo cálido doble
+    pb.set(ox + 50, oy + 33, "w", 19.8);
+    pb.set(ox + 51, oy + 33, "w", 19.8);
+    pb.set(ox + 50, oy + 34, "w", 19.8);
+    pb.set(ox + 54, oy + 37, "w", 19.8);
+  }
+
+  // --- F. Hocico Suave y Sonrisa Serena ---
+  // Puente nasal corto
+  pb.fillPoly([
+    [ox + 37, oy + 36],
+    [ox + 43, oy + 36],
+    [ox + 36, oy + 40],
+    [ox + 28, oy + 39],
+    [ox + 31, oy + 36]
+  ], "q", 20.2);
+  pb.drawLine(ox + 30, oy + 37, ox + 39, oy + 37, "l", 20.4);
+
+  // Fosas nasales pequeñas
+  pb.set(ox + 32, oy + 39, "d", 20.6);
+  pb.set(ox + 38, oy + 39, "d", 20.6);
+
+  // Boca en sonrisa amable y curiosa (pequeña "w" suave o sonrisa abierta tierna)
+  pb.drawLine(ox + 32, oy + 42, ox + 38, oy + 43, "o", 20.8);
+  pb.drawLine(ox + 38, oy + 43, ox + 45, oy + 42, "o", 20.8);
+  pb.set(ox + 46, oy + 41, "o", 20.8);
+  // Pequeña abertura amable
+  pb.fillPoly([
+    [ox + 35, oy + 43],
+    [ox + 43, oy + 43],
+    [ox + 41, oy + 45],
+    [ox + 37, oy + 45]
+  ], "m", 20.7);
+  pb.drawLine(ox + 37, oy + 45, ox + 41, oy + 45, "t", 20.8);
+
+  // --- G. Collar de Hojas Inferiores Alrededor del Cuello (sépalos abiertos) ---
+  // Hoja frontal izquierda del cuello
+  pb.fillPoly([
+    [ox + 27, oy + 46],
+    [ox + 19, oy + 51 + Math.round(leafSway * 0.5)],
+    [ox + 27, oy + 54],
+    [ox + 36, oy + 49]
+  ], "f", 21.5);
+  pb.drawLine(ox + 34, oy + 49, ox + 21, oy + 51 + Math.round(leafSway * 0.5), "L", 21.7);
+
+  // Hoja central delantera del cuello
+  pb.fillPoly([
+    [ox + 36, oy + 48],
+    [ox + 43, oy + 56],
+    [ox + 50, oy + 48]
+  ], "f", 21.6);
+  pb.drawLine(ox + 43, oy + 49, ox + 43, oy + 55, "L", 21.8);
+
+  // Hoja frontal derecha del cuello
+  pb.fillPoly([
+    [ox + 50, oy + 48],
+    [ox + 64, oy + 52 - Math.round(leafSway * 0.5)],
+    [ox + 57, oy + 45]
+  ], "F", 21.5);
+  pb.drawLine(ox + 51, oy + 48, ox + 62, oy + 51 - Math.round(leafSway * 0.5), "f", 21.7);
+}
+
+/* ============================================================================
+   4. CONSTRUCCIÓN DE CUERPO BULBO, BRAZOS-HOJA, PATAS RAÍZ Y ESPORAS (8 FRAMES)
+   ============================================================================ */
+function buildVerdinFrame(frameIdx, blink = false) {
+  const pb = new PixelBuffer(N);
+
+  // Balanceo suave y respiración botánica (8 frames)
+  const bodyY    = [0, 0, 1, 1, 1, 0, 0, 0][frameIdx];
+  const headY    = [0, 0, 0, 1, 1, 1, 0, 0][frameIdx];
+  const headX    = [0, 1, 1, 0, 0, -1, -1, 0][frameIdx];
+  const armWave  = [0, 1, 2, 1, 0, -1, -2, -1][frameIdx];
+  const budGlow  = (frameIdx >= 2 && frameIdx <= 5);
+
+  // --- A. ESPORAS DE POLEN DORADO FLOTANDO (aura de apoyo) ---
+  const sp1Y = 32 - frameIdx * 2;
+  const sp1X = 21 + Math.round(Math.sin(frameIdx * 0.9) * 2);
+  if (sp1Y > 8) {
+    pb.set(sp1X, sp1Y, "Y", 2);
+    if (frameIdx % 2 === 0) pb.set(sp1X + 1, sp1Y, "K", 2.1);
+  }
+  const sp2Y = 44 - ((frameIdx + 4) % 8) * 2;
+  const sp2X = 72 + Math.round(Math.cos(frameIdx * 0.9) * 2);
+  if (sp2Y > 12) {
+    pb.set(sp2X, sp2Y, "Y", 2);
+  }
+
+  // --- B. HOJA CAUDAL CORTA (pequeña cola de brote) ---
+  pb.fillPoly([
+    [56, 70 + bodyY],
+    [68, 67 + bodyY - Math.round(armWave * 0.5)],
+    [65, 74 + bodyY],
+    [55, 75 + bodyY]
+  ], "F", 4);
+  pb.drawLine(57, 71 + bodyY, 66, 68 + bodyY - Math.round(armWave * 0.5), "f", 4.2);
+
+  // --- C. BRAZO IZQUIERDO EN FORMA DE TALLO + HOJA (al fondo) ---
+  const laY = 55 + bodyY - armWave;
+  pb.fillCapsule(32, 56 + bodyY, 21, laY, 3.6, 2.8, "d", 6);
+  // Manita de hoja izquierda
+  pb.fillPoly([
+    [21, laY - 2],
+    [14, laY - 5],
+    [15, laY + 2],
+    [22, laY + 2]
+  ], "f", 6.2);
+  pb.drawLine(21, laY, 15, laY - 3, "L", 6.3);
+
+  // --- D. PATAS CORTAS TIPO RAÍZ FIRME ---
+  // Pata derecha (atrás)
+  pb.fillCapsule(52, 74, 54, 83, 5.2, 4.6, "d", 7);
+  pb.fillPoly([
+    [49, 82], [60, 82], [62, 86], [49, 86]
+  ], "d", 7.2);
+  pb.set(51, 86, "e", 7.3);
+  pb.set(57, 86, "e", 7.3);
+
+  // Pata izquierda (adelante)
+  pb.fillCapsule(36, 74, 35, 84, 5.8, 5.2, "b", 10);
+  pb.fillCapsule(34, 74, 33, 83, 3.6, 3.2, "q", 10.1);
+  pb.fillPoly([
+    [28, 83], [41, 83], [42, 88], [27, 88]
+  ], "b", 10.2);
+  pb.drawLine(29, 84, 40, 84, "l", 10.3);
+  // Dedos de raíz romos
+  pb.drawLine(32, 85, 32, 88, "o", 10.4);
+  pb.drawLine(37, 85, 37, 88, "o", 10.4);
+
+  // --- E. TORSO COMPACTO DE BULBO + PECHERA CREMA VEGETAL ---
+  pb.fillPoly([
+    [33, 50 + bodyY],
+    [54, 50 + bodyY],
+    [60, 62 + bodyY],
+    [58, 75 + bodyY],
+    [45, 79 + bodyY],
+    [31, 76 + bodyY],
+    [29, 62 + bodyY]
+  ], "b", 8);
+
+  // Luz lateral izquierda en el bulbo
+  pb.fillPoly([
+    [30, 58 + bodyY],
+    [35, 56 + bodyY],
+    [35, 73 + bodyY],
+    [31, 71 + bodyY]
+  ], "q", 8.2);
+
+  // Sombra derecha del bulbo
+  pb.fillPoly([
+    [54, 51 + bodyY],
+    [60, 62 + bodyY],
+    [58, 75 + bodyY],
+    [50, 78 + bodyY],
+    [52, 64 + bodyY]
+  ], "d", 8.2);
+
+  // Pechera crema-semilla con nervadura central
+  pb.fillPoly([
+    [36, 54 + bodyY],
+    [49, 54 + bodyY],
+    [52, 65 + bodyY],
+    [49, 75 + bodyY],
+    [37, 75 + bodyY],
+    [34, 65 + bodyY]
+  ], "B", 8.5);
+  pb.fillPoly([
+    [37, 56 + bodyY],
+    [44, 56 + bodyY],
+    [45, 66 + bodyY],
+    [37, 66 + bodyY]
+  ], "W", 8.6);
+  // Sombra inferior y línea de semilla
+  pb.fillPoly([
+    [36, 72 + bodyY],
+    [50, 72 + bodyY],
+    [48, 76 + bodyY],
+    [38, 76 + bodyY]
+  ], "c", 8.6);
+  pb.drawLine(43, 56 + bodyY, 43, 74 + bodyY, "c", 8.7);
+
+  // --- F. BRAZO DERECHO EN FORMA DE TALLO + HOJA (gesto amable) ---
+  const raY = 57 + bodyY + armWave;
+  pb.fillCapsule(56, 56 + bodyY, 66, raY + 6, 4.2, 3.2, "b", 11);
+  pb.fillCapsule(57, 56 + bodyY, 66, raY + 4, 2.5, 2.0, "l", 11.1);
+  // Hoja terminal de la mano derecha
+  pb.fillPoly([
+    [65, raY + 4],
+    [74, raY + 3],
+    [73, raY + 10],
+    [64, raY + 9]
+  ], "f", 11.3);
+  pb.drawLine(65, raY + 6, 72, raY + 6, "L", 11.5);
+
+  // --- G. CABEZA Y CORONA DE HOJAS DE VERDÍN ---
+  buildVerdinHead(pb, headX, headY, frameIdx, blink, budGlow);
+
+  return pb.toRows();
+}
+
+/* ============================================================================
+   5. RENDERIZADO CON SEL-OUT (CONTORNO SELECTIVO BOTÁNICO)
+   ============================================================================ */
+function renderRowsToCanvas(rows, palette = PALETTE, silhouette = false) {
+  const raw = document.createElement("canvas");
+  raw.width = raw.height = N;
+  const rg = raw.getContext("2d");
+
+  for (let y = 0; y < N; y++) {
+    const row = rows[y];
+    for (let x = 0; x < N; x++) {
+      const ch = row[x];
+      if (!ch || ch === ".") continue;
+      rg.fillStyle = silhouette ? "#8ef5a8" : (palette[ch] || "#ff00ff");
+      rg.fillRect(x, y, 1, 1);
+    }
+  }
+
+  const src = rg.getImageData(0, 0, N, N).data;
+  const out = document.createElement("canvas");
+  out.width = out.height = N;
+  const og = out.getContext("2d");
+  const img = og.createImageData(N, N);
+  const d = img.data;
+
+  const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const i = (y * N + x) * 4;
+      if (src[i + 3] > 0) continue;
+
+      let lit = 0, shadow = 0;
+      for (const [dx, dy] of dirs) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue;
+        const j = (ny * N + nx) * 4;
+        if (src[j + 3] < 100) continue;
+        if (dy > 0 || dx > 0) lit++;
+        else shadow++;
+      }
+
+      if (!lit && !shadow) continue;
+
+      if (silhouette) {
+        d[i] = 142; d[i + 1] = 245; d[i + 2] = 168; d[i + 3] = 255;
+      } else {
+        let r, g, b;
+        if (lit && !shadow) { r = 55; g = 115; b = 70; }        // sel-out verde iluminado
+        else if (shadow && !lit) { r = 12; g = 31; b = 20; }    // sel-out bosque profundo
+        else { r = 28; g = 68; b = 44; }                        // sel-out medio
+        d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255;
+      }
+    }
+  }
+
+  og.putImageData(img, 0, 0);
+  og.drawImage(raw, 0, 0);
+  return out;
+}
+
+/* ============================================================================
+   6. CONTROL DE FOTOGRAMAS, INTERFAZ Y EXPORTACIÓN
+   ============================================================================ */
+const FRAMES = Array.from({ length: 8 }, (_, i) => buildVerdinFrame(i, false));
+const BLINK_FRAME = buildVerdinFrame(0, true);
+
+let state = {
+  paused: false,
+  grid: false,
+  silhouette: false,
+  fps: 8,
+  lockedFrame: null,
+  currentIdx: 0
+};
+
+let renderedFrames = [];
+let renderedBlink = null;
+
+function rebuildCanvases() {
+  renderedFrames = FRAMES.map(rows => renderRowsToCanvas(rows, PALETTE, state.silhouette));
+  renderedBlink = renderRowsToCanvas(BLINK_FRAME, PALETTE, state.silhouette);
+
+  const gridEl = document.getElementById("framesGrid");
+  gridEl.innerHTML = "";
+  const all = [...renderedFrames, renderedBlink];
+  all.forEach((cv, idx) => {
+    const item = document.createElement("div");
+    item.className = "frame-item" + (state.lockedFrame === idx ? " current" : "");
+    const thumb = document.createElement("canvas");
+    thumb.width = thumb.height = N;
+    thumb.getContext("2d").drawImage(cv, 0, 0);
+    const label = document.createElement("small");
+    label.textContent = idx < 8 ? `Idle ${idx + 1}` : "Parpadeo";
+    item.appendChild(thumb);
+    item.appendChild(label);
+    item.addEventListener("click", () => {
+      if (state.lockedFrame === idx) {
+        state.lockedFrame = null;
+        state.paused = false;
+        document.getElementById("btnPause").textContent = "Pausar";
+        document.getElementById("btnPause").classList.remove("active");
+      } else {
+        state.lockedFrame = idx;
+        state.paused = true;
+        document.getElementById("btnPause").textContent = "Reanudar";
+        document.getElementById("btnPause").classList.add("active");
+      }
+      rebuildCanvases();
+      drawMain();
+    });
+    gridEl.appendChild(item);
+  });
+
+  const real = document.getElementById("real");
+  real.width = real.height = N;
+  const rctx = real.getContext("2d");
+  rctx.clearRect(0, 0, N, N);
+  rctx.drawImage(renderedFrames[0], 0, 0);
+}
+
+const big = document.getElementById("big");
+big.width = big.height = 384;
+const bg = big.getContext("2d");
+
+function drawMain() {
+  const size = 384;
+  const activeCanvas = state.currentIdx === 8 ? renderedBlink : renderedFrames[state.currentIdx];
+
+  bg.clearRect(0, 0, size, size);
+  bg.imageSmoothingEnabled = false;
+  bg.drawImage(activeCanvas, 0, 0, size, size);
+
+  if (state.grid) {
+    bg.strokeStyle = "rgba(168, 245, 188, 0.14)";
+    bg.lineWidth = 1;
+    const step = size / N;
+    for (let i = 1; i < N; i++) {
+      const p = Math.round(i * step) + 0.5;
+      bg.beginPath(); bg.moveTo(p, 0); bg.lineTo(p, size); bg.stroke();
+      bg.beginPath(); bg.moveTo(0, p); bg.lineTo(size, p); bg.stroke();
+    }
+  }
+
+  document.getElementById("frameLabel").textContent =
+    state.currentIdx === 8 ? "Parpadeo" : `Frame ${state.currentIdx + 1} / 8`;
+}
+
+let lastTime = 0, acc = 0, blinkTimer = 0;
+function loop(now) {
+  if (!lastTime) lastTime = now;
+  const dt = now - lastTime;
+  lastTime = now;
+
+  if (!state.paused && state.lockedFrame === null) {
+    acc += dt;
+    blinkTimer = (blinkTimer + dt) % 4100;
+    const frameDuration = 1000 / state.fps;
+    if (acc >= frameDuration) {
+      acc %= frameDuration;
+      const baseIdx = Math.floor((now / frameDuration) % 8);
+      state.currentIdx = (blinkTimer < 140) ? 8 : baseIdx;
+    }
+  } else if (state.lockedFrame !== null) {
+    state.currentIdx = state.lockedFrame;
+  }
+
+  drawMain();
+  requestAnimationFrame(loop);
+}
+
+function notify(msg) {
+  const el = document.getElementById("status");
+  el.textContent = msg;
+  setTimeout(() => { if (el.textContent === msg) el.textContent = ""; }, 2600);
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+document.getElementById("expPng").addEventListener("click", () => {
+  renderRowsToCanvas(FRAMES[0], PALETTE, false).toBlob(blob => {
+    downloadBlob(blob, "verdin-v5-idle0-96x96.png");
+    notify("PNG 96×96 descargado");
+  }, "image/png");
+});
+
+document.getElementById("expSheet").addEventListener("click", () => {
+  const allRows = [...FRAMES, BLINK_FRAME];
+  const sheet = document.createElement("canvas");
+  sheet.width = N * allRows.length;
+  sheet.height = N;
+  const sctx = sheet.getContext("2d");
+  sctx.imageSmoothingEnabled = false;
+  allRows.forEach((rows, idx) => {
+    sctx.drawImage(renderRowsToCanvas(rows, PALETTE, false), idx * N, 0);
+  });
+  sheet.toBlob(blob => {
+    downloadBlob(blob, "verdin-v5-spritesheet-9x96x96.png");
+    notify("Spritesheet (9 frames) descargado");
+  }, "image/png");
+});
+
+function exportAnimatedGif(canvases, delayCs) {
+  const width = N, height = N;
+  const colorMap = new Map();
+  const paletteRGB = [[0, 0, 0]];
+
+  const indexedFrames = canvases.map(cv => {
+    const data = cv.getContext("2d").getImageData(0, 0, width, height).data;
+    const pixels = new Uint8Array(width * height);
+    for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+      if (data[i + 3] < 128) {
+        pixels[p] = 0;
+      } else {
+        const key = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
+        let idx = colorMap.get(key);
+        if (idx === undefined) {
+          idx = paletteRGB.length;
+          if (idx < 256) {
+            colorMap.set(key, idx);
+            paletteRGB.push([data[i], data[i + 1], data[i + 2]]);
+          } else idx = 1;
+        }
+        pixels[p] = idx;
+      }
+    }
+    return pixels;
+  });
+
+  let colorDepth = 1;
+  while ((1 << colorDepth) < paletteRGB.length) colorDepth++;
+  const tableSize = 1 << colorDepth;
+
+  const bytes = [];
+  const writeStr = s => { for (let i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i)); };
+  const writeU16 = v => { bytes.push(v & 0xff, (v >> 8) & 0xff); };
+
+  writeStr("GIF89a");
+  writeU16(width); writeU16(height);
+  bytes.push(0x80 | ((colorDepth - 1) << 4) | (colorDepth - 1), 0, 0);
+
+  for (let i = 0; i < tableSize; i++) {
+    const rgb = paletteRGB[i] || [0, 0, 0];
+    bytes.push(rgb[0], rgb[1], rgb[2]);
+  }
+
+  bytes.push(0x21, 0xff, 0x0b);
+  writeStr("NETSCAPE2.0");
+  bytes.push(0x03, 0x01, 0x00, 0x00, 0x00);
+
+  function lzwEncode(pixels, minCodeSize) {
+    const clearCode = 1 << minCodeSize;
+    const eoiCode = clearCode + 1;
+    let codeSize = minCodeSize + 1;
+    let nextCode = eoiCode + 1;
+    let dict = new Map();
+    const out = [];
+    let bitBuf = 0, bitCnt = 0;
+    const emit = code => {
+      bitBuf |= (code << bitCnt);
+      bitCnt += codeSize;
+      while (bitCnt >= 8) {
+        out.push(bitBuf & 0xff);
+        bitBuf >>= 8;
+        bitCnt -= 8;
+      }
+    };
+    emit(clearCode);
+    let prefix = pixels[0];
+    for (let i = 1; i < pixels.length; i++) {
+      const k = pixels[i];
+      const key = (prefix << 8) | k;
+      if (dict.has(key)) prefix = dict.get(key);
+      else {
+        emit(prefix);
+        if (nextCode < 4096) {
+          dict.set(key, nextCode++);
+          if (nextCode > (1 << codeSize) && codeSize < 12) codeSize++;
+        } else {
+          emit(clearCode); dict.clear();
+          codeSize = minCodeSize + 1; nextCode = eoiCode + 1;
+        }
+        prefix = k;
+      }
+    }
+    emit(prefix); emit(eoiCode);
+    if (bitCnt > 0) out.push(bitBuf & 0xff);
+    return out;
+  }
+
+  const lzwMin = Math.max(2, colorDepth);
+  indexedFrames.forEach(pixels => {
+    bytes.push(0x21, 0xf9, 0x04, 0x09);
+    writeU16(delayCs);
+    bytes.push(0x00, 0x00, 0x2c);
+    writeU16(0); writeU16(0); writeU16(width); writeU16(height);
+    bytes.push(0x00, lzwMin);
+    const compressed = lzwEncode(pixels, lzwMin);
+    for (let i = 0; i < compressed.length; i += 255) {
+      const chunk = compressed.slice(i, i + 255);
+      bytes.push(chunk.length, ...chunk);
+    }
+    bytes.push(0x00);
+  });
+  bytes.push(0x3b);
+  return new Blob([new Uint8Array(bytes)], { type: "image/gif" });
+}
+
+document.getElementById("expGif").addEventListener("click", () => {
+  const sequence = [
+    ...FRAMES,
+    ...FRAMES.slice(0, 4),
+    BLINK_FRAME,
+    ...FRAMES.slice(5)
+  ].map(r => renderRowsToCanvas(r, PALETTE, false));
+  const delayCs = Math.max(4, Math.round(100 / state.fps));
+  downloadBlob(exportAnimatedGif(sequence, delayCs), "verdin-v5-idle-96x96.gif");
+  notify("GIF animado descargado");
+});
+
+const payload = {
+  character: "Verdín",
+  type: "Planta",
+  role: "Apoyo",
+  version: "5.0",
+  resolution: N,
+  fps: state.fps,
+  palette: PALETTE,
+  frames: FRAMES,
+  blink: BLINK_FRAME
+};
+const jsonStr = JSON.stringify(payload, null, 2);
+document.getElementById("mapJson").value = jsonStr;
+
+document.getElementById("copyJson").addEventListener("click", () => {
+  navigator.clipboard.writeText(jsonStr).then(() => notify("JSON copiado al portapapeles"));
+});
+document.getElementById("expJson").addEventListener("click", () => {
+  downloadBlob(new Blob([jsonStr], { type: "application/json" }), "verdin-v5-96x96.json");
+  notify("JSON descargado");
+});
+
+document.getElementById("btnPause").addEventListener("click", e => {
+  state.paused = !state.paused;
+  if (!state.paused) state.lockedFrame = null;
+  e.target.textContent = state.paused ? "Reanudar" : "Pausar";
+  e.target.classList.toggle("active", state.paused);
+  rebuildCanvases();
+});
+document.getElementById("btnGrid").addEventListener("click", e => {
+  state.grid = !state.grid;
+  e.target.classList.toggle("active", state.grid);
+});
+document.getElementById("btnSilhouette").addEventListener("click", e => {
+  state.silhouette = !state.silhouette;
+  e.target.classList.toggle("active", state.silhouette);
+  rebuildCanvases();
+});
+document.getElementById("speedRange").addEventListener("input", e => {
+  state.fps = Number(e.target.value);
+  document.getElementById("speedVal").textContent = `${state.fps} FPS`;
+});
+
+rebuildCanvases();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

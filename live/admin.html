@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Battle Mon · Panel de operador</title>
+<style>
+  :root { color-scheme: dark; --bg:#0b1119; --panel:#121c27; --line:#24384c; --text:#e6f1fb; --muted:#8fb0c9; --accent:#ffd166; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:"Segoe UI",system-ui,sans-serif; }
+  main { max-width:1100px; margin:0 auto; padding:26px; }
+  h1 { margin:0 0 4px; font-size:20px; }
+  p.sub { margin:0 0 20px; color:var(--muted); font-size:13px; }
+  .grid { display:grid; grid-template-columns: 1fr 1fr; gap:18px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px; }
+  h2 { margin:0 0 12px; font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  label { display:block; font-size:12px; color:var(--muted); margin:8px 0 4px; }
+  input, select { width:100%; padding:9px 10px; border-radius:9px; border:1px solid var(--line); background:#0d1620; color:var(--text); font:inherit; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  button { border:1px solid var(--line); background:#1b2b3b; color:var(--text); border-radius:9px; padding:9px 12px; font:600 12px system-ui; cursor:pointer; }
+  button:hover { background:#263c52; }
+  button.tier { border-color: currentColor; }
+  button.primary { background:#2b4f72; border-color:#3f6f9c; }
+  button.danger { color:#ff9b9b; border-color:rgba(255,100,100,.35); background:rgba(255,80,80,.08); }
+  .presets { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-top:12px; }
+  .presets button { padding:8px 4px; font-size:11px; }
+  pre { margin:0; white-space:pre-wrap; font:11px/1.45 ui-monospace,monospace; color:#a9c6de; max-height:220px; overflow:auto; }
+  ol { margin:0; padding:0; list-style:none; display:grid; gap:5px; }
+  li { display:flex; justify-content:space-between; gap:10px; padding:6px 8px; border-radius:8px; background:rgba(255,255,255,.035); font-size:12px; }
+  li b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  li span { color:var(--accent); font-family:ui-monospace,monospace; }
+  .status { font-size:12px; color:var(--muted); }
+  @media (max-width:800px){ .grid{grid-template-columns:1fr;} }
+</style>
+</head>
+<body>
+<main>
+  <h1>Battle Mon · Panel de operador</h1>
+  <p class="sub">Simula regalos y comentarios, revisa el ranking y prueba el bridge sin estar en vivo. <span class="status" id="status">Comprobando…</span></p>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Enviar evento</h2>
+      <label for="nick">Usuario</label>
+      <input id="nick" placeholder="Viewer" autocomplete="off">
+      <label for="gift">Regalo</label>
+      <input id="gift" value="Rosa" autocomplete="off">
+      <label for="coins">Monedas TikTok</label>
+      <input id="coins" type="number" min="1" value="1">
+      <label for="text">Texto (comentario)</label>
+      <input id="text" placeholder="!join" autocomplete="off">
+      <div class="row">
+        <button class="primary" id="sendGift">Enviar regalo</button>
+        <button id="sendChat">Enviar comentario</button>
+        <button id="sendLike">Enviar like</button>
+      </div>
+      <div class="presets" id="presets">
+        <button data-coins="1" data-gift="Rosa" style="color:#8be9fd">T1<br>1</button>
+        <button data-coins="10" data-gift="Corazón" style="color:#ffd166">T2<br>10</button>
+        <button data-coins="100" data-gift="Confeti" style="color:#c9a7ff">T3<br>100</button>
+        <button data-coins="500" data-gift="Pistola" style="color:#ff9d5c">T4<br>500</button>
+        <button data-coins="3000" data-gift="Universo" style="color:#ff4d6d">T5<br>3000</button>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <button class="danger" id="reset">Reiniciar ledger</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Ranking</h2>
+      <ol id="ranking"><li><b>Sin donantes</b><span></span></li></ol>
+      <h2 style="margin-top:16px">Actividad del bridge</h2>
+      <pre id="feed">—</pre>
+      <h2 style="margin-top:16px">Tus acciones</h2>
+      <pre id="log">—</pre>
+    </section>
+  </div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const lines = [];
+let ticks = 0;
+const params = new URLSearchParams(location.search);
+const adminToken = params.get("token") || sessionStorage.getItem("bm-admin-token") || "";
+if (params.get("token")) {
+  try { sessionStorage.setItem("bm-admin-token", params.get("token")); } catch { /* ignora */ }
+}
+
+function nick() {
+  const v = $("nick").value.trim();
+  if (v) return v;
+  return "Viewer" + Math.floor(100 + Math.random() * 900);
+}
+
+function log(msg) {
+  lines.unshift(new Date().toLocaleTimeString("es-MX") + "  " + msg);
+  if (lines.length > 14) lines.pop();
+  $("log").textContent = lines.join("\n");
+}
+
+async function post(path, body) {
+  const headers = { "content-type": "application/json" };
+  if (adminToken) headers["x-admin-token"] = adminToken;
+  const res = await fetch(path, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(body || {}),
+  });
+  return res.json().catch(() => ({}));
+}
+
+function eventUser() {
+  const n = nick();
+  return { id: "sim-" + n.toLowerCase().replace(/[^a-z0-9]+/g, "-"), handle: n, nick: n, avatar: "" };
+}
+
+async function sendGift(coins, giftName) {
+  const user = eventUser();
+  const payload = {
+    type: "gift", user,
+    gift: { id: "sim-gift", name: giftName, coins, count: 1 },
+    msgId: "sim-" + Date.now() + "-" + Math.random().toString(36).slice(2),
+  };
+  const r = await post("/ingest", payload);
+  if (r.ok) log(`Regalo ${giftName} (${coins}) de ${user.nick} · seq ${r.grant?.seq ?? "?"}`);
+  else log(`Rechazado: ${r.reason || r.error || "error"}`);
+  await refresh();
+}
+
+$("sendGift").addEventListener("click", () => {
+  const coins = Math.max(1, Number($("coins").value || 1));
+  sendGift(coins, $("gift").value.trim() || "Regalo");
+});
+
+$("presets").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-coins]");
+  if (!b) return;
+  $("coins").value = b.dataset.coins;
+  $("gift").value = b.dataset.gift;
+  sendGift(Number(b.dataset.coins), b.dataset.gift);
+});
+
+$("sendChat").addEventListener("click", async () => {
+  const user = eventUser();
+  const text = $("text").value.trim() || "!join";
+  const r = await post("/ingest", { type: "chat", user, text, msgId: "chat-" + Date.now() });
+  log(`Comentario de ${user.nick}: ${text}`);
+  await refresh();
+});
+
+$("sendLike").addEventListener("click", async () => {
+  const user = eventUser();
+  const r = await post("/ingest", { type: "like", user, count: 10 });
+  log(`10 likes de ${user.nick}`);
+  await refresh();
+});
+
+$("reset").addEventListener("click", async () => {
+  if (!confirm("¿Borrar usuarios y secuencias del ledger?")) return;
+  await post("/reset", {});
+  lines.length = 0;
+  $("log").textContent = "—";
+  log("Ledger reiniciado");
+  await refresh();
+});
+
+async function refresh() {
+  try {
+    const r = await fetch("/state");
+    const s = await r.json();
+    $("status").textContent = `Bridge OK · seq ${s.lastSeq} · ${s.users.length} usuarios`;
+    $("ranking").innerHTML = s.users.length
+      ? s.users.slice(0, 10).map((u, i) => `<li><b>${i + 1}. ${escapeHtml(u.nick)}</b><span>${u.coins.toLocaleString("es-MX")}</span></li>`).join("")
+      : `<li><b>Sin donantes</b><span></span></li>`;
+    const grants = (s.grants || []).slice(-8).reverse();
+    $("feed").textContent = grants.length
+      ? grants.map((g) => {
+          const t = new Date(g.ts).toLocaleTimeString("es-MX");
+          return `${t}  ${g.user?.nick || "?"} · ${g.gift?.name || "Regalo"} (${g.coins}) · total ${g.totalCoins} · ${g.tier?.id || ""}`;
+        }).join("\n")
+      : "—";
+  } catch {
+    $("status").textContent = "Bridge no disponible";
+  }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+refresh();
+setInterval(refresh, 2000);
+</script>
+</body>
+</html>

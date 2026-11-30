@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<title>Fortnite Vertical · Overlay</title>
+<style>
+  :root { --cyan:#00f0ff; --pink:#ff2aa5; --violet:#7a5cff; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; width:1080px; height:1920px; overflow:hidden; background:transparent;
+    font-family: "Segoe UI", system-ui, sans-serif; }
+
+  /* Viñeta para dar contraste al texto sobre el fondo desenfocado */
+  .vignette { position:absolute; inset:0;
+    background:
+      radial-gradient(120% 70% at 50% 22%, rgba(8,6,20,.18) 0%, rgba(8,6,20,.62) 62%, rgba(6,5,16,.9) 100%),
+      linear-gradient(180deg, rgba(8,7,20,.92) 0%, rgba(8,7,20,.35) 14%, rgba(10,8,24,0) 26%, rgba(10,8,24,0) 66%, rgba(8,6,20,.96) 100%);
+  }
+
+  .top { position:absolute; top:64px; left:0; right:0; text-align:center; }
+  .brand { display:inline-flex; align-items:center; gap:18px;
+    padding:14px 34px 14px 30px; border-radius:999px;
+    background:rgba(12,10,26,.82); border:3px solid transparent;
+    background-image: linear-gradient(rgba(12,10,26,.92), rgba(12,10,26,.92)),
+      linear-gradient(90deg, var(--pink), var(--violet), var(--cyan));
+    background-origin: border-box; background-clip: padding-box, border-box;
+    box-shadow: 0 10px 40px rgba(0,0,0,.45);
+  }
+  .brand h1 { margin:0; font-size:64px; letter-spacing:2px; font-weight:900;
+    color:#fff; text-transform:uppercase; line-height:1; }
+  .dot { width:22px; height:22px; border-radius:50%; background:#ff3b5c;
+    box-shadow:0 0 0 6px rgba(255,59,92,.18), 0 0 18px rgba(255,59,92,.9); }
+  .live { font-size:26px; font-weight:800; letter-spacing:3px; color:#ffd9e2; }
+  .handle { margin-top:14px; font-size:34px; font-weight:700; color:#bfe9ff;
+    text-shadow:0 2px 18px rgba(0,0,0,.7); }
+
+  /* Marco del juego: 1080x607 en y=500 */
+  .frame { position:absolute; left:0; top:500px; width:1080px; height:607px;
+    border-top:3px solid rgba(0,240,255,.75); border-bottom:3px solid rgba(255,42,165,.75);
+    box-shadow: inset 0 0 90px rgba(8,6,20,.45); }
+
+  .bottom { position:absolute; left:0; right:0; bottom:70px; text-align:center; padding:0 60px; }
+  .card { display:inline-block; padding:26px 40px; border-radius:30px;
+    background:rgba(12,10,26,.86); border:3px solid rgba(0,240,255,.55);
+    box-shadow:0 14px 44px rgba(0,0,0,.5); }
+  .card b { display:block; font-size:44px; font-weight:900; color:#fff; letter-spacing:.5px; }
+  .card span { display:block; margin-top:8px; font-size:30px; font-weight:600; color:#a9e6f7; }
+</style>
+</head>
+<body>
+  <div class="vignette"></div>
+
+  <div class="top">
+    <div class="brand">
+      <span class="dot"></span>
+      <h1>Fortnite</h1>
+      <span class="live">EN VIVO</span>
+    </div>
+    <div class="handle">@danielcb0096</div>
+  </div>
+
+
+
+  <div class="bottom">
+    <div class="card">
+      <b>Sígueme y comenta para jugar</b>
+      <span>Directo todos los días · 0 construcción</span>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aqualis v5 · 96×96 · Battle Mon (Agua / Tanque)</title>
+<style>
+  :root {
+    --bg: #081017;
+    --card: #101d29;
+    --card-border: #1e3547;
+    --panel: #0b151e;
+    --text: #dcf2ff;
+    --muted: #82a7c2;
+    --accent: #2ec4b6;
+    --btn: #183447;
+    --btn-hover: #224963;
+    --btn-active: #28697a;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  }
+  header {
+    padding: 18px 24px 12px;
+    border-bottom: 1px solid #162836;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  header h1 {
+    font-size: 17px;
+    margin: 0 0 4px;
+    letter-spacing: .04em;
+    color: #ffffff;
+  }
+  header p {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .badge {
+    background: #0d2730;
+    border: 1px solid #227c8c;
+    color: #7ee8e0;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+  main {
+    display: grid;
+    grid-template-columns: minmax(340px, 500px) 1fr;
+    gap: 20px;
+    padding: 20px 24px 32px;
+    align-items: start;
+  }
+  @media (max-width: 980px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 16px;
+    border: 1px solid var(--card-border);
+  }
+  h2 {
+    margin: 0 0 12px;
+    font-size: 11.5px;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  canvas {
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+  .stage-wrap {
+    display: flex;
+    justify-content: center;
+    background: radial-gradient(circle at 50% 80%, #163042 0%, #09121a 76%);
+    border-radius: 12px;
+    padding: 12px;
+    border: 1px solid #182e3e;
+  }
+  #big { width: 384px; height: 384px; }
+  @media (max-width: 520px) {
+    #big { width: 288px; height: 288px; }
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+    align-items: center;
+  }
+  button {
+    background: var(--btn);
+    color: #e3f5ff;
+    border: 1px solid #2c5570;
+    border-radius: 8px;
+    padding: 6px 11px;
+    font: 600 12px system-ui, sans-serif;
+    cursor: pointer;
+    transition: background .15s, border-color .15s;
+  }
+  button:hover { background: var(--btn-hover); }
+  button.active { background: var(--btn-active); border-color: #7ee8e0; }
+  button.primary { background: #146b78; border-color: #2ec4b6; color: #fff; }
+  button.primary:hover { background: #198291; }
+  .speed-ctrl {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #1a2f40;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .speed-ctrl input[type="range"] { flex: 1; accent-color: var(--accent); }
+  .real-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 12px;
+    padding: 10px 12px;
+    background: var(--panel);
+    border-radius: 10px;
+    border: 1px solid #182b3b;
+  }
+  .real-row canvas {
+    width: 96px;
+    height: 96px;
+    background: repeating-conic-gradient(#12202c 0% 25%, #0c161f 0% 50%) 50% / 12px 12px;
+    border-radius: 6px;
+  }
+  .frames-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    gap: 8px;
+  }
+  .frame-item {
+    background: var(--panel);
+    border: 1px solid #182b3b;
+    border-radius: 8px;
+    padding: 6px;
+    text-align: center;
+    cursor: pointer;
+  }
+  .frame-item.current { border-color: var(--accent); }
+  .frame-item canvas { width: 64px; height: 64px; margin: 0 auto 4px; }
+  .frame-item small { font-size: 10.5px; color: var(--muted); display: block; }
+  .export-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+  textarea {
+    width: 100%;
+    height: 150px;
+    margin-top: 10px;
+    background: var(--panel);
+    color: #9ee8f5;
+    border: 1px solid #223b4f;
+    border-radius: 8px;
+    padding: 10px;
+    font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+    resize: vertical;
+  }
+  .notes {
+    margin-top: 14px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: #9ebdd4;
+  }
+  .notes ul { padding-left: 18px; margin: 6px 0 0; }
+  .notes li { margin-bottom: 4px; }
+  #status {
+    font-size: 11.5px;
+    color: #7ee0a3;
+    margin-left: 8px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>2) AQUALIS · 96×96 · Battle Mon (Agua / Tanque)</h1>
+    <p>Tortuga de marea acorazada con caparazón con bandas oceánicas, aletas en remo, cuello musculoso y mandíbula serena.</p>
+  </div>
+  <span class="badge">Agua · Tanque · 96×96</span>
+</header>
+
+<main>
+  <section class="card">
+    <h2>
+      <span>Lienzo de Inspección</span>
+      <span id="frameLabel">Frame 1 / 8</span>
+    </h2>
+
+    <div class="stage-wrap">
+      <canvas id="big"></canvas>
+    </div>
+
+    <div class="toolbar">
+      <button id="btnPause">Pausar</button>
+      <button id="btnGrid">Cuadrícula</button>
+      <button id="btnSilhouette">Silueta</button>
+    </div>
+
+    <div class="speed-ctrl">
+      <label for="speedRange">Velocidad Idle:</label>
+      <input id="speedRange" type="range" min="4" max="14" value="8">
+      <span id="speedVal">8 FPS</span>
+    </div>
+
+    <div class="real-row">
+      <canvas id="real"></canvas>
+      <div>
+        <strong style="font-size:13px; color:#fff;">Escala Nativa 1:1 (96×96 px)</strong>
+        <p style="margin:4px 0 0; font-size:12px; color:var(--muted); line-height:1.45;">
+          Silueta sólida y equilibrada: caparazón abovedado con bandas turquesa, plastrón ventral, aletas con placas escamosas y expresión tranquila.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <aside class="card">
+    <h2>Ciclo Idle de 8 Fotogramas + Parpadeo (clic para fijar)</h2>
+    <div class="frames-grid" id="framesGrid"></div>
+
+    <h2 style="margin-top:16px;">
+      <span>Exportación de Producción</span>
+      <span id="status"></span>
+    </h2>
+    <div class="export-grid">
+      <button class="primary" id="expPng">Exportar PNG (96×96)</button>
+      <button class="primary" id="expSheet">Exportar Spritesheet</button>
+      <button class="primary" id="expGif">Exportar GIF Animado</button>
+      <button id="expJson">Descargar JSON</button>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px;">
+      <span style="font-size:11.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.08em;">Matriz JSON (96×96)</span>
+      <button id="copyJson" style="padding:4px 9px; font-size:11px;">Copiar JSON</button>
+    </div>
+    <textarea id="mapJson" readonly spellcheck="false"></textarea>
+
+    <div class="notes">
+      <strong>Identidad visual y anatómica de Aqualis:</strong>
+      <ul>
+        <li><b>Caparazón de Marea con Bandas:</b> Cúpula azul-petróleo profunda dividida por franjas aguamarina brillantes, borde marginal grueso en tono marfil-arena y cresta hidrodinámica dorsal.</li>
+        <li><b>Cuello y Cabeza de Quelonio:</b> Cuello robusto con arrugas dérmicas que emerge del collar del caparazón; cabeza con arco superciliar calmado, pico superior curvo y mandíbula firme.</li>
+        <li><b>Aletas en Remo y Patas Ancladas:</b> Aletas delanteras anchas con escamas óseas en el borde de ataque y patas traseras cortas tipo pilar con uñas romas.</li>
+        <li><b>Respiración Marina (8 frames):</b> Elevación pausada del caparazón, balanceo suave de las aletas delanteras y burbujas de marea ascendentes.</li>
+      </ul>
+    </div>
+  </aside>
+</main>
+
+<script>
+const N = 96;
+
+/* ============================================================================
+   1. PALETA INDEXADA DE AQUALIS (Azul abisal, turquesa marea, piel cerúlea y arena)
+   ============================================================================ */
+const PALETTE = {
+  // Contorno y oclusión
+  O: "#0a1624", // contorno en sombra profunda
+  o: "#163047", // líneas internas / separación placas / cuenca ocular
+  u: "#2c6882", // contorno iluminado (sel-out agua)
+
+  // Caparazón principal (azul marino profundo -> cobalto -> brillo hielo)
+  C: "#8ae3f2", // brillo especular en cúpula del caparazón
+  c: "#4ab3cf", // luz en caparazón
+  b: "#26789c", // tono base caparazón
+  d: "#195273", // sombra media caparazón
+  e: "#10324d", // sombra profunda caparazón
+
+  // Bandas ornamentales del caparazón (turquesa / aguamarina luminoso)
+  T: "#b8fff4", // brillo banda aguamarina
+  t: "#45d9c8", // banda aguamarina base
+  v: "#239e9c", // banda aguamarina en sombra
+
+  // Piel de cuello, cabeza, aletas y patas (azul-gris marino / cian suave)
+  H: "#b5e6f5", // luz alta piel
+  l: "#7cc2de", // luz piel
+  q: "#5299bd", // tono base piel
+  s: "#366e91", // sombra media piel
+  S: "#224866", // sombra profunda piel
+
+  // Plastrón ventral y borde marginal del caparazón (arena cálida / marfil)
+  W: "#fff8e6", // brillo marfil
+  B: "#ebd5ab", // arena base
+  a: "#c4a374", // sombra media arena
+  A: "#91704d", // pliegue / sutura plastrón
+
+  // Ojos, pico, uñas y burbujas
+  w: "#ffffff", // esclerótica / brillo especular / espuma
+  g: "#b4cad9", // sombra esclerótica
+  I: "#ffd15c", // iris ámbar-dorado luminoso
+  i: "#c97a24", // iris ámbar oscuro
+  p: "#121a24", // pupila
+  k: "#f5ebd6", // uñas romas / borde pico
+  f: "#70e8ff", // burbuja / gota de agua
+};
+
+/* ============================================================================
+   2. MOTOR DE CONSTRUCCIÓN POR PLANOS Y POLÍGONOS ANATÓMICOS
+   ============================================================================ */
+class PixelBuffer {
+  constructor(size = N) {
+    this.n = size;
+    this.grid = Array.from({ length: size }, () => Array(size).fill("."));
+    this.z = Array.from({ length: size }, () => Array(size).fill(-999));
+  }
+
+  set(x, y, ch, depth = 0) {
+    x = Math.round(x);
+    y = Math.round(y);
+    if (x >= 0 && x < this.n && y >= 0 && y < this.n && depth >= this.z[y][x]) {
+      this.grid[y][x] = ch;
+      this.z[y][x] = depth;
+    }
+  }
+
+  get(x, y) {
+    x = Math.round(x);
+    y = Math.round(y);
+    if (x < 0 || x >= this.n || y < 0 || y >= this.n) return ".";
+    return this.grid[y][x];
+  }
+
+  fillPoly(pts, ch, depth = 0) {
+    let minY = this.n, maxY = 0;
+    for (const [, y] of pts) {
+      if (y < minY) minY = Math.floor(y);
+      if (y > maxY) maxY = Math.ceil(y);
+    }
+    minY = Math.max(0, minY);
+    maxY = Math.min(this.n - 1, maxY);
+
+    for (let y = minY; y <= maxY; y++) {
+      const nodes = [];
+      let j = pts.length - 1;
+      for (let i = 0; i < pts.length; i++) {
+        const yi = pts[i][1], yj = pts[j][1];
+        const xi = pts[i][0], xj = pts[j][0];
+        if ((yi < y + 0.5 && yj >= y + 0.5) || (yj < y + 0.5 && yi >= y + 0.5)) {
+          nodes.push(xi + ((y + 0.5 - yi) / (yj - yi)) * (xj - xi));
+        }
+        j = i;
+      }
+      nodes.sort((a, b) => a - b);
+      for (let i = 0; i < nodes.length; i += 2) {
+        if (i + 1 >= nodes.length) break;
+        const xStart = Math.max(0, Math.round(nodes[i]));
+        const xEnd = Math.min(this.n - 1, Math.round(nodes[i + 1]));
+        for (let x = xStart; x <= xEnd; x++) {
+          this.set(x, y, ch, depth);
+        }
+      }
+    }
+  }
+
+  drawLine(x0, y0, x1, y1, ch, depth = 0, thick = 1) {
+    x0 = Math.round(x0); y0 = Math.round(y0);
+    x1 = Math.round(x1); y1 = Math.round(y1);
+    const dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+    const dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+    let err = dx + dy;
+    while (true) {
+      this.set(x0, y0, ch, depth);
+      if (thick > 1) {
+        this.set(x0 + 1, y0, ch, depth);
+        this.set(x0, y0 + 1, ch, depth);
+      }
+      if (x0 === x1 && y0 === y1) break;
+      const e2 = 2 * err;
+      if (e2 >= dy) { err += dy; x0 += sx; }
+      if (e2 <= dx) { err += dx; y0 += sy; }
+    }
+  }
+
+  fillCapsule(x0, y0, x1, y1, r0, r1, ch, depth = 0) {
+    const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1) * 2;
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps;
+      const cx = x0 + (x1 - x0) * t;
+      const cy = y0 + (y1 - y0) * t;
+      const r = r0 + (r1 - r0) * t;
+      const r2 = r * r;
+      for (let dy = -Math.ceil(r); dy <= Math.ceil(r); dy++) {
+        for (let dx = -Math.ceil(r); dx <= Math.ceil(r); dx++) {
+          if (dx * dx + dy * dy <= r2) {
+            this.set(cx + dx, cy + dy, ch, depth);
+          }
+        }
+      }
+    }
+  }
+
+  toRows() {
+    return this.grid.map(r => r.join(""));
+  }
+}
+
+/* ============================================================================
+   3. CONSTRUCCIÓN DE CABEZA Y CUELLO DE AQUALIS (Quelonio noble y sereno)
+   ============================================================================ */
+function buildAqualisHead(pb, ox, oy, frameIdx, blink) {
+  // --- A. Cuello musculoso con pliegues dérmicos emergiendo del caparazón ---
+  pb.fillPoly([
+    [ox + 28, oy + 46],
+    [ox + 45, oy + 44],
+    [ox + 49, oy + 62],
+    [ox + 31, oy + 63]
+  ], "q", 13);
+  // Luz frontal del cuello
+  pb.fillPoly([
+    [ox + 28, oy + 47],
+    [ox + 36, oy + 46],
+    [ox + 38, oy + 62],
+    [ox + 31, oy + 62]
+  ], "l", 13.2);
+  // Sombra posterior del cuello bajo el caparazón
+  pb.fillPoly([
+    [ox + 41, oy + 45],
+    [ox + 45, oy + 45],
+    [ox + 49, oy + 62],
+    [ox + 43, oy + 62]
+  ], "s", 13.2);
+  // Pliegues dérmicos horizontales del cuello
+  pb.drawLine(ox + 30, oy + 53, ox + 45, oy + 52, "s", 13.4);
+  pb.drawLine(ox + 31, oy + 58, ox + 46, oy + 57, "o", 13.4);
+
+  // --- B. Cresta auricular / aleta cefálica trasera ---
+  const finFlutter = [0, 0, 1, 1, 0, 0, -1, 0][frameIdx];
+  pb.fillPoly([
+    [ox + 43, oy + 29],
+    [ox + 53, oy + 24 + finFlutter],
+    [ox + 55, oy + 28 + finFlutter],
+    [ox + 46, oy + 36]
+  ], "t", 14.5);
+  pb.drawLine(ox + 44, oy + 29, ox + 53, oy + 25 + finFlutter, "T", 14.7);
+
+  // --- C. Cráneo de tortuga marina (frente abovedada + pico córneo + mandíbula) ---
+  pb.fillPoly([
+    [ox + 26, oy + 24], // frente superior
+    [ox + 41, oy + 23], // coronilla
+    [ox + 48, oy + 29], // sien derecha
+    [ox + 48, oy + 41], // mejilla posterior
+    [ox + 40, oy + 47], // ángulo mandíbula
+    [ox + 23, oy + 47], // mentón firme
+    [ox + 16, oy + 42], // punta mandíbula inferior
+    [ox + 15, oy + 36], // punta pico superior
+    [ox + 19, oy + 29]  // puente nasal
+  ], "q", 16);
+
+  // Plano superior iluminado de la frente
+  pb.fillPoly([
+    [ox + 26, oy + 24],
+    [ox + 40, oy + 23],
+    [ox + 44, oy + 27],
+    [ox + 36, oy + 29],
+    [ox + 23, oy + 28]
+  ], "l", 16.2);
+  pb.drawLine(ox + 27, oy + 24, ox + 39, oy + 24, "H", 16.4);
+
+  // Sombra lateral en mejilla derecha
+  pb.fillPoly([
+    [ox + 43, oy + 28],
+    [ox + 48, oy + 30],
+    [ox + 48, oy + 41],
+    [ox + 40, oy + 47],
+    [ox + 40, oy + 38]
+  ], "s", 16.3);
+
+  // --- D. Cejas serenas integradas al arco superciliar ---
+  // Ceja izquierda (3/4 perfil)
+  pb.fillPoly([
+    [ox + 19, oy + 29],
+    [ox + 24, oy + 27],
+    [ox + 30, oy + 29],
+    [ox + 30, oy + 31],
+    [ox + 23, oy + 30],
+    [ox + 18, oy + 31]
+  ], "l", 18);
+  pb.drawLine(ox + 23, oy + 27, ox + 29, oy + 28, "H", 18.2);
+  // Sombra proyectada por ceja izquierda
+  pb.fillPoly([[ox + 19, oy + 31], [ox + 30, oy + 31], [ox + 29, oy + 32], [ox + 19, oy + 32]], "s", 18.3);
+
+  // Ceja derecha
+  pb.fillPoly([
+    [ox + 34, oy + 29],
+    [ox + 40, oy + 27],
+    [ox + 46, oy + 29],
+    [ox + 46, oy + 31],
+    [ox + 40, oy + 30],
+    [ox + 34, oy + 31]
+  ], "l", 18);
+  pb.drawLine(ox + 36, oy + 28, ox + 43, oy + 27, "H", 18.2);
+  pb.fillPoly([[ox + 34, oy + 31], [ox + 46, oy + 31], [ox + 45, oy + 32], [ox + 35, oy + 32]], "s", 18.3);
+
+  // --- E. Ojos tranquilos y sabios ---
+  if (blink) {
+    pb.drawLine(ox + 20, oy + 35, ox + 28, oy + 36, "o", 20);
+    pb.drawLine(ox + 21, oy + 36, ox + 27, oy + 36, "s", 19.8);
+    pb.drawLine(ox + 35, oy + 36, ox + 44, oy + 35, "o", 20);
+    pb.drawLine(ox + 36, oy + 36, ox + 43, oy + 36, "s", 19.8);
+  } else {
+    // Ojo izquierdo (3/4, 8×8 px)
+    pb.fillPoly([[ox + 20, oy + 32], [ox + 28, oy + 32], [ox + 28, oy + 39], [ox + 20, oy + 39]], "o", 19);
+    // Esclerótica acotada al borde izquierdo
+    pb.fillPoly([[ox + 20, oy + 33], [ox + 22, oy + 33], [ox + 22, oy + 38], [ox + 20, oy + 38]], "w", 19.2);
+    pb.drawLine(ox + 20, oy + 33, ox + 22, oy + 33, "g", 19.3);
+    // Iris ámbar-dorado
+    pb.fillPoly([[ox + 23, oy + 33], [ox + 27, oy + 33], [ox + 27, oy + 38], [ox + 23, oy + 38]], "i", 19.2);
+    pb.fillPoly([[ox + 23, oy + 36], [ox + 27, oy + 36], [ox + 27, oy + 38], [ox + 23, oy + 38]], "I", 19.3);
+    // Pupila
+    pb.fillPoly([[ox + 24, oy + 34], [ox + 26, oy + 34], [ox + 26, oy + 37], [ox + 24, oy + 37]], "p", 19.4);
+    // Párpado superior sereno
+    pb.drawLine(ox + 20, oy + 32, ox + 28, oy + 32, "o", 19.6);
+    // Brillo especular
+    pb.set(ox + 22, oy + 34, "w", 19.8);
+    pb.set(ox + 23, oy + 34, "w", 19.8);
+    pb.set(ox + 26, oy + 37, "w", 19.8);
+
+    // Ojo derecho (frontal-3/4, 9×8 px)
+    pb.fillPoly([[ox + 35, oy + 32], [ox + 44, oy + 32], [ox + 44, oy + 39], [ox + 35, oy + 39]], "o", 19);
+    // Esclerótica acotada al borde derecho
+    pb.fillPoly([[ox + 42, oy + 33], [ox + 44, oy + 33], [ox + 44, oy + 38], [ox + 42, oy + 38]], "w", 19.2);
+    pb.drawLine(ox + 42, oy + 33, ox + 44, oy + 33, "g", 19.3);
+    // Iris ámbar-dorado
+    pb.fillPoly([[ox + 36, oy + 33], [ox + 41, oy + 33], [ox + 41, oy + 38], [ox + 36, oy + 38]], "i", 19.2);
+    pb.fillPoly([[ox + 36, oy + 36], [ox + 41, oy + 36], [ox + 41, oy + 38], [ox + 36, oy + 38]], "I", 19.3);
+    // Pupila
+    pb.fillPoly([[ox + 38, oy + 34], [ox + 40, oy + 34], [ox + 40, oy + 37], [ox + 38, oy + 37]], "p", 19.4);
+    pb.drawLine(ox + 35, oy + 32, ox + 44, oy + 32, "o", 19.6);
+    // Brillo especular
+    pb.set(ox + 37, oy + 34, "w", 19.8);
+    pb.set(ox + 38, oy + 34, "w", 19.8);
+    pb.set(ox + 41, oy + 37, "w", 19.8);
+  }
+
+  // --- F. Pico Córneo Superior, Fosas Nasales y Mandíbula Inferior ---
+  // Puente nasal y pico superior curvo
+  pb.fillPoly([
+    [ox + 27, oy + 35],
+    [ox + 33, oy + 35],
+    [ox + 25, oy + 40],
+    [ox + 15, oy + 39],
+    [ox + 18, oy + 35]
+  ], "l", 20.5);
+  pb.drawLine(ox + 17, oy + 37, ox + 26, oy + 36, "H", 20.7);
+  // Gancho sutil del pico de tortuga
+  pb.set(ox + 15, oy + 40, "k", 20.8);
+  pb.set(ox + 15, oy + 41, "k", 20.8);
+
+  // Fosas nasales pequeñas
+  pb.set(ox + 19, oy + 38, "o", 21);
+  pb.set(ox + 25, oy + 38, "o", 21);
+
+  // Línea de boca (sonrisa tranquila y confiada)
+  pb.drawLine(ox + 16, oy + 41, ox + 28, oy + 43, "o", 21);
+  pb.drawLine(ox + 28, oy + 43, ox + 38, oy + 41, "o", 21);
+  pb.set(ox + 39, oy + 40, "o", 21);
+
+  // Mandíbula inferior diferenciada en tono arena-marfil
+  pb.fillPoly([
+    [ox + 16, oy + 42],
+    [ox + 37, oy + 43],
+    [ox + 40, oy + 47],
+    [ox + 22, oy + 47],
+    [ox + 17, oy + 44]
+  ], "B", 20.5);
+  pb.drawLine(ox + 17, oy + 43, ox + 35, oy + 44, "W", 20.7);
+  pb.drawLine(ox + 21, oy + 47, ox + 39, oy + 47, "a", 20.7);
+  // Sombra de oclusión bajo la mandíbula
+  pb.drawLine(ox + 22, oy + 48, ox + 40, oy + 48, "o", 21.5);
+}
+
+/* ============================================================================
+   4. CONSTRUCCIÓN DEL CUERPO, CAPARAZÓN CON BANDAS, ALETAS Y MAREA (8 FRAMES)
+   ============================================================================ */
+function buildAqualisFrame(frameIdx, blink = false) {
+  const pb = new PixelBuffer(N);
+
+  // Desfases pausados de tortuga tanque (8 fotogramas)
+  const shellY   = [0, 0, -1, -1, -1, 0, 0, 0][frameIdx];
+  const headY    = [0, 0, 0, -1, -1, -1, 0, 0][frameIdx];
+  const headX    = [0, 0, -1, -1, 0, 0, 0, 0][frameIdx];
+  const finAngle = [0, 1, 2, 1, 0, -1, -1, 0][frameIdx];
+  const tailWag  = [0, 1, 1, 0, -1, -1, 0, 0][frameIdx];
+
+  // --- A. BURBUJAS Y GOTAS DE MAREA FLOTANTES ---
+  const b1Y = 25 - frameIdx * 2;
+  const b1X = 68 + Math.round(Math.sin(frameIdx * 0.9) * 2);
+  if (b1Y > 6) {
+    pb.set(b1X, b1Y, "f", 2);
+    pb.set(b1X + 1, b1Y, "w", 2.1);
+    pb.set(b1X, b1Y + 1, "c", 2);
+  }
+  const b2Y = 36 - ((frameIdx + 4) % 8) * 2;
+  const b2X = 82 - Math.round(Math.cos(frameIdx * 0.8) * 1.5);
+  if (b2Y > 8) {
+    pb.set(b2X, b2Y, "f", 2);
+    pb.set(b2X, b2Y - 1, "w", 2.1);
+  }
+
+  // --- B. COLA CORTA Y HIDRODINÁMICA ---
+  pb.fillPoly([
+    [72, 68 + shellY],
+    [84 + tailWag, 71 + shellY],
+    [82 + tailWag, 75 + shellY],
+    [70, 74 + shellY]
+  ], "s", 4);
+  pb.drawLine(73, 69 + shellY, 83 + tailWag, 71 + shellY, "q", 4.2);
+
+  // --- C. CAPARAZÓN ABOVEDADO CON BANDAS TURQUESA ---
+  // Cúpula principal del caparazón
+  pb.fillPoly([
+    [36, 40 + shellY], // borde cuello delantero
+    [48, 25 + shellY], // pendiente frontal
+    [64, 21 + shellY], // cima de la cúpula
+    [77, 29 + shellY], // pendiente trasera
+    [82, 47 + shellY], // borde trasero alto
+    [78, 63 + shellY], // falda trasera
+    [35, 62 + shellY]  // falda delantera
+  ], "b", 8);
+
+  // Cresta hidrodinámica superior (brillo en la cima)
+  pb.fillPoly([
+    [49, 25 + shellY],
+    [64, 21 + shellY],
+    [72, 26 + shellY],
+    [61, 31 + shellY],
+    [47, 31 + shellY]
+  ], "c", 8.2);
+  pb.drawLine(51, 24 + shellY, 65, 22 + shellY, "C", 8.4);
+
+  // Sombra profunda en la parte posterior del caparazón
+  pb.fillPoly([
+    [73, 27 + shellY],
+    [77, 29 + shellY],
+    [82, 47 + shellY],
+    [78, 61 + shellY],
+    [71, 60 + shellY],
+    [74, 44 + shellY]
+  ], "d", 8.2);
+  pb.fillPoly([
+    [78, 37 + shellY],
+    [82, 47 + shellY],
+    [78, 61 + shellY],
+    [75, 52 + shellY]
+  ], "e", 8.3);
+
+  // Bandas ornamentales turquesa del caparazón (3 franjas curvas paralelas)
+  // Banda 1 (frontal)
+  pb.fillPoly([
+    [44, 33 + shellY],
+    [48, 31 + shellY],
+    [45, 58 + shellY],
+    [40, 58 + shellY]
+  ], "t", 8.5);
+  pb.drawLine(45, 33 + shellY, 41, 56 + shellY, "T", 8.6);
+
+  // Banda 2 (central)
+  pb.fillPoly([
+    [57, 26 + shellY],
+    [62, 26 + shellY],
+    [59, 59 + shellY],
+    [54, 59 + shellY]
+  ], "t", 8.5);
+  pb.drawLine(58, 27 + shellY, 55, 57 + shellY, "T", 8.6);
+
+  // Banda 3 (posterior, en sombra)
+  pb.fillPoly([
+    [69, 29 + shellY],
+    [73, 31 + shellY],
+    [71, 59 + shellY],
+    [67, 59 + shellY]
+  ], "v", 8.5);
+
+  // Líneas de sutura entre escudos del caparazón
+  pb.drawLine(41, 45 + shellY, 79, 45 + shellY, "o", 8.7);
+
+  // Reborde marginal grueso del caparazón (tono arena-marfil)
+  pb.fillPoly([
+    [33, 58 + shellY],
+    [80, 59 + shellY],
+    [81, 65 + shellY],
+    [32, 64 + shellY]
+  ], "B", 9.5);
+  pb.drawLine(34, 59 + shellY, 78, 60 + shellY, "W", 9.6);
+  pb.drawLine(33, 64 + shellY, 80, 65 + shellY, "a", 9.6);
+  // Muescas de placas marginales
+  [42, 52, 62, 72].forEach(mx => {
+    pb.drawLine(mx, 59 + shellY, mx, 64 + shellY, "A", 9.7);
+  });
+
+  // Collar delantero del caparazón (abertura donde sale el cuello)
+  pb.fillPoly([
+    [31, 45 + shellY],
+    [38, 41 + shellY],
+    [40, 62 + shellY],
+    [31, 62 + shellY]
+  ], "B", 10);
+  pb.drawLine(31, 45 + shellY, 37, 42 + shellY, "W", 10.2);
+
+  // --- D. PLASTRÓN VENTRAL (pecho y vientre acorazado) ---
+  pb.fillPoly([
+    [33, 64 + shellY],
+    [73, 65 + shellY],
+    [69, 78 + shellY],
+    [37, 78 + shellY]
+  ], "B", 7.5);
+  pb.fillPoly([
+    [35, 65 + shellY],
+    [54, 65 + shellY],
+    [53, 75 + shellY],
+    [37, 75 + shellY]
+  ], "W", 7.6);
+  pb.fillPoly([
+    [37, 74 + shellY],
+    [70, 74 + shellY],
+    [68, 78 + shellY],
+    [38, 78 + shellY]
+  ], "a", 7.7);
+  // Suturas del plastrón
+  pb.drawLine(53, 65 + shellY, 53, 77 + shellY, "A", 7.8);
+  pb.drawLine(36, 71 + shellY, 70, 71 + shellY, "A", 7.8);
+
+  // --- E. ALETAS Y PATAS DE TORTUGA DE MAREA ---
+  // Aleta delantera izquierda (al fondo, apoyando postura 3/4)
+  pb.fillPoly([
+    [31, 61 + shellY],
+    [22, 68 + shellY],
+    [16, 78 - finAngle],
+    [24, 80 - finAngle],
+    [35, 70 + shellY]
+  ], "s", 6.5);
+  pb.drawLine(22, 68 + shellY, 17, 77 - finAngle, "q", 6.6);
+  pb.set(17, 79 - finAngle, "k", 6.7);
+
+  // Pata trasera izquierda (robusta y corta)
+  pb.fillCapsule(43, 76, 42, 85, 6.2, 5.8, "q", 9);
+  pb.fillCapsule(41, 76, 40, 84, 3.8, 3.5, "l", 9.1);
+  // Uñas romas de tortuga
+  [37, 41, 45].forEach(ux => {
+    pb.fillPoly([[ux - 1, 86], [ux + 1, 86], [ux + 1, 88], [ux - 1, 88]], "k", 9.2);
+  });
+
+  // Pata trasera derecha (sosteniendo el peso posterior)
+  pb.fillCapsule(67, 75, 68, 85, 6.8, 6.4, "q", 9.5);
+  pb.fillCapsule(65, 75, 66, 84, 4.0, 3.8, "l", 9.6);
+  pb.fillCapsule(70, 76, 71, 85, 3.8, 3.6, "s", 9.6);
+  [63, 67, 71].forEach(ux => {
+    pb.fillPoly([[ux - 1, 86], [ux + 1, 86], [ux + 1, 88], [ux - 1, 88]], "k", 9.7);
+  });
+
+  // Aleta delantera derecha (protagonista, ancha en forma de remo con escamas)
+  const fy = finAngle;
+  pb.fillPoly([
+    [47, 61 + shellY], // articulación hombro
+    [57, 61 + shellY], // borde posterior hombro
+    [60, 73 + fy],     // borde posterior medio
+    [52, 87 + fy],     // punta inferior aleta
+    [44, 86 + fy],     // punta anterior aleta
+    [43, 72 + shellY]  // borde de ataque
+  ], "q", 11);
+
+  // Luz en el borde de ataque de la aleta
+  pb.fillPoly([
+    [47, 62 + shellY],
+    [52, 62 + shellY],
+    [49, 84 + fy],
+    [44, 84 + fy],
+    [43, 72 + shellY]
+  ], "l", 11.2);
+  pb.drawLine(45, 65 + shellY, 45, 83 + fy, "H", 11.4);
+
+  // Sombra posterior de la aleta
+  pb.fillPoly([
+    [55, 63 + shellY],
+    [57, 63 + shellY],
+    [60, 73 + fy],
+    [52, 87 + fy],
+    [53, 75 + fy]
+  ], "s", 11.2);
+
+  // Escamas óseas protectoras en la aleta delantera (3 placas)
+  [
+    [45, 68 + shellY],
+    [45, 74 + Math.round(fy * 0.5)],
+    [46, 80 + fy]
+  ].forEach(([sx, sy]) => {
+    pb.fillPoly([[sx, sy], [sx + 4, sy], [sx + 4, sy + 3], [sx, sy + 3]], "B", 11.5);
+    pb.drawLine(sx, sy, sx + 3, sy, "W", 11.6);
+  });
+  // Uña de aleta marina
+  pb.fillPoly([[43, 81 + fy], [45, 81 + fy], [43, 83 + fy]], "k", 11.7);
+
+  // --- F. CABEZA Y CUELLO DE AQUALIS ---
+  buildAqualisHead(pb, headX, headY, frameIdx, blink);
+
+  return pb.toRows();
+}
+
+/* ============================================================================
+   5. RENDERIZADO CON SEL-OUT (CONTORNO SELECTIVO MARINO)
+   ============================================================================ */
+function renderRowsToCanvas(rows, palette = PALETTE, silhouette = false) {
+  const raw = document.createElement("canvas");
+  raw.width = raw.height = N;
+  const rg = raw.getContext("2d");
+
+  for (let y = 0; y < N; y++) {
+    const row = rows[y];
+    for (let x = 0; x < N; x++) {
+      const ch = row[x];
+      if (!ch || ch === ".") continue;
+      rg.fillStyle = silhouette ? "#7ee8e0" : (palette[ch] || "#ff00ff");
+      rg.fillRect(x, y, 1, 1);
+    }
+  }
+
+  const src = rg.getImageData(0, 0, N, N).data;
+  const out = document.createElement("canvas");
+  out.width = out.height = N;
+  const og = out.getContext("2d");
+  const img = og.createImageData(N, N);
+  const d = img.data;
+
+  const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const i = (y * N + x) * 4;
+      if (src[i + 3] > 0) continue;
+
+      let lit = 0, shadow = 0;
+      for (const [dx, dy] of dirs) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue;
+        const j = (ny * N + nx) * 4;
+        if (src[j + 3] < 100) continue;
+        if (dy > 0 || dx > 0) lit++;
+        else shadow++;
+      }
+
+      if (!lit && !shadow) continue;
+
+      if (silhouette) {
+        d[i] = 126; d[i + 1] = 232; d[i + 2] = 224; d[i + 3] = 255;
+      } else {
+        let r, g, b;
+        if (lit && !shadow) { r = 44; g = 104; b = 130; }       // sel-out aguamarina oscuro
+        else if (shadow && !lit) { r = 10; g = 22; b = 36; }    // sel-out abisal profundo
+        else { r = 24; g = 58; b = 78; }                        // sel-out medio
+        d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255;
+      }
+    }
+  }
+
+  og.putImageData(img, 0, 0);
+  og.drawImage(raw, 0, 0);
+  return out;
+}
+
+/* ============================================================================
+   6. CONTROL DE FOTOGRAMAS, INTERFAZ Y EXPORTACIÓN
+   ============================================================================ */
+const FRAMES = Array.from({ length: 8 }, (_, i) => buildAqualisFrame(i, false));
+const BLINK_FRAME = buildAqualisFrame(0, true);
+
+let state = {
+  paused: false,
+  grid: false,
+  silhouette: false,
+  fps: 8,
+  lockedFrame: null,
+  currentIdx: 0
+};
+
+let renderedFrames = [];
+let renderedBlink = null;
+
+function rebuildCanvases() {
+  renderedFrames = FRAMES.map(rows => renderRowsToCanvas(rows, PALETTE, state.silhouette));
+  renderedBlink = renderRowsToCanvas(BLINK_FRAME, PALETTE, state.silhouette);
+
+  const gridEl = document.getElementById("framesGrid");
+  gridEl.innerHTML = "";
+  const all = [...renderedFrames, renderedBlink];
+  all.forEach((cv, idx) => {
+    const item = document.createElement("div");
+    item.className = "frame-item" + (state.lockedFrame === idx ? " current" : "");
+    const thumb = document.createElement("canvas");
+    thumb.width = thumb.height = N;
+    thumb.getContext("2d").drawImage(cv, 0, 0);
+    const label = document.createElement("small");
+    label.textContent = idx < 8 ? `Idle ${idx + 1}` : "Parpadeo";
+    item.appendChild(thumb);
+    item.appendChild(label);
+    item.addEventListener("click", () => {
+      if (state.lockedFrame === idx) {
+        state.lockedFrame = null;
+        state.paused = false;
+        document.getElementById("btnPause").textContent = "Pausar";
+        document.getElementById("btnPause").classList.remove("active");
+      } else {
+        state.lockedFrame = idx;
+        state.paused = true;
+        document.getElementById("btnPause").textContent = "Reanudar";
+        document.getElementById("btnPause").classList.add("active");
+      }
+      rebuildCanvases();
+      drawMain();
+    });
+    gridEl.appendChild(item);
+  });
+
+  const real = document.getElementById("real");
+  real.width = real.height = N;
+  const rctx = real.getContext("2d");
+  rctx.clearRect(0, 0, N, N);
+  rctx.drawImage(renderedFrames[0], 0, 0);
+}
+
+const big = document.getElementById("big");
+big.width = big.height = 384;
+const bg = big.getContext("2d");
+
+function drawMain() {
+  const size = 384;
+  const activeCanvas = state.currentIdx === 8 ? renderedBlink : renderedFrames[state.currentIdx];
+
+  bg.clearRect(0, 0, size, size);
+  bg.imageSmoothingEnabled = false;
+  bg.drawImage(activeCanvas, 0, 0, size, size);
+
+  if (state.grid) {
+    bg.strokeStyle = "rgba(158, 232, 245, 0.14)";
+    bg.lineWidth = 1;
+    const step = size / N;
+    for (let i = 1; i < N; i++) {
+      const p = Math.round(i * step) + 0.5;
+      bg.beginPath(); bg.moveTo(p, 0); bg.lineTo(p, size); bg.stroke();
+      bg.beginPath(); bg.moveTo(0, p); bg.lineTo(size, p); bg.stroke();
+    }
+  }
+
+  document.getElementById("frameLabel").textContent =
+    state.currentIdx === 8 ? "Parpadeo" : `Frame ${state.currentIdx + 1} / 8`;
+}
+
+let lastTime = 0, acc = 0, blinkTimer = 0;
+function loop(now) {
+  if (!lastTime) lastTime = now;
+  const dt = now - lastTime;
+  lastTime = now;
+
+  if (!state.paused && state.lockedFrame === null) {
+    acc += dt;
+    blinkTimer = (blinkTimer + dt) % 4500;
+    const frameDuration = 1000 / state.fps;
+    if (acc >= frameDuration) {
+      acc %= frameDuration;
+      const baseIdx = Math.floor((now / frameDuration) % 8);
+      state.currentIdx = (blinkTimer < 160) ? 8 : baseIdx;
+    }
+  } else if (state.lockedFrame !== null) {
+    state.currentIdx = state.lockedFrame;
+  }
+
+  drawMain();
+  requestAnimationFrame(loop);
+}
+
+function notify(msg) {
+  const el = document.getElementById("status");
+  el.textContent = msg;
+  setTimeout(() => { if (el.textContent === msg) el.textContent = ""; }, 2600);
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+document.getElementById("expPng").addEventListener("click", () => {
+  renderRowsToCanvas(FRAMES[0], PALETTE, false).toBlob(blob => {
+    downloadBlob(blob, "aqualis-v5-idle0-96x96.png");
+    notify("PNG 96×96 descargado");
+  }, "image/png");
+});
+
+document.getElementById("expSheet").addEventListener("click", () => {
+  const allRows = [...FRAMES, BLINK_FRAME];
+  const sheet = document.createElement("canvas");
+  sheet.width = N * allRows.length;
+  sheet.height = N;
+  const sctx = sheet.getContext("2d");
+  sctx.imageSmoothingEnabled = false;
+  allRows.forEach((rows, idx) => {
+    sctx.drawImage(renderRowsToCanvas(rows, PALETTE, false), idx * N, 0);
+  });
+  sheet.toBlob(blob => {
+    downloadBlob(blob, "aqualis-v5-spritesheet-9x96x96.png");
+    notify("Spritesheet (9 frames) descargado");
+  }, "image/png");
+});
+
+function exportAnimatedGif(canvases, delayCs) {
+  const width = N, height = N;
+  const colorMap = new Map();
+  const paletteRGB = [[0, 0, 0]];
+
+  const indexedFrames = canvases.map(cv => {
+    const data = cv.getContext("2d").getImageData(0, 0, width, height).data;
+    const pixels = new Uint8Array(width * height);
+    for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+      if (data[i + 3] < 128) {
+        pixels[p] = 0;
+      } else {
+        const key = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
+        let idx = colorMap.get(key);
+        if (idx === undefined) {
+          idx = paletteRGB.length;
+          if (idx < 256) {
+            colorMap.set(key, idx);
+            paletteRGB.push([data[i], data[i + 1], data[i + 2]]);
+          } else idx = 1;
+        }
+        pixels[p] = idx;
+      }
+    }
+    return pixels;
+  });
+
+  let colorDepth = 1;
+  while ((1 << colorDepth) < paletteRGB.length) colorDepth++;
+  const tableSize = 1 << colorDepth;
+
+  const bytes = [];
+  const writeStr = s => { for (let i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i)); };
+  const writeU16 = v => { bytes.push(v & 0xff, (v >> 8) & 0xff); };
+
+  writeStr("GIF89a");
+  writeU16(width); writeU16(height);
+  bytes.push(0x80 | ((colorDepth - 1) << 4) | (colorDepth - 1), 0, 0);
+
+  for (let i = 0; i < tableSize; i++) {
+    const rgb = paletteRGB[i] || [0, 0, 0];
+    bytes.push(rgb[0], rgb[1], rgb[2]);
+  }
+
+  bytes.push(0x21, 0xff, 0x0b);
+  writeStr("NETSCAPE2.0");
+  bytes.push(0x03, 0x01, 0x00, 0x00, 0x00);
+
+  function lzwEncode(pixels, minCodeSize) {
+    const clearCode = 1 << minCodeSize;
+    const eoiCode = clearCode + 1;
+    let codeSize = minCodeSize + 1;
+    let nextCode = eoiCode + 1;
+    let dict = new Map();
+    const out = [];
+    let bitBuf = 0, bitCnt = 0;
+    const emit = code => {
+      bitBuf |= (code << bitCnt);
+      bitCnt += codeSize;
+      while (bitCnt >= 8) {
+        out.push(bitBuf & 0xff);
+        bitBuf >>= 8;
+        bitCnt -= 8;
+      }
+    };
+    emit(clearCode);
+    let prefix = pixels[0];
+    for (let i = 1; i < pixels.length; i++) {
+      const k = pixels[i];
+      const key = (prefix << 8) | k;
+      if (dict.has(key)) prefix = dict.get(key);
+      else {
+        emit(prefix);
+        if (nextCode < 4096) {
+          dict.set(key, nextCode++);
+          if (nextCode > (1 << codeSize) && codeSize < 12) codeSize++;
+        } else {
+          emit(clearCode); dict.clear();
+          codeSize = minCodeSize + 1; nextCode = eoiCode + 1;
+        }
+        prefix = k;
+      }
+    }
+    emit(prefix); emit(eoiCode);
+    if (bitCnt > 0) out.push(bitBuf & 0xff);
+    return out;
+  }
+
+  const lzwMin = Math.max(2, colorDepth);
+  indexedFrames.forEach(pixels => {
+    bytes.push(0x21, 0xf9, 0x04, 0x09);
+    writeU16(delayCs);
+    bytes.push(0x00, 0x00, 0x2c);
+    writeU16(0); writeU16(0); writeU16(width); writeU16(height);
+    bytes.push(0x00, lzwMin);
+    const compressed = lzwEncode(pixels, lzwMin);
+    for (let i = 0; i < compressed.length; i += 255) {
+      const chunk = compressed.slice(i, i + 255);
+      bytes.push(chunk.length, ...chunk);
+    }
+    bytes.push(0x00);
+  });
+  bytes.push(0x3b);
+  return new Blob([new Uint8Array(bytes)], { type: "image/gif" });
+}
+
+document.getElementById("expGif").addEventListener("click", () => {
+  const sequence = [
+    ...FRAMES,
+    ...FRAMES.slice(0, 4),
+    BLINK_FRAME,
+    ...FRAMES.slice(5)
+  ].map(r => renderRowsToCanvas(r, PALETTE, false));
+  const delayCs = Math.max(4, Math.round(100 / state.fps));
+  downloadBlob(exportAnimatedGif(sequence, delayCs), "aqualis-v5-idle-96x96.gif");
+  notify("GIF animado descargado");
+});
+
+const payload = {
+  character: "Aqualis",
+  type: "Agua",
+  role: "Tanque",
+  version: "5.0",
+  resolution: N,
+  fps: state.fps,
+  palette: PALETTE,
+  frames: FRAMES,
+  blink: BLINK_FRAME
+};
+const jsonStr = JSON.stringify(payload, null, 2);
+document.getElementById("mapJson").value = jsonStr;
+
+document.getElementById("copyJson").addEventListener("click", () => {
+  navigator.clipboard.writeText(jsonStr).then(() => notify("JSON copiado al portapapeles"));
+});
+document.getElementById("expJson").addEventListener("click", () => {
+  downloadBlob(new Blob([jsonStr], { type: "application/json" }), "aqualis-v5-96x96.json");
+  notify("JSON descargado");
+});
+
+document.getElementById("btnPause").addEventListener("click", e => {
+  state.paused = !state.paused;
+  if (!state.paused) state.lockedFrame = null;
+  e.target.textContent = state.paused ? "Reanudar" : "Pausar";
+  e.target.classList.toggle("active", state.paused);
+  rebuildCanvases();
+});
+document.getElementById("btnGrid").addEventListener("click", e => {
+  state.grid = !state.grid;
+  e.target.classList.toggle("active", state.grid);
+});
+document.getElementById("btnSilhouette").addEventListener("click", e => {
+  state.silhouette = !state.silhouette;
+  e.target.classList.toggle("active", state.silhouette);
+  rebuildCanvases();
+});
+document.getElementById("speedRange").addEventListener("input", e => {
+  state.fps = Number(e.target.value);
+  document.getElementById("speedVal").textContent = `${state.fps} FPS`;
+});
+
+rebuildCanvases();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

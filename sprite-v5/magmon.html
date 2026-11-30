@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Magmón v5 · 96×96 · Battle Mon (Fuego / Tanque)</title>
+<style>
+  :root {
+    --bg: #0c0a0d;
+    --card: #18141a;
+    --card-border: #2e242c;
+    --panel: #110e13;
+    --text: #f2e6e1;
+    --muted: #a6908a;
+    --accent: #ff5e24;
+    --btn: #332226;
+    --btn-hover: #472e34;
+    --btn-active: #6e3528;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  }
+  header {
+    padding: 18px 24px 12px;
+    border-bottom: 1px solid #241b21;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  header h1 {
+    font-size: 17px;
+    margin: 0 0 4px;
+    letter-spacing: .04em;
+    color: #ffffff;
+  }
+  header p {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .badge {
+    background: #2b1410;
+    border: 1px solid #8a3119;
+    color: #ff9c6e;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+  main {
+    display: grid;
+    grid-template-columns: minmax(340px, 500px) 1fr;
+    gap: 20px;
+    padding: 20px 24px 32px;
+    align-items: start;
+  }
+  @media (max-width: 980px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 16px;
+    border: 1px solid var(--card-border);
+  }
+  h2 {
+    margin: 0 0 12px;
+    font-size: 11.5px;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  canvas {
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+  .stage-wrap {
+    display: flex;
+    justify-content: center;
+    background: radial-gradient(circle at 50% 80%, #2b1d20 0%, #0d0a0e 76%);
+    border-radius: 12px;
+    padding: 12px;
+    border: 1px solid #261b20;
+  }
+  #big { width: 384px; height: 384px; }
+  @media (max-width: 520px) {
+    #big { width: 288px; height: 288px; }
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+    align-items: center;
+  }
+  button {
+    background: var(--btn);
+    color: #f7ebe6;
+    border: 1px solid #52363c;
+    border-radius: 8px;
+    padding: 6px 11px;
+    font: 600 12px system-ui, sans-serif;
+    cursor: pointer;
+    transition: background .15s, border-color .15s;
+  }
+  button:hover { background: var(--btn-hover); }
+  button.active { background: var(--btn-active); border-color: #ff9c6e; }
+  button.primary { background: #9e3116; border-color: #e65c2e; color: #fff; }
+  button.primary:hover { background: #bd3c1c; }
+  .speed-ctrl {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #261d24;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .speed-ctrl input[type="range"] { flex: 1; accent-color: var(--accent); }
+  .real-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 12px;
+    padding: 10px 12px;
+    background: var(--panel);
+    border-radius: 10px;
+    border: 1px solid #241b22;
+  }
+  .real-row canvas {
+    width: 96px;
+    height: 96px;
+    background: repeating-conic-gradient(#1b151c 0% 25%, #130f14 0% 50%) 50% / 12px 12px;
+    border-radius: 6px;
+  }
+  .frames-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    gap: 8px;
+  }
+  .frame-item {
+    background: var(--panel);
+    border: 1px solid #241b22;
+    border-radius: 8px;
+    padding: 6px;
+    text-align: center;
+    cursor: pointer;
+  }
+  .frame-item.current { border-color: var(--accent); }
+  .frame-item canvas { width: 64px; height: 64px; margin: 0 auto 4px; }
+  .frame-item small { font-size: 10.5px; color: var(--muted); display: block; }
+  .export-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+  textarea {
+    width: 100%;
+    height: 150px;
+    margin-top: 10px;
+    background: var(--panel);
+    color: #ffc29e;
+    border: 1px solid #36262d;
+    border-radius: 8px;
+    padding: 10px;
+    font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+    resize: vertical;
+  }
+  .notes {
+    margin-top: 14px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: #c2aea8;
+  }
+  .notes ul { padding-left: 18px; margin: 6px 0 0; }
+  .notes li { margin-bottom: 4px; }
+  #status {
+    font-size: 11.5px;
+    color: #7ee0a3;
+    margin-left: 8px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>1) MAGMÓN · 96×96 · Battle Mon (Fuego / Tanque)</h1>
+    <p>Coloso basáltico con coraza volcánica, grietas de magma pulsante, cuernos de obsidiana y postura acorazada 3/4.</p>
+  </div>
+  <span class="badge">Fuego · Tanque · 96×96</span>
+</header>
+
+<main>
+  <section class="card">
+    <h2>
+      <span>Lienzo de Inspección</span>
+      <span id="frameLabel">Frame 1 / 8</span>
+    </h2>
+
+    <div class="stage-wrap">
+      <canvas id="big"></canvas>
+    </div>
+
+    <div class="toolbar">
+      <button id="btnPause">Pausar</button>
+      <button id="btnGrid">Cuadrícula</button>
+      <button id="btnSilhouette">Silueta</button>
+    </div>
+
+    <div class="speed-ctrl">
+      <label for="speedRange">Velocidad Idle:</label>
+      <input id="speedRange" type="range" min="4" max="14" value="8">
+      <span id="speedVal">8 FPS</span>
+    </div>
+
+    <div class="real-row">
+      <canvas id="real"></canvas>
+      <div>
+        <strong style="font-size:13px; color:#fff;">Escala Nativa 1:1 (96×96 px)</strong>
+        <p style="margin:4px 0 0; font-size:12px; color:var(--muted); line-height:1.45;">
+          Silueta pesada y anclada al suelo: hombreras rocosas, mandíbula acorazada con colmillos y pulso térmico en las fisuras del torso.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <aside class="card">
+    <h2>Ciclo Idle de 8 Fotogramas + Parpadeo (clic para fijar)</h2>
+    <div class="frames-grid" id="framesGrid"></div>
+
+    <h2 style="margin-top:16px;">
+      <span>Exportación de Producción</span>
+      <span id="status"></span>
+    </h2>
+    <div class="export-grid">
+      <button class="primary" id="expPng">Exportar PNG (96×96)</button>
+      <button class="primary" id="expSheet">Exportar Spritesheet</button>
+      <button class="primary" id="expGif">Exportar GIF Animado</button>
+      <button id="expJson">Descargar JSON</button>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px;">
+      <span style="font-size:11.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.08em;">Matriz JSON (96×96)</span>
+      <button id="copyJson" style="padding:4px 9px; font-size:11px;">Copiar JSON</button>
+    </div>
+    <textarea id="mapJson" readonly spellcheck="false"></textarea>
+
+    <div class="notes">
+      <strong>Identidad visual y anatómica de Magmón:</strong>
+      <ul>
+        <li><b>Coraza Basáltica:</b> Placas de roca volcánica pardo-violácea con biseles iluminados en tono ceniza cálida y sombras profundas.</li>
+        <li><b>Venas de Magma Pulsante:</b> Las grietas en pecho, hombros y espalda cambian de intensidad térmica a lo largo del ciclo de 8 frames.</li>
+        <li><b>Cráneo y Mandíbula Pesada:</b> Cejas pétreas angulosas, ojos incandescentes con pupila vertical, hocico chato con respiraderos humeantes y colmillos inferiores.</li>
+        <li><b>Centro de Gravedad Bajo:</b> Brazos masivos con nudillos de piedra apoyando el peso y piernas cortas tipo pilar con garras de obsidiana.</li>
+      </ul>
+    </div>
+  </aside>
+</main>
+
+<script>
+const N = 96;
+
+/* ============================================================================
+   1. PALETA INDEXADA DE MAGMÓN (Basalto volcánico, terracota y magma)
+   ============================================================================ */
+const PALETTE = {
+  // Contornos y oclusión
+  O: "#170c12", // contorno en sombra profunda
+  o: "#33171e", // grietas / líneas internas / cuenca ocular
+  u: "#693734", // contorno iluminado (sel-out piedra)
+
+  // Roca basáltica (coraza, espalda, hombros, cuernos)
+  R: "#9c7c76", // bisel de luz en roca
+  r: "#785858", // piedra iluminada
+  b: "#573d42", // basalto base
+  d: "#3d272e", // basalto sombra media
+  e: "#26161d", // basalto sombra profunda
+
+  // Piel subcutánea / vientre rocoso cálido (terracota endurecida)
+  L: "#d97a4e", // luz piel terracota
+  q: "#b85435", // tono medio terracota
+  s: "#8f3729", // sombra terracota
+  S: "#612120", // sombra profunda terracota
+
+  // Magma y brasa interna (4 niveles térmicos)
+  K: "#fffbe0", // núcleo blanco-amarillo incandescente
+  Y: "#ffd43b", // magma amarillo vivo
+  f: "#ff7b1c", // lava naranja brillante
+  F: "#cf2d17", // brasa rojo oscuro
+
+  // Ojos, dientes, garras y humo
+  w: "#ffffff", // brillo especular
+  I: "#ffe047", // iris magma brillante
+  i: "#e85d17", // iris ámbar-rojo
+  p: "#1a090d", // pupila vertical
+  m: "#4a111a", // interior boca
+  t: "#d94e5a", // lengua
+  k: "#ede0d4", // colmillos / garras marfil-ceniza
+  g: "#9e8b82", // sombra garras
+  h: "#6e626b", // voluta de humo denso
+  H: "#948891", // voluta de humo claro
+};
+
+/* ============================================================================
+   2. MOTOR DE CONSTRUCCIÓN POR PLANOS Y POLÍGONOS ANATÓMICOS
+   ============================================================================ */
+class PixelBuffer {
+  constructor(size = N) {
+    this.n = size;
+    this.grid = Array.from({ length: size }, () => Array(size).fill("."));
+    this.z = Array.from({ length: size }, () => Array(size).fill(-999));
+  }
+
+  set(x, y, ch, depth = 0) {
+    x = Math.round(x);
+    y = Math.round(y);
+    if (x >= 0 && x < this.n && y >= 0 && y < this.n && depth >= this.z[y][x]) {
+      this.grid[y][x] = ch;
+      this.z[y][x] = depth;
+    }
+  }
+
+  fillPoly(pts, ch, depth = 0) {
+    let minY = this.n, maxY = 0;
+    for (const [, y] of pts) {
+      if (y < minY) minY = Math.floor(y);
+      if (y > maxY) maxY = Math.ceil(y);
+    }
+    minY = Math.max(0, minY);
+    maxY = Math.min(this.n - 1, maxY);
+
+    for (let y = minY; y <= maxY; y++) {
+      const nodes = [];
+      let j = pts.length - 1;
+      for (let i = 0; i < pts.length; i++) {
+        const yi = pts[i][1], yj = pts[j][1];
+        const xi = pts[i][0], xj = pts[j][0];
+        if ((yi < y + 0.5 && yj >= y + 0.5) || (yj < y + 0.5 && yi >= y + 0.5)) {
+          nodes.push(xi + ((y + 0.5 - yi) / (yj - yi)) * (xj - xi));
+        }
+        j = i;
+      }
+      nodes.sort((a, b) => a - b);
+      for (let i = 0; i < nodes.length; i += 2) {
+        if (i + 1 >= nodes.length) break;
+        const xStart = Math.max(0, Math.round(nodes[i]));
+        const xEnd = Math.min(this.n - 1, Math.round(nodes[i + 1]));
+        for (let x = xStart; x <= xEnd; x++) {
+          this.set(x, y, ch, depth);
+        }
+      }
+    }
+  }
+
+  drawLine(x0, y0, x1, y1, ch, depth = 0, thick = 1) {
+    x0 = Math.round(x0); y0 = Math.round(y0);
+    x1 = Math.round(x1); y1 = Math.round(y1);
+    const dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+    const dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+    let err = dx + dy;
+    while (true) {
+      this.set(x0, y0, ch, depth);
+      if (thick > 1) {
+        this.set(x0 + 1, y0, ch, depth);
+        this.set(x0, y0 + 1, ch, depth);
+      }
+      if (x0 === x1 && y0 === y1) break;
+      const e2 = 2 * err;
+      if (e2 >= dy) { err += dy; x0 += sx; }
+      if (e2 <= dx) { err += dx; y0 += sy; }
+    }
+  }
+
+  fillCapsule(x0, y0, x1, y1, r0, r1, ch, depth = 0) {
+    const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1) * 2;
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps;
+      const cx = x0 + (x1 - x0) * t;
+      const cy = y0 + (y1 - y0) * t;
+      const r = r0 + (r1 - r0) * t;
+      const r2 = r * r;
+      for (let dy = -Math.ceil(r); dy <= Math.ceil(r); dy++) {
+        for (let dx = -Math.ceil(r); dx <= Math.ceil(r); dx++) {
+          if (dx * dx + dy * dy <= r2) {
+            this.set(cx + dx, cy + dy, ch, depth);
+          }
+        }
+      }
+    }
+  }
+
+  toRows() {
+    return this.grid.map(r => r.join(""));
+  }
+}
+
+/* ============================================================================
+   3. CONSTRUCCIÓN DE CABEZA DE MAGMÓN (Cráneo pétreo, cuernos, mandíbula y ojos)
+   ============================================================================ */
+function buildMagmonHead(pb, ox, oy, frameIdx, blink) {
+  // --- A. Cuernos de obsidiana inclinados hacia atrás ---
+  // Cuerno izquierdo (al fondo, perspectiva 3/4)
+  pb.fillPoly([
+    [ox + 33, oy + 26],
+    [ox + 26, oy + 14],
+    [ox + 32, oy + 18],
+    [ox + 38, oy + 24]
+  ], "d", 14);
+  pb.drawLine(ox + 26, oy + 14, ox + 32, oy + 19, "r", 14.2);
+
+  // Cuerno derecho (protagonista, grueso y facetado)
+  pb.fillPoly([
+    [ox + 51, oy + 24],
+    [ox + 64, oy + 13],
+    [ox + 66, oy + 16],
+    [ox + 60, oy + 29]
+  ], "b", 16);
+  pb.fillPoly([
+    [ox + 51, oy + 24],
+    [ox + 64, oy + 13],
+    [ox + 58, oy + 24]
+  ], "r", 16.2);
+  pb.drawLine(ox + 53, oy + 22, ox + 63, oy + 14, "R", 16.4); // filo iluminado
+
+  // --- B. Cráneo basáltico ancho y macizo ---
+  pb.fillPoly([
+    [ox + 33, oy + 23], // frente izq
+    [ox + 52, oy + 22], // frente der
+    [ox + 61, oy + 28], // sien der
+    [ox + 62, oy + 40], // pómulo der
+    [ox + 54, oy + 49], // ángulo mandíbula der
+    [ox + 28, oy + 49], // mentón cuadrado
+    [ox + 21, oy + 43], // hocico inferior
+    [ox + 21, oy + 36], // hocico superior
+    [ox + 27, oy + 31], // puente nasal
+    [ox + 28, oy + 25]  // arco superciliar izq
+  ], "b", 17);
+
+  // Placa craneal superior iluminada (frente rocosa)
+  pb.fillPoly([
+    [ox + 34, oy + 23],
+    [ox + 51, oy + 22],
+    [ox + 56, oy + 26],
+    [ox + 48, oy + 28],
+    [ox + 32, oy + 27]
+  ], "r", 17.2);
+  pb.drawLine(ox + 35, oy + 23, ox + 49, oy + 23, "R", 17.4);
+
+  // Sombra lateral derecha del cráneo
+  pb.fillPoly([
+    [ox + 57, oy + 27],
+    [ox + 61, oy + 29],
+    [ox + 62, oy + 40],
+    [ox + 54, oy + 49],
+    [ox + 53, oy + 39]
+  ], "d", 17.3);
+
+  // --- C. Cejas pétreas angulosas (expresión seria, noble y protectora) ---
+  // Ceja izquierda
+  pb.fillPoly([
+    [ox + 27, oy + 28],
+    [ox + 33, oy + 26],
+    [ox + 40, oy + 29],
+    [ox + 40, oy + 31],
+    [ox + 32, oy + 30],
+    [ox + 26, oy + 30]
+  ], "r", 19);
+  pb.drawLine(ox + 32, oy + 26, ox + 39, oy + 28, "R", 19.2);
+  // Sombra proyectada por ceja izquierda
+  pb.fillPoly([[ox + 27, oy + 30], [ox + 40, oy + 31], [ox + 39, oy + 33], [ox + 27, oy + 32]], "e", 19.3);
+
+  // Ceja derecha
+  pb.fillPoly([
+    [ox + 45, oy + 29],
+    [ox + 53, oy + 26],
+    [ox + 60, oy + 28],
+    [ox + 60, oy + 31],
+    [ox + 53, oy + 30],
+    [ox + 45, oy + 31]
+  ], "r", 19);
+  pb.drawLine(ox + 47, oy + 28, ox + 56, oy + 26, "R", 19.2);
+  // Sombra proyectada por ceja derecha
+  pb.fillPoly([[ox + 45, oy + 31], [ox + 60, oy + 31], [ox + 59, oy + 33], [ox + 46, oy + 33]], "e", 19.3);
+
+  // Grieta volcánica tenue en el entrecejo
+  pb.set(ox + 42, oy + 27, "f", 18.5);
+  pb.set(ox + 43, oy + 28, "F", 18.5);
+
+  // --- D. Ojos de Magma con Pupila Vertical ---
+  if (blink) {
+    pb.drawLine(ox + 28, oy + 35, ox + 38, oy + 36, "o", 21);
+    pb.drawLine(ox + 29, oy + 36, ox + 37, oy + 36, "d", 20.8);
+    pb.drawLine(ox + 47, oy + 36, ox + 57, oy + 35, "o", 21);
+    pb.drawLine(ox + 48, oy + 36, ox + 56, oy + 36, "d", 20.8);
+  } else {
+    // Ojo izquierdo (3/4)
+    pb.fillPoly([[ox + 28, oy + 32], [ox + 38, oy + 32], [ox + 38, oy + 38], [ox + 28, oy + 38]], "o", 20);
+    pb.fillPoly([[ox + 29, oy + 33], [ox + 37, oy + 33], [ox + 37, oy + 37], [ox + 29, oy + 37]], "i", 20.2);
+    pb.fillPoly([[ox + 29, oy + 35], [ox + 37, oy + 35], [ox + 37, oy + 37], [ox + 29, oy + 37]], "I", 20.3);
+    // Pupila hendida vertical
+    pb.drawLine(ox + 32, oy + 33, ox + 32, oy + 37, "p", 20.5);
+    pb.set(ox + 30, oy + 34, "w", 20.7); // brillo incandescente
+
+    // Ojo derecho (frontal-3/4)
+    pb.fillPoly([[ox + 47, oy + 32], [ox + 57, oy + 32], [ox + 57, oy + 38], [ox + 47, oy + 38]], "o", 20);
+    pb.fillPoly([[ox + 48, oy + 33], [ox + 56, oy + 33], [ox + 56, oy + 37], [ox + 48, oy + 37]], "i", 20.2);
+    pb.fillPoly([[ox + 48, oy + 35], [ox + 56, oy + 35], [ox + 56, oy + 37], [ox + 48, oy + 37]], "I", 20.3);
+    pb.drawLine(ox + 51, oy + 33, ox + 51, oy + 37, "p", 20.5);
+    pb.set(ox + 49, oy + 34, "w", 20.7);
+  }
+
+  // --- E. Hocico chato de roca + Fosas nasales + Mandíbula acorazada ---
+  // Puente nasal plano y ancho
+  pb.fillPoly([
+    [ox + 36, oy + 34],
+    [ox + 44, oy + 34],
+    [ox + 34, oy + 39],
+    [ox + 22, oy + 38],
+    [ox + 26, oy + 34]
+  ], "r", 21);
+  pb.drawLine(ox + 24, oy + 36, ox + 36, oy + 35, "R", 21.2);
+
+  // Fosas nasales (respiraderos con brasa interna)
+  pb.set(ox + 26, oy + 38, "o", 21.5);
+  pb.set(ox + 27, oy + 38, "F", 21.5);
+  pb.set(ox + 34, oy + 38, "o", 21.5);
+  pb.set(ox + 35, oy + 38, "F", 21.5);
+
+  // Labio superior firme
+  pb.drawLine(ox + 22, oy + 41, ox + 45, oy + 42, "o", 21.5);
+  pb.drawLine(ox + 45, oy + 42, ox + 48, oy + 40, "o", 21.5);
+
+  // Mandíbula inferior prominente (rasgo de tanque)
+  pb.fillPoly([
+    [ox + 21, oy + 42],
+    [ox + 47, oy + 43],
+    [ox + 51, oy + 48],
+    [ox + 27, oy + 49],
+    [ox + 21, oy + 45]
+  ], "q", 21.2);
+  pb.fillPoly([
+    [ox + 22, oy + 42],
+    [ox + 44, oy + 43],
+    [ox + 43, oy + 45],
+    [ox + 22, oy + 44]
+  ], "L", 21.4);
+
+  // Colmillos inferiores sobresaliendo hacia arriba (integrados a la mandíbula)
+  pb.fillPoly([[ox + 24, oy + 42], [ox + 26, oy + 42], [ox + 25, oy + 39]], "k", 22);
+  pb.set(ox + 26, oy + 41, "g", 22);
+  pb.fillPoly([[ox + 41, oy + 43], [ox + 43, oy + 43], [ox + 42, oy + 40]], "k", 22);
+  pb.set(ox + 43, oy + 42, "g", 22);
+
+  // Sombra bajo la mandíbula
+  pb.drawLine(ox + 27, oy + 50, ox + 53, oy + 50, "e", 22.5);
+}
+
+/* ============================================================================
+   4. CONSTRUCCIÓN DE CUERPO, PLACAS VOLCÁNICAS, MAGMA Y HUMO (8 FRAMES)
+   ============================================================================ */
+function buildMagmonFrame(frameIdx, blink = false) {
+  const pb = new PixelBuffer(N);
+
+  // Desfases pesados de tanque (8 frames)
+  const chestY   = [0, 0, 1, 1, 1, 0, 0, 0][frameIdx];
+  const headY    = [0, 0, 0, 1, 1, 1, 0, 0][frameIdx];
+  const armShift = [0, 0, 0, 1, 1, 0, 0, 0][frameIdx];
+  const tailWag  = [0, 1, 1, 0, 0, -1, -1, 0][frameIdx];
+
+  // Ciclo de pulso térmico del magma (0 = brasa suave -> 1 = pico incandescente)
+  const lavaPulse = [0, 1, 2, 3, 2, 1, 0, 0][frameIdx];
+  const lavaCore = lavaPulse >= 3 ? "K" : (lavaPulse >= 2 ? "Y" : (lavaPulse >= 1 ? "f" : "F"));
+  const lavaEdge = lavaPulse >= 2 ? "f" : "F";
+
+  // --- A. HUMO Y BRASAS DE LOS RESPIRADEROS DORSALES ---
+  const smokePhase = frameIdx;
+  const puff1Y = 22 - smokePhase * 2;
+  const puff1X = 63 + Math.round(Math.sin(frameIdx * 0.8) * 2);
+  if (puff1Y > 4) {
+    pb.fillCapsule(puff1X, puff1Y, puff1X + 2, puff1Y - 2, 2.4, 1.6, "h", 2);
+    pb.set(puff1X - 1, puff1Y - 1, "H", 2.1);
+  }
+  const puff2Y = 26 - ((smokePhase + 4) % 8) * 2;
+  const puff2X = 68 - Math.round(Math.cos(frameIdx * 0.8) * 1.5);
+  if (puff2Y > 4) {
+    pb.fillCapsule(puff2X, puff2Y, puff2X + 1, puff2Y - 1, 2.0, 1.3, "h", 2);
+  }
+  // Brasa ascendente
+  pb.set(61 + (frameIdx % 2), 25 - (frameIdx % 4) * 3, lavaPulse >= 2 ? "Y" : "f", 3);
+
+  // --- B. COLA GRUESA DE MAZA VOLCÁNICA ---
+  const tx = 14 + tailWag;
+  const ty = 69 + Math.round(tailWag * 0.3);
+  pb.fillCapsule(32, 74 + chestY, 21, 72 + chestY, 8.5, 6.2, "d", 4);
+  pb.fillCapsule(21, 72 + chestY, tx, ty, 6.0, 4.8, "b", 4.2);
+  pb.drawLine(30, 69 + chestY, 17, 66 + chestY, "r", 4.4);
+  // Fisura de magma en la punta de la maza de la cola
+  pb.fillPoly([
+    [tx - 3, ty - 2], [tx + 1, ty - 3], [tx + 2, ty + 1], [tx - 2, ty + 2]
+  ], lavaEdge, 4.6);
+  pb.set(tx - 1, ty, lavaCore, 4.8);
+
+  // --- C. CORAZA DORSAL Y HOMBRERAS DE ROCA ---
+  // Caparazón / espalda arqueada de tanque
+  pb.fillPoly([
+    [35, 36 + chestY],
+    [60, 32 + chestY], // cresta dorsal alta
+    [72, 43 + chestY], // espalda media
+    [71, 66 + chestY], // espalda baja
+    [54, 74 + chestY],
+    [33, 62 + chestY]
+  ], "b", 6);
+  // Bisel iluminado en cresta dorsal
+  pb.fillPoly([
+    [38, 36 + chestY],
+    [59, 32 + chestY],
+    [67, 39 + chestY],
+    [55, 42 + chestY]
+  ], "r", 6.2);
+  pb.drawLine(45, 35 + chestY, 59, 33 + chestY, "R", 6.4);
+  // Sombra profunda en borde trasero
+  pb.fillPoly([
+    [67, 39 + chestY],
+    [72, 43 + chestY],
+    [71, 66 + chestY],
+    [62, 71 + chestY],
+    [64, 52 + chestY]
+  ], "e", 6.3);
+
+  // Vena de magma dorsal
+  pb.drawLine(58, 39 + chestY, 64, 48 + chestY, lavaEdge, 6.5, 2);
+  pb.drawLine(59, 40 + chestY, 63, 46 + chestY, lavaCore, 6.6);
+
+  // --- D. BRAZO IZQUIERDO MASIVO (apoyado al frente-izquierda) ---
+  const laY = 54 + chestY + armShift;
+  // Hombrera rocosa izquierda
+  pb.fillPoly([
+    [22, 45 + chestY],
+    [34, 43 + chestY],
+    [35, 55 + chestY],
+    [19, 55 + chestY]
+  ], "r", 9);
+  pb.drawLine(23, 45 + chestY, 33, 44 + chestY, "R", 9.2);
+  // Antebrazo grueso tipo pilar
+  pb.fillCapsule(25, laY, 21, 76, 7.5, 8.2, "b", 9.5);
+  pb.fillCapsule(23, laY, 19, 75, 4.8, 5.2, "r", 9.6);
+  pb.fillCapsule(28, laY + 2, 25, 76, 4.5, 5.0, "d", 9.6);
+  // Grieta de lava en antebrazo izquierdo
+  pb.drawLine(21, laY + 6, 20, laY + 14, lavaEdge, 9.8, 2);
+  pb.drawLine(21, laY + 8, 20, laY + 12, lavaCore, 9.9);
+  // Nudillos / garras de piedra apoyadas
+  [15, 20, 25].forEach((gx, idx) => {
+    pb.fillPoly([[gx - 1, 81], [gx + 2, 81], [gx + 1, 84], [gx - 1, 84]], "k", 10);
+    pb.set(gx + 1, 84, "g", 10.1);
+  });
+
+  // --- E. TORSO ACORAZADO Y PLACAS PECTORALES CON MAGMA ---
+  pb.fillPoly([
+    [31, 47 + chestY],
+    [57, 47 + chestY],
+    [62, 65 + chestY],
+    [55, 77 + chestY],
+    [33, 77 + chestY],
+    [28, 63 + chestY]
+  ], "q", 8);
+
+  // Placas abdominales de terracota endurecida
+  pb.fillPoly([
+    [34, 52 + chestY],
+    [52, 52 + chestY],
+    [54, 73 + chestY],
+    [35, 73 + chestY]
+  ], "L", 8.2);
+
+  // Grietas volcánicas en el pecho (patrón en Y invertida)
+  pb.drawLine(43, 53 + chestY, 43, 62 + chestY, lavaEdge, 8.5, 2);
+  pb.drawLine(43, 62 + chestY, 37, 69 + chestY, lavaEdge, 8.5, 2);
+  pb.drawLine(43, 62 + chestY, 49, 69 + chestY, lavaEdge, 8.5, 2);
+  // Núcleo incandescente de la fisura pectoral
+  pb.drawLine(43, 55 + chestY, 43, 62 + chestY, lavaCore, 8.7);
+  pb.drawLine(43, 62 + chestY, 38, 67 + chestY, lavaCore, 8.7);
+  pb.drawLine(43, 62 + chestY, 48, 67 + chestY, lavaCore, 8.7);
+
+  // Sombra inferior del vientre
+  pb.fillPoly([
+    [34, 71 + chestY],
+    [55, 71 + chestY],
+    [53, 77 + chestY],
+    [35, 77 + chestY]
+  ], "s", 8.4);
+
+  // --- F. PIERNAS CORTAS DE PILAR (estabilidad de tanque) ---
+  // Pierna trasera derecha
+  pb.fillCapsule(56, 73, 58, 84, 8.0, 7.5, "d", 7);
+  [53, 58, 63].forEach(gx => {
+    pb.fillPoly([[gx - 1, 86], [gx + 2, 86], [gx + 1, 89], [gx - 1, 89]], "k", 7.2);
+  });
+
+  // Pierna delantera izquierda
+  pb.fillCapsule(37, 74, 37, 85, 8.8, 8.2, "b", 10.5);
+  pb.fillCapsule(35, 74, 34, 84, 5.5, 5.0, "r", 10.6);
+  [30, 36, 42].forEach((gx, idx) => {
+    pb.fillPoly([[gx - 1, 87], [gx + 2, 87], [gx + 1, 91], [gx - 1, 91]], "k", 10.8);
+    pb.set(gx + 1, 91, "g", 10.9);
+    if (idx < 2) pb.drawLine(gx + 3, 84, gx + 3, 88, "o", 10.8);
+  });
+
+  // --- G. BRAZO DERECHO ACORAZADO (en primer plano) ---
+  const raY = 53 + chestY + armShift;
+  // Hombrera volcánica derecha (gran placa rocosa)
+  pb.fillPoly([
+    [55, 43 + chestY],
+    [71, 44 + chestY],
+    [74, 55 + chestY],
+    [56, 56 + chestY]
+  ], "b", 12);
+  pb.fillPoly([
+    [56, 43 + chestY],
+    [70, 44 + chestY],
+    [68, 49 + chestY],
+    [56, 48 + chestY]
+  ], "r", 12.2);
+  pb.drawLine(58, 44 + chestY, 69, 45 + chestY, "R", 12.4);
+
+  // Brazo y puño de piedra derecho
+  pb.fillCapsule(64, raY + 2, 68, 77, 8.2, 8.8, "b", 12.5);
+  pb.fillCapsule(62, raY + 2, 65, 76, 5.0, 5.4, "r", 12.6);
+  pb.fillCapsule(68, raY + 4, 71, 77, 5.0, 5.2, "e", 12.6);
+  // Vena de magma en brazo derecho
+  pb.drawLine(64, raY + 7, 66, raY + 16, lavaEdge, 12.8, 2);
+  pb.drawLine(64, raY + 9, 66, raY + 14, lavaCore, 12.9);
+
+  // Garras de obsidiana en mano derecha
+  [[61, 82], [66, 83], [71, 82]].forEach(([gx, gy]) => {
+    pb.fillPoly([[gx - 1, gy], [gx + 2, gy], [gx + 1, gy + 3], [gx - 1, gy + 3]], "k", 13);
+    pb.set(gx + 1, gy + 3, "g", 13.1);
+  });
+
+  // --- H. CABEZA DE MAGMÓN ---
+  buildMagmonHead(pb, 0, headY, frameIdx, blink);
+
+  return pb.toRows();
+}
+
+/* ============================================================================
+   5. RENDERIZADO CON SEL-OUT (CONTORNO SELECTIVO)
+   ============================================================================ */
+function renderRowsToCanvas(rows, palette = PALETTE, silhouette = false) {
+  const raw = document.createElement("canvas");
+  raw.width = raw.height = N;
+  const rg = raw.getContext("2d");
+
+  for (let y = 0; y < N; y++) {
+    const row = rows[y];
+    for (let x = 0; x < N; x++) {
+      const ch = row[x];
+      if (!ch || ch === ".") continue;
+      rg.fillStyle = silhouette ? "#ff9c6e" : (palette[ch] || "#ff00ff");
+      rg.fillRect(x, y, 1, 1);
+    }
+  }
+
+  const src = rg.getImageData(0, 0, N, N).data;
+  const out = document.createElement("canvas");
+  out.width = out.height = N;
+  const og = out.getContext("2d");
+  const img = og.createImageData(N, N);
+  const d = img.data;
+
+  const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const i = (y * N + x) * 4;
+      if (src[i + 3] > 0) continue;
+
+      let lit = 0, shadow = 0;
+      for (const [dx, dy] of dirs) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue;
+        const j = (ny * N + nx) * 4;
+        if (src[j + 3] < 100) continue;
+        if (dy > 0 || dx > 0) lit++;
+        else shadow++;
+      }
+
+      if (!lit && !shadow) continue;
+
+      if (silhouette) {
+        d[i] = 255; d[i + 1] = 156; d[i + 2] = 110; d[i + 3] = 255;
+      } else {
+        let r, g, b;
+        if (lit && !shadow) { r = 105; g = 55; b = 52; }       // sel-out piedra iluminada
+        else if (shadow && !lit) { r = 23; g = 12; b = 18; }   // sel-out sombra profunda
+        else { r = 58; g = 30; b = 34; }                       // sel-out medio
+        d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255;
+      }
+    }
+  }
+
+  og.putImageData(img, 0, 0);
+  og.drawImage(raw, 0, 0);
+  return out;
+}
+
+/* ============================================================================
+   6. CONTROL DE FOTOGRAMAS, INTERFAZ Y EXPORTACIÓN
+   ============================================================================ */
+const FRAMES = Array.from({ length: 8 }, (_, i) => buildMagmonFrame(i, false));
+const BLINK_FRAME = buildMagmonFrame(0, true);
+
+let state = {
+  paused: false,
+  grid: false,
+  silhouette: false,
+  fps: 8,
+  lockedFrame: null,
+  currentIdx: 0
+};
+
+let renderedFrames = [];
+let renderedBlink = null;
+
+function rebuildCanvases() {
+  renderedFrames = FRAMES.map(rows => renderRowsToCanvas(rows, PALETTE, state.silhouette));
+  renderedBlink = renderRowsToCanvas(BLINK_FRAME, PALETTE, state.silhouette);
+
+  const gridEl = document.getElementById("framesGrid");
+  gridEl.innerHTML = "";
+  const all = [...renderedFrames, renderedBlink];
+  all.forEach((cv, idx) => {
+    const item = document.createElement("div");
+    item.className = "frame-item" + (state.lockedFrame === idx ? " current" : "");
+    const thumb = document.createElement("canvas");
+    thumb.width = thumb.height = N;
+    thumb.getContext("2d").drawImage(cv, 0, 0);
+    const label = document.createElement("small");
+    label.textContent = idx < 8 ? `Idle ${idx + 1}` : "Parpadeo";
+    item.appendChild(thumb);
+    item.appendChild(label);
+    item.addEventListener("click", () => {
+      if (state.lockedFrame === idx) {
+        state.lockedFrame = null;
+        state.paused = false;
+        document.getElementById("btnPause").textContent = "Pausar";
+        document.getElementById("btnPause").classList.remove("active");
+      } else {
+        state.lockedFrame = idx;
+        state.paused = true;
+        document.getElementById("btnPause").textContent = "Reanudar";
+        document.getElementById("btnPause").classList.add("active");
+      }
+      rebuildCanvases();
+      drawMain();
+    });
+    gridEl.appendChild(item);
+  });
+
+  const real = document.getElementById("real");
+  real.width = real.height = N;
+  const rctx = real.getContext("2d");
+  rctx.clearRect(0, 0, N, N);
+  rctx.drawImage(renderedFrames[0], 0, 0);
+}
+
+const big = document.getElementById("big");
+big.width = big.height = 384;
+const bg = big.getContext("2d");
+
+function drawMain() {
+  const size = 384;
+  const activeCanvas = state.currentIdx === 8 ? renderedBlink : renderedFrames[state.currentIdx];
+
+  bg.clearRect(0, 0, size, size);
+  bg.imageSmoothingEnabled = false;
+  bg.drawImage(activeCanvas, 0, 0, size, size);
+
+  if (state.grid) {
+    bg.strokeStyle = "rgba(255, 194, 158, 0.14)";
+    bg.lineWidth = 1;
+    const step = size / N;
+    for (let i = 1; i < N; i++) {
+      const p = Math.round(i * step) + 0.5;
+      bg.beginPath(); bg.moveTo(p, 0); bg.lineTo(p, size); bg.stroke();
+      bg.beginPath(); bg.moveTo(0, p); bg.lineTo(size, p); bg.stroke();
+    }
+  }
+
+  document.getElementById("frameLabel").textContent =
+    state.currentIdx === 8 ? "Parpadeo" : `Frame ${state.currentIdx + 1} / 8`;
+}
+
+let lastTime = 0, acc = 0, blinkTimer = 0;
+function loop(now) {
+  if (!lastTime) lastTime = now;
+  const dt = now - lastTime;
+  lastTime = now;
+
+  if (!state.paused && state.lockedFrame === null) {
+    acc += dt;
+    blinkTimer = (blinkTimer + dt) % 4400;
+    const frameDuration = 1000 / state.fps;
+    if (acc >= frameDuration) {
+      acc %= frameDuration;
+      const baseIdx = Math.floor((now / frameDuration) % 8);
+      state.currentIdx = (blinkTimer < 150) ? 8 : baseIdx;
+    }
+  } else if (state.lockedFrame !== null) {
+    state.currentIdx = state.lockedFrame;
+  }
+
+  drawMain();
+  requestAnimationFrame(loop);
+}
+
+function notify(msg) {
+  const el = document.getElementById("status");
+  el.textContent = msg;
+  setTimeout(() => { if (el.textContent === msg) el.textContent = ""; }, 2600);
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+document.getElementById("expPng").addEventListener("click", () => {
+  renderRowsToCanvas(FRAMES[0], PALETTE, false).toBlob(blob => {
+    downloadBlob(blob, "magmon-v5-idle0-96x96.png");
+    notify("PNG 96×96 descargado");
+  }, "image/png");
+});
+
+document.getElementById("expSheet").addEventListener("click", () => {
+  const allRows = [...FRAMES, BLINK_FRAME];
+  const sheet = document.createElement("canvas");
+  sheet.width = N * allRows.length;
+  sheet.height = N;
+  const sctx = sheet.getContext("2d");
+  sctx.imageSmoothingEnabled = false;
+  allRows.forEach((rows, idx) => {
+    sctx.drawImage(renderRowsToCanvas(rows, PALETTE, false), idx * N, 0);
+  });
+  sheet.toBlob(blob => {
+    downloadBlob(blob, "magmon-v5-spritesheet-9x96x96.png");
+    notify("Spritesheet (9 frames) descargado");
+  }, "image/png");
+});
+
+function exportAnimatedGif(canvases, delayCs) {
+  const width = N, height = N;
+  const colorMap = new Map();
+  const paletteRGB = [[0, 0, 0]];
+
+  const indexedFrames = canvases.map(cv => {
+    const data = cv.getContext("2d").getImageData(0, 0, width, height).data;
+    const pixels = new Uint8Array(width * height);
+    for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+      if (data[i + 3] < 128) {
+        pixels[p] = 0;
+      } else {
+        const key = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
+        let idx = colorMap.get(key);
+        if (idx === undefined) {
+          idx = paletteRGB.length;
+          if (idx < 256) {
+            colorMap.set(key, idx);
+            paletteRGB.push([data[i], data[i + 1], data[i + 2]]);
+          } else idx = 1;
+        }
+        pixels[p] = idx;
+      }
+    }
+    return pixels;
+  });
+
+  let colorDepth = 1;
+  while ((1 << colorDepth) < paletteRGB.length) colorDepth++;
+  const tableSize = 1 << colorDepth;
+
+  const bytes = [];
+  const writeStr = s => { for (let i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i)); };
+  const writeU16 = v => { bytes.push(v & 0xff, (v >> 8) & 0xff); };
+
+  writeStr("GIF89a");
+  writeU16(width); writeU16(height);
+  bytes.push(0x80 | ((colorDepth - 1) << 4) | (colorDepth - 1), 0, 0);
+
+  for (let i = 0; i < tableSize; i++) {
+    const rgb = paletteRGB[i] || [0, 0, 0];
+    bytes.push(rgb[0], rgb[1], rgb[2]);
+  }
+
+  bytes.push(0x21, 0xff, 0x0b);
+  writeStr("NETSCAPE2.0");
+  bytes.push(0x03, 0x01, 0x00, 0x00, 0x00);
+
+  function lzwEncode(pixels, minCodeSize) {
+    const clearCode = 1 << minCodeSize;
+    const eoiCode = clearCode + 1;
+    let codeSize = minCodeSize + 1;
+    let nextCode = eoiCode + 1;
+    let dict = new Map();
+    const out = [];
+    let bitBuf = 0, bitCnt = 0;
+    const emit = code => {
+      bitBuf |= (code << bitCnt);
+      bitCnt += codeSize;
+      while (bitCnt >= 8) {
+        out.push(bitBuf & 0xff);
+        bitBuf >>= 8;
+        bitCnt -= 8;
+      }
+    };
+    emit(clearCode);
+    let prefix = pixels[0];
+    for (let i = 1; i < pixels.length; i++) {
+      const k = pixels[i];
+      const key = (prefix << 8) | k;
+      if (dict.has(key)) prefix = dict.get(key);
+      else {
+        emit(prefix);
+        if (nextCode < 4096) {
+          dict.set(key, nextCode++);
+          if (nextCode > (1 << codeSize) && codeSize < 12) codeSize++;
+        } else {
+          emit(clearCode); dict.clear();
+          codeSize = minCodeSize + 1; nextCode = eoiCode + 1;
+        }
+        prefix = k;
+      }
+    }
+    emit(prefix); emit(eoiCode);
+    if (bitCnt > 0) out.push(bitBuf & 0xff);
+    return out;
+  }
+
+  const lzwMin = Math.max(2, colorDepth);
+  indexedFrames.forEach(pixels => {
+    bytes.push(0x21, 0xf9, 0x04, 0x09);
+    writeU16(delayCs);
+    bytes.push(0x00, 0x00, 0x2c);
+    writeU16(0); writeU16(0); writeU16(width); writeU16(height);
+    bytes.push(0x00, lzwMin);
+    const compressed = lzwEncode(pixels, lzwMin);
+    for (let i = 0; i < compressed.length; i += 255) {
+      const chunk = compressed.slice(i, i + 255);
+      bytes.push(chunk.length, ...chunk);
+    }
+    bytes.push(0x00);
+  });
+  bytes.push(0x3b);
+  return new Blob([new Uint8Array(bytes)], { type: "image/gif" });
+}
+
+document.getElementById("expGif").addEventListener("click", () => {
+  const sequence = [
+    ...FRAMES,
+    ...FRAMES.slice(0, 4),
+    BLINK_FRAME,
+    ...FRAMES.slice(5)
+  ].map(r => renderRowsToCanvas(r, PALETTE, false));
+  const delayCs = Math.max(4, Math.round(100 / state.fps));
+  downloadBlob(exportAnimatedGif(sequence, delayCs), "magmon-v5-idle-96x96.gif");
+  notify("GIF animado descargado");
+});
+
+const payload = {
+  character: "Magmón",
+  type: "Fuego",
+  role: "Tanque",
+  version: "5.0",
+  resolution: N,
+  fps: state.fps,
+  palette: PALETTE,
+  frames: FRAMES,
+  blink: BLINK_FRAME
+};
+const jsonStr = JSON.stringify(payload, null, 2);
+document.getElementById("mapJson").value = jsonStr;
+
+document.getElementById("copyJson").addEventListener("click", () => {
+  navigator.clipboard.writeText(jsonStr).then(() => notify("JSON copiado al portapapeles"));
+});
+document.getElementById("expJson").addEventListener("click", () => {
+  downloadBlob(new Blob([jsonStr], { type: "application/json" }), "magmon-v5-96x96.json");
+  notify("JSON descargado");
+});
+
+document.getElementById("btnPause").addEventListener("click", e => {
+  state.paused = !state.paused;
+  if (!state.paused) state.lockedFrame = null;
+  e.target.textContent = state.paused ? "Reanudar" : "Pausar";
+  e.target.classList.toggle("active", state.paused);
+  rebuildCanvases();
+});
+document.getElementById("btnGrid").addEventListener("click", e => {
+  state.grid = !state.grid;
+  e.target.classList.toggle("active", state.grid);
+});
+document.getElementById("btnSilhouette").addEventListener("click", e => {
+  state.silhouette = !state.silhouette;
+  e.target.classList.toggle("active", state.silhouette);
+  rebuildCanvases();
+});
+document.getElementById("speedRange").addEventListener("input", e => {
+  state.fps = Number(e.target.value);
+  document.getElementById("speedVal").textContent = `${state.fps} FPS`;
+});
+
+rebuildCanvases();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Battle Mon · pista de baile</title>
+<style>
+  :root { color-scheme: dark; --line: rgba(120,180,230,.22); --text:#e8f3ff; --muted:#8fb0c9; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:transparent; overflow:hidden; font-family:"Segoe UI",system-ui,sans-serif; color:var(--text); }
+  #floor {
+    position:fixed; right:30px; top:340px; width:360px; height:330px;
+    padding:12px 14px 14px; border-radius:18px;
+    background:rgba(8,12,18,.86); border:1px solid var(--line);
+    box-shadow:0 18px 50px rgba(0,0,0,.35); backdrop-filter:blur(8px);
+  }
+  .head { display:flex; align-items:baseline; justify-content:space-between; gap:10px; height:24px; }
+  .head b { font-size:12px; letter-spacing:.12em; font-weight:900; color:#ffd166; }
+  .head span { font-size:10px; color:var(--muted); }
+  #dancers { display:flex; flex-direction:column; gap:7px; height:270px; }
+  .slot {
+    display:flex; align-items:center; gap:12px; height:84px; padding:6px 10px;
+    border-radius:12px; background:rgba(255,255,255,.045);
+    border:1px solid transparent; min-width:0;
+  }
+  .slot.donor { background:rgba(255,255,255,.07); }
+  .figure { position:relative; width:56px; height:74px; flex:none; animation:bob 1.1s ease-in-out infinite; }
+  .rbx { width:66px; height:80px; object-fit:contain; flex:none; animation:bob 1.1s ease-in-out infinite; filter:drop-shadow(0 6px 8px rgba(0,0,0,.45)); }
+  .rbx-wrap { width:74px; height:84px; flex:none; overflow:hidden; display:flex; align-items:center; justify-content:center; animation:bob 1.1s ease-in-out infinite; }
+  .rbx-wrap img { width:142px; height:142px; object-fit:contain; display:block; filter:drop-shadow(0 6px 8px rgba(0,0,0,.45)); }
+  .head-face {
+    position:absolute; top:0; left:10px; width:36px; height:36px; border-radius:50%;
+    overflow:hidden; border:2px solid var(--tier,#8fb0c9); background:#1a2634;
+    display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:900;
+  }
+  .head-face img { width:100%; height:100%; object-fit:cover; display:block; }
+  .torso { position:absolute; top:34px; left:13px; width:30px; height:21px; border-radius:7px; background:var(--body,#3a6ea5); }
+  .arm { position:absolute; top:36px; width:8px; height:19px; border-radius:4px; background:var(--body,#3a6ea5); transform-origin:top center; }
+  .arm.l { left:4px; animation:armL 1.1s ease-in-out infinite; }
+  .arm.r { right:4px; animation:armR 1.1s ease-in-out infinite; }
+  .leg { position:absolute; top:54px; width:9px; height:14px; border-radius:3px; background:var(--body,#3a6ea5); }
+  .leg.l { left:16px; } .leg.r { right:16px; }
+  .info { flex:1; min-width:0; }
+  .name { font-size:17px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .sub { margin-top:3px; font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tier-dot { width:9px; height:9px; border-radius:50%; flex:none; background:var(--tier,#8fb0c9); box-shadow:0 0 8px var(--tier,#8fb0c9); }
+  .ghost { opacity:.3; }
+  .ghost .head-face { border-style:dashed; background:transparent; font-size:16px; }
+  .ghost .tier-dot { opacity:.25; }
+  @keyframes bob { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-6px); } }
+  @keyframes armL { 0%,100% { transform:rotate(18deg); } 50% { transform:rotate(-28deg); } }
+  @keyframes armR { 0%,100% { transform:rotate(-18deg); } 50% { transform:rotate(28deg); } }
+</style>
+</head>
+<body>
+  <div id="floor">
+    <div class="head">
+      <b>PISTA DE BAILE</b>
+      <span>!rbx tu_usuario</span>
+    </div>
+    <div id="dancers"></div>
+  </div>
+<script>
+const $ = (id) => document.getElementById(id);
+const MAX = 3;
+const TTL_CHAT = 120000;
+const TTL_DONOR = 300000;
+const useAvatars = new URLSearchParams(location.search).get("avatars") !== "0";
+const dancers = new Map();
+let robloxByUser = {};
+let tiers = [];
+let ws = null;
+let retry = 0;
+
+const hashHue = (s) => {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360;
+  return h;
+};
+
+function tierInfo(id) {
+  return tiers.find((t) => t.id === id) || null;
+}
+
+function upsert(user, tierId, coins) {
+  if (!user || !user.id) return;
+  const id = String(user.id);
+  const prev = dancers.get(id);
+  const now = Date.now();
+  const t = tierId || prev?.tierId || null;
+  const rb = robloxByUser[id];
+  if (prev) {
+    const oldTier = prev.tierId;
+    prev.user = user;
+    prev.tierId = t;
+    prev.coins = coins ?? prev.coins;
+    prev.lastSeen = now;
+    prev.donor = prev.donor || !!t;
+    prev.roblox = rb || prev.roblox;
+    if (oldTier !== t) render();
+    return;
+  }
+  if (dancers.size >= MAX) {
+    let oldest = null;
+    for (const d of dancers.values()) {
+      if (!oldest || d.lastSeen < oldest.lastSeen) oldest = d;
+    }
+    if (oldest) dancers.delete(oldest.user.id);
+  }
+  dancers.set(id, { user, tierId: t, coins: coins || 0, lastSeen: now, donor: !!t, born: now, roblox: rb });
+  render();
+}
+
+function figureFor(d) {
+  const fig = document.createElement("div");
+  fig.className = "figure";
+  fig.style.animationDelay = `-${(hashHue(d.user.id) / 360) * 1.1}s`;
+
+  const face = document.createElement("div");
+  face.className = "head-face";
+  const initials = document.createElement("span");
+  initials.textContent = (d.user.nick || d.user.handle || "?").trim().slice(0, 1).toUpperCase();
+  face.appendChild(initials);
+  if (useAvatars && d.user.avatar) {
+    const img = document.createElement("img");
+    img.alt = "";
+    img.referrerPolicy = "no-referrer";
+    img.src = d.user.avatar;
+    img.onload = () => initials.remove();
+    img.onerror = () => img.remove();
+    face.appendChild(img);
+  }
+  const torso = document.createElement("div"); torso.className = "torso";
+  const armL = document.createElement("div"); armL.className = "arm l";
+  const armR = document.createElement("div"); armR.className = "arm r";
+  const legL = document.createElement("div"); legL.className = "leg l";
+  const legR = document.createElement("div"); legR.className = "leg r";
+  fig.append(face, torso, armL, armR, legL, legR);
+  return fig;
+}
+
+function render() {
+  const box = $("dancers");
+  box.textContent = "";
+  const list = [...dancers.values()]
+    .sort((a, b) => (b.donor - a.donor) || (a.born - b.born))
+    .slice(0, MAX);
+
+  for (const d of list) {
+    const t = tierInfo(d.tierId);
+    const color = t?.color || (d.donor ? "#ffd166" : "#5f7d96");
+    const slot = document.createElement("div");
+    slot.className = "slot" + (d.donor ? " donor" : "");
+    slot.style.setProperty("--tier", color);
+    slot.style.setProperty("--body", `hsl(${hashHue(d.user.id)} 55% 42%)`);
+
+    const info = document.createElement("div");
+    info.className = "info";
+    const name = document.createElement("div");
+    name.className = "name";
+    name.textContent = d.user.nick || d.user.handle || "Viewer";
+    name.title = name.textContent;
+    const sub = document.createElement("div");
+    sub.className = "sub";
+    sub.textContent = d.roblox
+      ? "Roblox"
+      : d.donor
+        ? `${t?.id || "Donante"} · ${Number(d.coins || 0).toLocaleString("es-MX")} monedas`
+        : "En la pista";
+    info.append(name, sub);
+
+    const dot = document.createElement("div");
+    dot.className = "tier-dot";
+    if (!d.donor) dot.style.opacity = ".35";
+
+    const fig = figureFor(d);
+    let media = fig;
+    if (d.roblox?.image) {
+      const wrap = document.createElement("div");
+      wrap.className = "rbx-wrap";
+      const img = document.createElement("img");
+      img.alt = "";
+      img.src = `/rbx?u=${encodeURIComponent(d.roblox.image)}`;
+      img.onerror = () => { wrap.remove(); fig.style.display = ""; };
+      wrap.appendChild(img);
+      fig.style.display = "none";
+      media = document.createDocumentFragment();
+      media.append(wrap, fig);
+    }
+
+    slot.append(media, info, dot);
+    box.appendChild(slot);
+  }
+
+  for (let i = list.length; i < MAX; i++) {
+    const slot = document.createElement("div");
+    slot.className = "slot ghost";
+    const fig = document.createElement("div");
+    fig.className = "figure";
+    fig.style.animation = "none";
+    const face = document.createElement("div");
+    face.className = "head-face";
+    face.textContent = "?";
+    fig.appendChild(face);
+    const info = document.createElement("div");
+    info.className = "info";
+    const name = document.createElement("div");
+    name.className = "name";
+    name.textContent = "Comenta para entrar";
+    const sub = document.createElement("div");
+    sub.className = "sub";
+    sub.textContent = "Comenta o escribe !rbx";
+    info.append(name, sub);
+    const dot = document.createElement("div");
+    dot.className = "tier-dot";
+    slot.append(fig, info, dot);
+    box.appendChild(slot);
+  }
+}
+
+function onMessage(ev) {
+  let msg;
+  try { msg = JSON.parse(ev.data); } catch { return; }
+  if (msg.type === "hello") {
+    tiers = msg.tiers || tiers;
+  } else if (msg.type === "snapshot") {
+    tiers = msg.tiers || tiers;
+    if (msg.roblox) robloxByUser = { ...robloxByUser, ...msg.roblox };
+    for (const u of msg.users || []) upsert(u, u.tier, u.coins);
+    for (const g of msg.grants || []) upsert(g.user, g.tier?.id, g.totalCoins);
+  } else if (msg.type === "roblox") {
+    if (msg.user?.id && msg.roblox) {
+      robloxByUser[msg.user.id] = msg.roblox;
+      const d = dancers.get(String(msg.user.id));
+      if (d) { d.roblox = msg.roblox; render(); }
+    }
+  } else if (msg.type === "grant") {
+    upsert(msg.user, msg.tier?.id, msg.totalCoins);
+  } else if (msg.type === "event") {
+    if (msg.kind === "chat" || msg.kind === "join" || msg.kind === "follow" || msg.kind === "share") {
+      upsert(msg.user, null, 0);
+    }
+  } else if (msg.type === "reset") {
+    dancers.clear();
+    render();
+  }
+}
+
+function connect() {
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  ws = new WebSocket(`${proto}://${location.host}/ws`);
+  ws.onopen = () => {
+    retry = 0;
+    ws.send(JSON.stringify({ type: "hello", lastSeq: 0 }));
+  };
+  ws.onmessage = onMessage;
+  ws.onclose = () => {
+    retry++;
+    setTimeout(connect, Math.min(8000, 500 + retry * 700));
+  };
+  ws.onerror = () => { try { ws.close(); } catch { /* ignore */ } };
+}
+
+setInterval(() => {
+  const now = Date.now();
+  let changed = false;
+  for (const [id, d] of dancers) {
+    const ttl = d.donor ? TTL_DONOR : TTL_CHAT;
+    if (now - d.lastSeen > ttl) {
+      dancers.delete(id);
+      changed = true;
+    }
+  }
+  if (changed) render();
+}, 5000);
+
+render();
+connect();
+</script>
+</body>
+</html>

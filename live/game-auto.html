@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Battle Mon · arranque para OBS</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b1119; overflow: hidden; }
+  iframe { display: block; width: 1920px; height: 1080px; border: 0; }
+</style>
+</head>
+<body>
+<iframe id="game" src="/game" title="Battle Mon"></iframe>
+<script>
+/* Página de apoyo para OBS: carga el juego en 1920×1080, inicia el combate
+   y pulsa "Revancha" cuando termina. No cambia el juego. */
+const frame = document.getElementById("game");
+let resultSince = 0;
+let skipSince = 0;
+let lastBattle = null;
+let assigning = false;
+const params = new URLSearchParams(location.search);
+const useDonors = params.get("donors") !== "0";
+
+/* Pone el nombre de los 6 primeros donantes en las 6 criaturas.
+   Alterna equipos para que no queden los tres mejores en un solo lado. */
+async function applyDonors(battle) {
+  if (!useDonors || assigning) return;
+  assigning = true;
+  try {
+    const state = await fetch("/state").then((r) => r.json());
+    const top = (state.users || []).slice(0, 6);
+    const byKey = {};
+    for (const c of battle.creatures) byKey[c.team + c.index] = c;
+    const order = ["A0", "B0", "A1", "B1", "A2", "B2"];
+    order.forEach((key, i) => {
+      const c = byKey[key];
+      const u = top[i];
+      if (c && u) c.name = String(u.nick || u.handle || "Viewer").slice(0, 16);
+    });
+  } catch { /* sin bridge */ }
+  assigning = false;
+}
+
+function visible(el) {
+  if (!el) return false;
+  const rect = el.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return false;
+  const cs = el.ownerDocument.defaultView.getComputedStyle(el);
+  return cs.visibility !== "hidden" && cs.display !== "none" && Number(cs.opacity) > 0;
+}
+
+function unlock(doc) {
+  try {
+    doc.dispatchEvent(new PointerEvent("pointerdown", {
+      bubbles: true, clientX: 12, clientY: 12, pointerType: "mouse",
+    }));
+  } catch { /* sin PointerEvent */ }
+}
+
+function cleanUI(doc) {
+  if (!doc || doc.getElementById("obs-clean")) return;
+  const style = doc.createElement("style");
+  style.id = "obs-clean";
+  style.textContent = "#stageHint{display:none!important}";
+  (doc.head || doc.documentElement).appendChild(style);
+}
+
+function tick() {
+  let doc;
+  try { doc = frame.contentDocument; } catch { return; }
+  if (!doc) return;
+  cleanUI(doc);
+
+  let battle = null;
+  try { battle = frame.contentWindow.BattleMon?.app?.battle; } catch { /* carga */ }
+  if (battle && battle !== lastBattle) {
+    lastBattle = battle;
+    applyDonors(battle);
+  }
+
+  const buttons = [...doc.querySelectorAll("button")];
+  const start = buttons.find((b) => /iniciar combate/i.test(b.textContent || ""));
+  const again = buttons.find((b) => /revancha/i.test(b.textContent || ""));
+
+  let inEvolution = false;
+  try {
+    inEvolution = !!frame.contentWindow.BattleMon?.app?.battle?.evo;
+  } catch { /* aún carga */ }
+
+  if (inEvolution) {
+    const skip = doc.getElementById("evoSkip");
+    if (skip) {
+      if (!skipSince) skipSince = Date.now();
+      if (Date.now() - skipSince > 2500) {
+        skip.click();
+        skipSince = 0;
+      }
+      return;
+    }
+  }
+
+  if (visible(start)) {
+    unlock(doc);
+    start.click();
+    resultSince = 0;
+    skipSince = 0;
+    return;
+  }
+  if (visible(again)) {
+    if (!resultSince) resultSince = Date.now();
+    if (Date.now() - resultSince > 4000) {
+      unlock(doc);
+      again.click();
+      resultSince = 0;
+      skipSince = 0;
+    }
+  }
+}
+
+frame.addEventListener("load", () => {
+  resultSince = 0;
+  skipSince = 0;
+  setTimeout(() => {
+    try { unlock(frame.contentDocument); } catch { /* carga */ }
+    tick();
+  }, 700);
+});
+setInterval(tick, 1200);
+</script>
+</body>
+</html>

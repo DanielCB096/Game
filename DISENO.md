@@ -1,7 +1,7 @@
 # Battle Mon — Documento de diseño y estado
 
 > Documento vivo. Todo lo que se decide, se implementa o se propone debe quedar aquí para no perderlo.
-> Última actualización: 2026-11-27
+> Última actualización: 2026-11-28
 
 ---
 
@@ -12,8 +12,9 @@
 - **Género:** simulador de combate entre dos equipos de criaturas controladas por IA.
 - **Jugador:** no controla durante el combate. Arma equipos, elige arena y observa.
 - **Idioma:** español.
-- **Persistencia:** `localStorage` para equipos, arena y tema.
+- **Persistencia:** `localStorage` para equipos, arena, tema y sonido.
 - **Atajos:** `Espacio` pausa, `1–4` velocidad, `R` repetir, `Esc` volver a equipos.
+- **Sonido:** efectos sintetizados con WebAudio, sin archivos; botón de silencio persistente.
 - **Pantallas:** configuración → combate → resultado (revancha / cambiar equipos).
 
 ### Nota sobre Pokémon
@@ -54,7 +55,7 @@ El usuario pidió inicialmente reutilizar modelos de Pokémon. No se copian spri
 Cada criatura tiene:
 
 - Vida, energía (100), velocidad, ataque y defensa.
-- 4 movimientos con potencia, coste, alcance, enfriamiento y efecto opcional.
+- 4 movimientos base con potencia, coste, alcance, enfriamiento y efecto opcional; algunas especies tienen un 5.º movimiento de movilidad.
 - Tipo, personalidad y nombre.
 - Rol visible: Equilibrado, Tanque, Veloz, Apoyo o Sanador.
 
@@ -67,7 +68,7 @@ Cada criatura tiene:
 - **Aumentar defensa:** reduce el daño recibido.
 - **Potenciar ataque:** aumenta el daño infligido (nuevo, para el Sanador).
 - **Empujar:** desplaza al objetivo.
-- **Golpe letal:** **1% por cada golpe que hace daño**; mata al instante, sin importar la vida. No se aplica a daño por quemadura, lava ni colapso. Se anuncia con banner, flash, sacudida, partículas, texto grande y entrada de registro.
+- **Remate letal:** **1,5 % por golpe cuando el objetivo está al ≤20 % de vida**, con un máximo de un remate por equipo y combate. Mata al instante. No se aplica a daño por quemadura, lava ni colapso. Se anuncia con banner, flash, sacudida, partículas, texto grande y entrada de registro.
 
 ### 3.4 Suelos y peligros
 
@@ -91,8 +92,8 @@ Cada criatura tiene:
 - Los proyectiles pueden ser **bloqueados por el cuerpo de un aliado del objetivo**: la intercepción física ya funciona porque el proyectil impacta a cualquier criatura del equipo contrario al lanzador.
 - Los ataques cuerpo a cuerpo requieren línea de visión.
 - Energía se regenera con el tiempo; recuperarse la acelera y da vida por segundo.
-- **Furia:** a los 72 s todo el daño aumenta progresivamente.
-- **Colapso:** a los 125 s toda la arena hace daño porcentual creciente, la regeneración de recuperarse se detiene y las curas se reducen al 35 % para garantizar que el combate termina.
+- **Furia:** a los 32 s todo el daño aumenta progresivamente.
+- **Colapso:** a los 55 s toda la arena hace daño porcentual creciente, la regeneración de recuperarse se detiene y las curas se reducen al 35 % para garantizar que el combate termina.
 
 ---
 
@@ -204,7 +205,7 @@ Objetivo: que los tanques **razonen sobre el daño que recibiría un compañero*
 Cada criatura puede evolucionar **una vez por combate**.
 
 - **Disparadores:** conseguir 2 bajas o recoger 2 Cristales de evolución.
-- **Estadísticas:** +18% PV máximos, +12% ataque, +10% defensa y +5% velocidad. Se cura un 22% de la nueva vida máxima al evolucionar.
+- **Estadísticas:** +8 % PV máximos, +5 % ataque, +4 % defensa y +2 % velocidad. Se cura un 12 % de la nueva vida máxima al evolucionar. Además, los supervivientes ganan 1 carga de evolución cuando cae un aliado: la evolución funciona también como remontada.
 - **Ataques:** la evolución concede además la mejora de un ataque (si ya están todos mejorados, +2 ataque).
 - **Formas:** nombre de forma por especie (Brasal Ígneo, Magmón Volcánico, Aqualis Abisal, Salpico Tormenta, Verdín Florecido, Tronzano Ancestral, Lumín Radiante).
 - **Visual:** sprite más grande, aura dorada, halo, corona de tres puntas, estrella junto al nombre y tarjeta dorada en el panel “Equipos y mentes”.
@@ -215,7 +216,7 @@ Cada criatura puede evolucionar **una vez por combate**.
 - El estado de la criatura se muestra como “¡he evolucionado!”; el Cristal de evolución sigue mejorando un ataque en cada recogida.
 - El primer cristal indica el progreso “1/2” en el registro.
 
-**Estado:** implementado y verificado visualmente. En 20 combates de prueba hubo 14 evoluciones: A 10 / B 10, media 20.6 s. Pendiente de equilibrar el snowball que puede generar.
+**Estado:** implementado y verificado visualmente. En 20 combates de prueba hubo 14 evoluciones: A 10 / B 10, media 20.6 s. El efecto bola de nieve se midió y se redujo: con los bonus antiguos el primer equipo en evolucionar ganaba el 98.2 % de las veces (300 combates); con los bonus actuales baja al 92.9 %, y la referencia sin evolución (llegar antes a 2 bajas) es 84.4 %. Sigue siendo una ventaja fuerte, pero deja margen a remontadas.
 
 ---
 
@@ -308,6 +309,45 @@ BattleMon.simulate({
 
 Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de cada criatura.
 
+### 8.5 Sonido
+
+- Motor propio con WebAudio; **cero archivos de audio**.
+- El contexto se crea y reanuda con el primer gesto del usuario (política de autoplay).
+- Efectos sintetizados: interfaz, inicio, impactos (normal y con ventaja), guardia, curación, buff, aturdimiento, recogida, evolución, golpe letal, muerte, llamada de ayuda y fin de combate.
+- Cada efecto tiene un **intervalo mínimo real** (`AUDIO.limits`) para no saturar a 4×; un compresor y un master a 0.42 controlan el volumen.
+- Silencio con el botón `🔊/🔇`; se guarda en `localStorage` (`battlemon.sound`).
+- `BattleMon.simulate` activa `AUDIO.simulating` para que las pruebas de balance no reproduzcan nada.
+
+#### Música de batalla (motor independiente, mismo master)
+
+- **Original y procedural:** no hay samples ni melodías de terceros. Todo son osciladores, ruido filtrado y envolventes programadas con `AudioContext.currentTime`.
+- **Formato:** 132 BPM, 4/4, **Re menor** con Sol menor y **La mayor (Do#)** al cerrar el ciclo; loop de **8 compases (14,55 s)** que puede repetirse sin costura. Motivo original de 8 compases.
+- **Capas:** bajo (saw filtrado), arpegio (square), pad (3 saw desafinados), melodía (triangle), percusión (bombo, caja y charles de ruido) y capa extra (pulsos, gestos orquestales y transiciones).
+- **Estados e intensidad:**
+  - `intro`: pad, bajo largo, charles suaves y melodía de dos compases. Dura hasta 2 compases al empezar.
+  - `normal`: entra el arpegio, la melodía completa y la percusión.
+  - `peligro`: cualquier criatura viva al **≤30 % de vida** o `battle.sudden` (furia a los 32 s). Sube arpegio, percusión, melodía con octava y pulso de tensión. Se mantiene 3,5 s con histéresis para evitar parpadeo.
+  - `colapso`: `battle.collapse` (55 s). Bajo en corcheas, pad denso, melodía casi retirada, alarmas de tritono y percusión más agresiva.
+  - `victoria`: al mostrar el resultado; para el loop y lanza una **fanfarria en Re mayor (tercera picarda)** distinta de la música de fondo.
+- **Transiciones musicales:** el estado se confirma siempre al inicio de compás y las capas se mezclan con rampas de 0,22 s. La entrada a peligro/colapso lleva un gesto orquestal en la frontera.
+- **Eventos:**
+  - Golpe letal: ducking del bus a 0,3 durante 0,65 s.
+  - Cinemática de evolución: ducking durante 2,85 s; al empezar suena un riser y al terminar/saltar, un chime ascendente y se libera el ducking.
+  - Fin de combate: fanfarria aparte; no se solapa con el loop al repetir porque el reinicio mata las voces activas.
+- **Mezcla:** bus propio → compresor (−20 dB, ratio 4) → limitador (−4 dB, ratio 20) → master. Nivel medido: pico de música ≈0,077 antes del master frente a ≈0,3–0,4 de un impacto, es decir, unos **−12 a −14 dB** respecto a los SFX. Evita saturación con 12 criaturas a 4×.
+- **Rendimiento:** techo de **16 voces** para el loop (capas musicales) y una reserva corta de hasta 22 para stingers y fanfarria; las voces se cuentan con `onended`. El planificador se bombea desde el bucle de render y desde un `setTimeout` de 90 ms (sin `setInterval`) con 0,2 s de adelanto. Nada de trabajo de audio por frame.
+- **Robustez:** no crea contexto hasta el primer gesto; respeta `AUDIO.enabled` y `AUDIO.simulating`; `visibilitychange` detiene el planificador y baja el bus al ocultar, y reancla el reloj al volver; pausa y 4× no alteran el tempo.
+- **API:** `musicStart(theme)`, `musicStop(fade)`, `musicSetIntensity(state)`, `musicDuck(seconds)` y `musicSetVolume(v)`. El volumen (0,8 por defecto) se guarda en `battlemon.musicvol`; no hay control en la UI, se puede ajustar desde consola con `BattleMon.musicSetVolume(0.6)`. Para retocar el tema: `MUSIC_BPM`, `MUSIC_CHORDS`, `MUSIC_MELODY`, `MUSIC_MIX` y `MUSIC_LAYER_TRIM`.
+
+### 8.6 Animación y acabado de sprites
+
+- Sprites de pixel art original a **96×96** con contorno selectivo y 8 frames de idle + parpadeo; se dibujan a 96 px (104 al evolucionar).
+- Pasada de **luz global** diagonal (claro arriba-izquierda, oscuro abajo-derecha) y **luz de borde** superior para dar volumen.
+- Detalles por especie: vetas de lava, manchas, veteado de hojas, studs del caparazón, musgo y polen.
+- **Parpadeo** real: segunda pose con los ojos cerrados generada desde la base (sin parches), con ciclo propio de ~4.4 s.
+- **Respiración** sutil (±1.8 %) y bob ya existente al moverse.
+- La estética se inspira en el pixel art de RPG de monstruos (silueta clara, ojos grandes, paleta corta), sin copiar diseños de Pokémon. Reproducir sus sprites sería infracción; si se quiere un salto mayor, el siguiente paso es pixel art dibujado a mano píxel a píxel, no assets de terceros.
+
 ---
 
 ## 9. Estado de implementación
@@ -320,9 +360,9 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 | Suelos, lava, charcos, rocas y muros | ✅ |
 | Combate en tiempo real y proyectiles | ✅ |
 | Tipos, ventaja/desventaja, suelo | ✅ |
-| 4 movimientos por especie | ✅ |
+| 4 movimientos base + 5.º de movilidad en algunas especies | ✅ |
 | Efectos: quemar, ralentizar, aturdir, curar, defender, empujar | ✅ |
-| Letal 1% con aviso claro | ✅ |
+| Remate letal (≤20 % PV, 1,5 %, 1 por equipo) con aviso claro | ✅ |
 | IA de 5 estados + histéresis | ✅ |
 | Personalidades | ✅ |
 | Foco, ayuda y cobertura de aliados | ✅ base |
@@ -331,12 +371,15 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 | Objetos del mapa | ✅ implementado |
 | Buff de ataque y protección de aliados | ✅ |
 | Recolección de objetos por IA (`recoger`) | ✅ |
-| Evolución de criatura (2 bajas / 2 cristales) | ✅ implementado; ajustar snowball |
+| Evolución de criatura (2 bajas / 2 cristales) | ✅ implementado; bonus suavizados para reducir snowball |
+| Sonido sintetizado + silencio persistente | ✅ implementado |
+| Música de batalla procedural por capas y estados | ✅ implementado (intro/normal/peligro/colapso/victoria) |
+| Parpadeo y respiración de sprites | ✅ implementado |
 | Registro, pausa, velocidad, resultado | ✅ |
 | Guardado local y atajos | ✅ |
 | Tema claro/oscuro/auto | ✅ |
 | Responsive | ✅ 390/768/1000; cabecera de batalla en dos filas en móvil |
-| Balance | 🟡 30 sims de los defaults: A 18 / B 12; alta varianza. Sigue en ajuste |
+| Balance | 🟢 defaults 331–269 (55.2 % A) en 600 combates; especies 40–61 % en equipos aleatorios; ligero sesgo de lado B (~53 %) |
 | Documentación | ✅ este archivo |
 
 ---
@@ -356,7 +399,7 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 - Sin errores de consola tras varias batallas y cambios de pantalla.
 - Captura de configuración en 390 px, 768 px y 1000 px; cabecera móvil corregida a dos filas.
 - Captura de batalla en 390 px: arena pequeña, pero registro y panel de mentes legibles.
-- Balance de composiciones: hay variaciones fuertes; los defaults actuales son A (Brasal/Tronzano/Lumín) vs B (Magmón/Salpico/Verdín). En 30 simulaciones: A 18 / B 12, media 30.7 s; en otras 10: 5/5. Sigue en ajuste.
+- Balance de composiciones (histórico): los defaults antiguos A (Brasal/Tronzano/Lumín) vs B (Magmón/Salpico/Verdín) daban A 18 / B 12. Se sustituyeron por A Brasal/Salpico/Verdín vs B Tronzano/Lumín/Aqualis, que mide 48/52 en 300 combates.
 - 10 combates con guardia y pickups: 27 intercepciones de proyectil, 41 absorciones de guardia, 18 objetos recogidos y 4 evoluciones de ataque. Sin errores.
 - 20 combates con evolución de criatura: 14 evoluciones (7 formas distintas), A 10 / B 10, media 20.6 s.
 - Banner, aura, corona, nombre con ✦ y tarjeta dorada verificados visualmente.
@@ -364,6 +407,24 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 - `BattleMon.simulate` desactiva las cinemáticas para que las pruebas de balance no se detengan.
 - Colapso probado forzando el tiempo: activa daño creciente y termina una partida de sanadores en ~12 s desde el colapso.
 - Prueba de UI: añadir/quitar criaturas, equipo vacío desactiva el botón, aleatorio repuebla a 3 y el botón vuelve a activarse.
+- Sonido: el `AudioContext` queda en `running` tras el primer clic; se dispararon las recetas `start`, `ui`, `hit`, `guard`, `heal`, `buff`, `stun`, `pickup` y `death` en un combate real sin errores de consola. El botón de silencio cambia el icono, actualiza `localStorage` y sobrevive a la recarga.
+- Música (2026-11-28): `node --check` del JavaScript extraído sin errores. En Chrome interno, `AudioContext.state === "running"`, bus a 0,4 y señal real medida con un `AnalyserNode` (RMS medio ≈0,010; pico ≈0,077 antes del master; 30/30 ventanas con señal).
+- Estados de música verificados forzando las condiciones: `normal → danger` al bajar una criatura al 20 % (suben arpegio, melodía y percusión), `danger → collapse` con `battle.collapse`, y `victory` al mostrar el resultado (loop parado, fanfarria y overlay visible).
+- Ducking verificado: 1 → 0,3 → 1 en golpe letal real (`hitWithMove` con letal forzado) y en la cinemática de evolución; al saltar la cinemática el ducking vuelve a 1 y suena el chime.
+- Fin y reinicio: al volver a configuración el bus y el bus FX bajan a 0,0001, no quedan voces activas y el temporizador se detiene. La fanfarria programa 36 fuentes FX (con reserva propia, sin que el techo del loop la trunque) y al reiniciar se matan y se vuelve a `intro` sin solaparse.
+- Pausa y 4×: la música sigue a 132 BPM, con el temporizador activo; no cambia el tempo ni se duplican voces.
+- `visibilitychange` simulado: ocultar baja el bus, para el temporizador y pone `nextTime` a 0; volver lo reancla y recupera el nivel, incluso si el contexto estaba suspendido. Sin errores.
+- Silencio persistente: con `🔇` el almacenamiento guarda `0`, la recarga arranca en silencio, sin `AudioContext`, y la música no arranca. Al reactivar se crea el contexto con el gesto, se guarda `1` y vuelve el bus a 0,4. Iniciar combate con el sonido apagado deja el bus a 0 y sin temporizador; al reactivar arranca la música.
+- Estrés: sonda de 3 minutos (37 muestras cada 5 s) con la música en marcha y la batalla en pausa: bus a 0,4 y temporizador activos en todas las muestras, 7–14 voces simultáneas, sin crecimiento de nodos activos, heap estable en ~4–5 MB y sin errores de consola. En peligro/colapso el techo de 16 voces del loop se respeta.
+- Sprites: las 7 especies generan pose normal y de parpadeo; el laboratorio visual mostró ojos cerrados legibles, luz de borde y detalles por especie. El juego corre sin errores con los sprites a 60/68 px.
+- Balance (2026-11-28):
+  - 1.200 combates de equipos aleatorios 3v3: A 565 / B 635, especies entre 40.5 % (Salpico) y 60.9 % (Aqualis).
+  - Espejo 1.200 combates: B 52.8 %, sesgo de lado residual pequeño.
+  - Defaults nuevos (Brasal/Tronzano/Salpico vs Magmón/Verdín/Lumín): 600 combates, A 331 / B 269, media 21.2 s, mediana 18.4 s, máximo 88.6 s.
+  - Por arena (300 cada una): bosque 160–140, laguna 167–133, ruinas 177–123, volcán 168–132.
+  - Evolución: primer evolucionador gana 92.9 % con los bonus nuevos (antes 98.2 %); sin evolución, llegar antes a 2 bajas gana 84.4 %.
+- Sistemas en 12 combates instrumentados: todos terminan; 54 absorciones de guardia, 53 interposiciones, 62 escondites, 29 objetos recogidos y 12 evoluciones. Un espejo de sanadores terminó a los 130 s gracias al colapso.
+- Sin errores de consola tras recarga, combate, atajos (Espacio, 1–4, R) y reinicio.
 
 ---
 
@@ -376,14 +437,58 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 3. ~~Implementar objetos del mapa~~ ✅; queda:
    - Ajustar frecuencia/cantidad y valor de los objetos.
    - Verificar que la IA no se obsesiona con un objeto inalcanzable.
-4. **Rebalancear**: los defaults y algunas composiciones siguen muy descompensados. Probar 50+ combates por composición y ajustar stats, curación, guardia y pickups.
+4. ~~Rebalancear~~ ✅ base:
+   - Defaults equilibrados y repartidos por tipo.
+   - Brecha de especies reducida (Salpico/Verdín buffados, Magmón/Aqualis ajustados).
+   - Pendiente fino: queda un sesgo de lado B de ~53 % en espejos y Aqualis sigue arriba (60.9 %). Requiere más muestras antes de tocar más números.
 5. QA final: consola, rendimiento, responsive, guardado, atajos, partidas largas (furia/colapso).
+   - Consola, atajos y partidas largas verificados el 2026-11-28.
+   - Pendiente: revisión visual en 390/768 px tras añadir el botón de sonido.
 6. Limpiar archivos de prueba (`responsive-test.html`, `responsive-battle-test.html`) cuando ya no se necesiten.
 7. Añadir un README breve de uso si se quiere separar de este documento.
+8. Sonido: ✅ pack completo de efectos y música de batalla por capas. Pendiente opcional: control de volumen en la UI (la API `musicSetVolume` ya existe) y timbres por tipo de golpe.
 
 ---
 
 ## 12. Registro de decisiones y cambios
+
+### 2026-11-28 (segunda pasada: sprites 96, movilidad y balance)
+
+- Se integran las **7 criaturas** con sprites 96×96 de 8 frames + parpadeo, generados con Gemini a partir del estilo de Brasal. El juego pasa de 281 KB a ~921 KB por los mapas de píxeles; con **RLE** baja a **426 KB**.
+- Se añade un **5.º movimiento de movilidad** a cuatro especies: Salto de brasas (Brasal), Carga volcánica (Magmón), Marea arrasadora (Aqualis) y Lazo de raíces (Verdín), con VFX de estela/impacto.
+- La arena se genera con **simetría especular horizontal** (suelo, rocas, muros y peligros) y el orden de actualización alterna por tick. Espejos: 53,4 % B en 1.000 combates (antes 56,1 %). Sesgo residual pequeño.
+- **Remate letal:** 1,5 % por golpe con el objetivo al ≤20 % de vida y máximo un remate por equipo. Combates con al menos un remate: 12,3 % (antes 51,5 %).
+- **Furia a 32 s y colapso a 55 s.** En 400 combates de los defaults: p50 20,6 s, p90 37,6 s, 18 % llega a furia y 2 % a colapso.
+- **Evolución:** +8 % PV, +5 % ATK, +4 % DEF, +2 % VEL y cura del 12 %. Los supervivientes ganan 1 carga cuando cae un aliado. El primer evolucionador gana 31,6 %: la evolución funciona como remontada, no como snowball. `none: 0` (siempre hay al menos una evolución).
+- **Nuevos defaults:** A Brasal (astuto), Salpico (cobarde), Verdín (leal) vs B Tronzano, Lumín, Aqualis (leales). 144/156 en 300 combates (48 % A).
+- **Especies** (800 aleatorios): Magmón 59,2 %, Aqualis 56,7 %, Brasal 56,6 %, Tronzano 49,2 %, Lumín 44,8 %, Verdín 42,0 %, Salpico 39,4 %.
+- **QA:** 6v6 a 4× con las 7 especies: 60,7 fps, pico de 16,9 ms, cero errores de consola; cinemática de evolución con sprite 96 verificada.
+- **Espejos de proyectiles AoE resueltos:** Erupción de Magmón pasa a `areaSelf` (radio 140, potencia 22); Llamarada de Brasal y Ola de marea de Aqualis pasan a impacto único (radio 24, Ola a velocidad 500). Espejos: Brasal 53,5 % B, Magmón 50,8 %, Aqualis 47,5 %, Salpico 48 %.
+- **Defaults finales:** A Verdín (leal), Brasal (valiente), Aqualis (leal) vs B Magmón, Salpico, Lumín: **191/209 (47,8 % A)** en 400 combates.
+- **Especies finales** (800 aleatorios): Magmón 60,9 %, Aqualis 53,4 %, Brasal 50,2 %, Tronzano 49,6 %, Lumín 45,9 %, Verdín 45,8 %, Salpico 43,3 %.
+- **Ajuste final:** Magmón 168 PV y Erupción 20; Verdín 148 PV y 16 DEF. Magmón baja de 63 a 60,9 % y Verdín sube de 41,5 a 45,8 %.
+- **QA final:** 6v6 a 4×: 60,5 fps, pico de 17 ms; sin errores.
+- **Residual conocido:** la brecha de especies queda en ~43-61 %; Magmón sigue arriba y Salpico abajo. Los espejos están en 47,5-53,5 %. Los defaults están en 47,8/52,2.
+- **Accesibilidad:** tokens de contraste para tema claro, `meta description`, etiquetas ARIA en pausa/velocidad/sonido/tema, región `aria-live` para pausa, velocidad, furia, colapso, remate, evolución y resultado; `role="log"` en el registro.
+
+### 2026-11-28
+
+- Se añade música de batalla original y procedural con WebAudio: 132 BPM, Re menor, loop de 8 compases y capas de bajo, arpegio, pad, melodía, percusión y extras.
+- La música tiene estados (intro, normal, peligro, colapso y victoria), transiciones cuantizadas al compás, ducking en golpe letal y evolución, riser/chime de evolución y fanfarria final en Re mayor.
+- Se añade un bus de música con compresor y limitador propios, mezcla unos 12–14 dB por debajo de los SFX, límite de 22 voces y planificador con `currentTime` + 0,2 s de adelanto (rAF + `setTimeout`, sin `setInterval`).
+- Se integra el ciclo de vida: arranca en `startBattle`, para en `backToSetup`, cambia de intensidad en el bucle, respeta silencio/simulación y sobrevive a pausa, 4×, evolución, reinicio y pestaña oculta.
+- Se añade sonido completo con WebAudio: 13 efectos, compresor, límites anti-saturación y botón de silencio persistente.
+- Se añaden parpadeo y respiración a los sprites originales; la inspiración es de estilo pixel art, sin copiar diseños de Pokémon.
+- Sprites a 64×64 con luz global, luz de borde y detalles por especie; se dibujan a 60 px (68 evolucionados).
+- Rebalanceo medido con más de 4.000 simulaciones:
+  - Magmón: 182 PV, 17 ATK, 19 DEF; Erupción 26 y Terremoto 20; Endurecer al 62 %.
+  - Aqualis: 176 PV, 19 DEF; Bendición cura 40 (8.5 s) y Caparazón 22.
+  - Salpico: 134 PV, 22 ATK, 11 DEF; Dardo 28 (3.2 s) y Salto 4.0 s.
+  - Verdín: 144 PV, 19 ATK, 14 DEF; Latigazo 17; Esporas radio 78 y 4.6 s; Raíces 1.5 s.
+  - Tronzano: 18 ATK.
+- Nuevos equipos por defecto: A Brasal/Tronzano/Salpico vs B Magmón/Verdín/Lumín (55/45 en 600 combates).
+- Evolución: bonus reducidos a +12 % PV, +8 % ATK, +7 % DEF, +3 % VEL y cura del 14 %; el primer evolucionador pasa del 98.2 % al 92.9 % de victorias.
+- Pruebas de sistemas y de consola sin errores. Todo se mantiene **solo en local**, sin subir a GitHub.
 
 ### 2026-11-27
 
@@ -404,7 +509,7 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 
 ## 13. Cómo ejecutar
 
-Abrir `C:\proyectos\Game\index.html` en un navegador moderno. No requiere servidor ni instalación.
+Abrir `C:\proyectos\proyectos\Game\index.html` en un navegador moderno. No requiere servidor ni instalación.
 
 El guardado usa `localStorage`. Algunos navegadores aíslan el almacenamiento de `file://` entre recargas; si se quiere persistencia garantizada, servir la carpeta por HTTP:
 
@@ -421,3 +526,53 @@ Controles durante el combate:
 - `R`: repetir combate.
 - `Esc`: volver a configuración.
 - Botones: pausa, velocidad, repetir, equipos, tema.
+
+---
+
+## 14. Bridge LIVE (MVP)
+
+Se construyó `live/` para validar la conexión con TikTok antes de tocar el combate. Es local, no se publicó y el juego sigue funcionando sin él.
+
+### Arquitectura
+
+- **Bridge Node + `ws`** en `127.0.0.1:8787`: HTTP para panel, overlay, juego y salud; WebSocket en `/ws`.
+- **Ledger**: usuarios, monedas, `lastSeq`, grants recientes, claves vistas y rachas en `live/data/state.json` (ignorado por git).
+- **Tiers deterministas**: T1 Chispa (1), T2 Impulso (10), T3 Mutación (100), T4 Cataclismo (500), T5 Jefe (3000). Sin azar pagado.
+- **Deduplicación**: `msgId` o `userId:giftId:groupId:repeatCount`; en rachas se acredita solo el delta de `repeatCount`.
+- **Reconexión**: `hello{lastSeq}` → `snapshot` con lo perdido → `ack`. El cliente guarda `lastSeq` en `localStorage`, así recargar no reaplica regalos.
+- **Adaptador TikTok**: WebSocket gestionado de Euler Stream (`wss://ws.eulerstream.com`) con la clave gratuita Community; entrega regalos, comentarios, likes, follows y shares en JSON. `tiktok-live-connector` queda como respaldo sin clave, pero su ruta de firma exige plan Business.
+- **Seguridad**: solo loopback, `Host` ajeno rechazado (DNS rebinding), `POST` y WebSocket de otro origen rechazados, `ADMIN_TOKEN` opcional.
+
+### Pruebas ejecutadas
+
+- `npm.cmd run smoke`: **19/19** (tiers T1–T5, ranking, duplicado, racha por delta, origen ajeno, `Host` ajeno, snapshot incremental, energía, chat).
+- Persistencia: regalo T3, reinicio del bridge y estado intacto (`lastSeq=1`, Nora 100, T3).
+- Overlay: recibe grants en vivo, muestra ranking, energía y último regalo; reacciona a “Reiniciar ledger”.
+- Reconexión: se mató el bridge con el overlay abierto (punto rojo) y al volver reapareció conectado con el ranking.
+- Servido del juego: `/game` responde 200 con 426 274 bytes.
+- OBS 32.2.2: escena `Battle Mon LIVE` a 1080×1920, juego recortado, overlay encima y audio del juego capturado.
+- Grabación real de 6 s: H.264 1080×1920 a 30 fps, audio AAC; media −28,7 dB y pico −10,2 dB.
+- Overlay dentro de OBS: un regalo T4 apareció en vivo, con ranking y último regalo actualizados.
+- Bucle del juego: tras el resultado, “Revancha” se pulsa sola y empieza otra batalla.
+- Evoluciones: si aparece “¡Evolución!”, el arranque automático pulsa “Saltar” a los 2,5 s; confirmado en OBS.
+- Ajuste del overlay a vertical: ranking arriba, juego al centro, último regalo abajo; máx. 6 donantes para no tapar la arena.
+- **Regalo real**: Pris Martínez (@prismartinez13) envió una Rosa; el bridge la registró como 1 moneda, T1, seq 1, y el overlay de OBS la mostró en el ranking y en “Último regalo”. La copia repetida del evento se descartó.
+- **Nombre en la criatura**: `game-auto` asigna los 6 primeros donantes a las 6 criaturas al empezar la batalla. Verificado en OBS con Pris Martínez: su nombre aparece en las etiquetas y en el registro del combate.
+- **Pista de baile**: `dance.html` muestra hasta **3 bailarines** blocky con la foto de perfil de TikTok y el nombre encima; los donantes llevan color de tier y duran 5 minutos, los comentarios 2. Verificado en OBS con el avatar real de Pris Martínez y placeholders “Comenta para entrar”. Está debajo del cartel de donación y encima de la arena.
+- **Avatares de Roblox**: con `!rbx usuario`, el bridge resuelve el avatar público y lo muestra en la pista. Probado con el usuario `Roblox`: proxy 200 y avatar visible en OBS. No se ejecuta Roblox ni Roblox Studio; solo se usan thumbnails públicos, con caché, cola y fallback.
+- **Likes reales**: 112 likes acumulados en energía durante la prueba.
+- **TikTok restringió la visibilidad del LIVE** por Integridad y Autenticidad (título/categoría y contenido no original). Se recomendó terminar, corregir metadatos y apelar; no es un fallo del bridge.
+
+### Capturas de referencia
+
+- Overlay 1272×713 con ranking, leyenda de tiers, energía y último regalo.
+- Panel de operador con presets T1–T5, ranking y actividad del bridge.
+- Escena OBS 1080×1920 con ranking, arena y último regalo.
+
+### Límites conocidos
+
+- El adaptador usa el plan Community de Euler (25 WebSockets, 1.500 peticiones/día). Para un LIVE normal alcanza; si se agota, hay que esperar o subir de plan.
+- Algunos regalos llegan sin `diamondCount`; se usa una tabla por nombre (Rosa 1, Confeti 100, Pistola 500, Universo 3000). Los regalos raros pueden quedar en 0 y descartarse hasta ampliar la tabla.
+- TikTok restringió la visibilidad de este LIVE por Integridad y Autenticidad; la apelación y el relanzamiento con título/categoría correctos quedan del lado del creador.
+- El overlay no tiene lista negra de nicks ni moderación automática.
+- La integración en el juego es la fase siguiente; el plan y los topes están en `live/INTEGRACION.md`.

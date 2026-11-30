@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tronzano v5 · 96×96 · Battle Mon (Planta / Tanque)</title>
+<style>
+  :root {
+    --bg: #0c0f0a;
+    --card: #171d14;
+    --card-border: #2b3824;
+    --panel: #10140e;
+    --text: #e8f2e1;
+    --muted: #93a888;
+    --accent: #7ec850;
+    --btn: #25331e;
+    --btn-hover: #334729;
+    --btn-active: #446334;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  }
+  header {
+    padding: 18px 24px 12px;
+    border-bottom: 1px solid #20291b;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  header h1 {
+    font-size: 17px;
+    margin: 0 0 4px;
+    letter-spacing: .04em;
+    color: #ffffff;
+  }
+  header p {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .badge {
+    background: #1b2b15;
+    border: 1px solid #4d8a34;
+    color: #a6e87d;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+  main {
+    display: grid;
+    grid-template-columns: minmax(340px, 500px) 1fr;
+    gap: 20px;
+    padding: 20px 24px 32px;
+    align-items: start;
+  }
+  @media (max-width: 980px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 16px;
+    border: 1px solid var(--card-border);
+  }
+  h2 {
+    margin: 0 0 12px;
+    font-size: 11.5px;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  canvas {
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+  .stage-wrap {
+    display: flex;
+    justify-content: center;
+    background: radial-gradient(circle at 50% 80%, #24301d 0%, #0d120b 76%);
+    border-radius: 12px;
+    padding: 12px;
+    border: 1px solid #232e1d;
+  }
+  #big { width: 384px; height: 384px; }
+  @media (max-width: 520px) {
+    #big { width: 288px; height: 288px; }
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+    align-items: center;
+  }
+  button {
+    background: var(--btn);
+    color: #eaf5e4;
+    border: 1px solid #3c5430;
+    border-radius: 8px;
+    padding: 6px 11px;
+    font: 600 12px system-ui, sans-serif;
+    cursor: pointer;
+    transition: background .15s, border-color .15s;
+  }
+  button:hover { background: var(--btn-hover); }
+  button.active { background: var(--btn-active); border-color: #a6e87d; }
+  button.primary { background: #336924; border-color: #7ec850; color: #fff; }
+  button.primary:hover { background: #3f822d; }
+  .speed-ctrl {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #232e1d;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .speed-ctrl input[type="range"] { flex: 1; accent-color: var(--accent); }
+  .real-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 12px;
+    padding: 10px 12px;
+    background: var(--panel);
+    border-radius: 10px;
+    border: 1px solid #1f291a;
+  }
+  .real-row canvas {
+    width: 96px;
+    height: 96px;
+    background: repeating-conic-gradient(#192115 0% 25%, #11170e 0% 50%) 50% / 12px 12px;
+    border-radius: 6px;
+  }
+  .frames-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    gap: 8px;
+  }
+  .frame-item {
+    background: var(--panel);
+    border: 1px solid #1f291a;
+    border-radius: 8px;
+    padding: 6px;
+    text-align: center;
+    cursor: pointer;
+  }
+  .frame-item.current { border-color: var(--accent); }
+  .frame-item canvas { width: 64px; height: 64px; margin: 0 auto 4px; }
+  .frame-item small { font-size: 10.5px; color: var(--muted); display: block; }
+  .export-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+  textarea {
+    width: 100%;
+    height: 150px;
+    margin-top: 10px;
+    background: var(--panel);
+    color: #b7e899;
+    border: 1px solid #2b3b23;
+    border-radius: 8px;
+    padding: 10px;
+    font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+    resize: vertical;
+  }
+  .notes {
+    margin-top: 14px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: #adc2a3;
+  }
+  .notes ul { padding-left: 18px; margin: 6px 0 0; }
+  .notes li { margin-bottom: 4px; }
+  #status {
+    font-size: 11.5px;
+    color: #8ee87d;
+    margin-left: 8px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>5) TRONZANO · 96×96 · Battle Mon (Planta / Tanque)</h1>
+    <p>Árbol viejo y terco con corteza gruesa fisurada, raíces ancladas, copa frondosa, brazos-rama y gesto serio pero noble.</p>
+  </div>
+  <span class="badge">Planta · Tanque · 96×96</span>
+</header>
+
+<main>
+  <section class="card">
+    <h2>
+      <span>Lienzo de Inspección</span>
+      <span id="frameLabel">Frame 1 / 8</span>
+    </h2>
+
+    <div class="stage-wrap">
+      <canvas id="big"></canvas>
+    </div>
+
+    <div class="toolbar">
+      <button id="btnPause">Pausar</button>
+      <button id="btnGrid">Cuadrícula</button>
+      <button id="btnSilhouette">Silueta</button>
+    </div>
+
+    <div class="speed-ctrl">
+      <label for="speedRange">Velocidad Idle:</label>
+      <input id="speedRange" type="range" min="4" max="12" value="7">
+      <span id="speedVal">7 FPS</span>
+    </div>
+
+    <div class="real-row">
+      <canvas id="real"></canvas>
+      <div>
+        <strong style="font-size:13px; color:#fff;">Escala Nativa 1:1 (96×96 px)</strong>
+        <p style="margin:4px 0 0; font-size:12px; color:var(--muted); line-height:1.45;">
+          Silueta monumental y terca: copa de hojas densa, tronco ancho con surcos de corteza, brazos como ramas nudosas y raíces firmes.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <aside class="card">
+    <h2>Ciclo Idle de 8 Fotogramas + Parpadeo (clic para fijar)</h2>
+    <div class="frames-grid" id="framesGrid"></div>
+
+    <h2 style="margin-top:16px;">
+      <span>Exportación de Producción</span>
+      <span id="status"></span>
+    </h2>
+    <div class="export-grid">
+      <button class="primary" id="expPng">Exportar PNG (96×96)</button>
+      <button class="primary" id="expSheet">Exportar Spritesheet</button>
+      <button class="primary" id="expGif">Exportar GIF Animado</button>
+      <button id="expJson">Descargar JSON</button>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px;">
+      <span style="font-size:11.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.08em;">Matriz JSON (96×96)</span>
+      <button id="copyJson" style="padding:4px 9px; font-size:11px;">Copiar JSON</button>
+    </div>
+    <textarea id="mapJson" readonly spellcheck="false"></textarea>
+
+    <div class="notes">
+      <strong>Identidad visual y anatómica de Tronzano:</strong>
+      <ul>
+        <li><b>Corteza Gruesa y Veta Antigua:</b> Tronco ancho en tonos madera de roble y nogal con grietas verticales profundas, placas de corteza en relieve y musgo en hombros y raíces.</li>
+        <li><b>Copa Frondosa y Ramas:</b> Masa densa de follaje verde bosque con cúmulos iluminados y ramitas secas que sobresalen de la copa y los brazos.</li>
+        <li><b>Rostro Serio, Terco pero Noble:</b> Cejas gruesas de corteza fruncidas en concentración, ojos profundos color ámbar-savia, nariz de nudo leñoso y boca recta y firme.</li>
+        <li><b>Asentamiento Pesado (8 frames):</b> Respiración lenta y contundente del tronco, leve balanceo de las ramas-brazo y hojas que se mecen en la copa.</li>
+      </ul>
+    </div>
+  </aside>
+</main>
+
+<script>
+const N = 96;
+
+/* ============================================================================
+   1. PALETA INDEXADA DE TRONZANO (Corteza antigua, albura, musgo y copa densa)
+   ============================================================================ */
+const PALETTE = {
+  // Contorno y grietas profundas
+  O: "#140d09", // contorno en sombra profunda (madera quemada/tierra)
+  o: "#291a12", // grietas de corteza / cuenca ocular / líneas internas
+  u: "#523a28", // contorno iluminado (sel-out madera)
+
+  // Corteza gruesa (roble antiguo -> nogal -> luz cálida)
+  H: "#b88d65", // brillo en arista de corteza
+  l: "#946b47", // luz directa corteza
+  q: "#785335", // tono medio iluminado
+  b: "#5c3d26", // corteza base
+  d: "#422a1a", // sombra media corteza
+  e: "#2e1c11", // sombra profunda grieta
+
+  // Albura / madera interna y anillos de crecimiento (ocre claro)
+  W: "#f2dfb6", // brillo albura
+  B: "#d4b783", // albura base
+  a: "#ad8c58", // anillo de crecimiento / sombra albura
+
+  // Copa de hojas y musgo (verde bosque -> oliva -> brote iluminado)
+  L: "#9cd663", // luz alta en cúmulo de hojas
+  f: "#63a341", // hoja iluminada
+  F: "#3f7830", // hoja base bosque
+  V: "#264d23", // sombra profunda follaje
+  M: "#4f8a3b", // musgo sobre hombros y raíces
+
+  // Ojos color savia-ámbar y detalles
+  w: "#fff6e0", // esclerótica cálida / brillo
+  s: "#c9baa3", // sombra esclerótica
+  I: "#ffbe3b", // iris savia luminosa
+  i: "#c76e14", // iris savia oscura
+  p: "#17110d", // pupila
+};
+
+/* ============================================================================
+   2. MOTOR DE CONSTRUCCIÓN POR PLANOS Y POLÍGONOS ANATÓMICOS
+   ============================================================================ */
+class PixelBuffer {
+  constructor(size = N) {
+    this.n = size;
+    this.grid = Array.from({ length: size }, () => Array(size).fill("."));
+    this.z = Array.from({ length: size }, () => Array(size).fill(-999));
+  }
+
+  set(x, y, ch, depth = 0) {
+    x = Math.round(x);
+    y = Math.round(y);
+    if (x >= 0 && x < this.n && y >= 0 && y < this.n && depth >= this.z[y][x]) {
+      this.grid[y][x] = ch;
+      this.z[y][x] = depth;
+    }
+  }
+
+  fillPoly(pts, ch, depth = 0) {
+    let minY = this.n, maxY = 0;
+    for (const [, y] of pts) {
+      if (y < minY) minY = Math.floor(y);
+      if (y > maxY) maxY = Math.ceil(y);
+    }
+    minY = Math.max(0, minY);
+    maxY = Math.min(this.n - 1, maxY);
+
+    for (let y = minY; y <= maxY; y++) {
+      const nodes = [];
+      let j = pts.length - 1;
+      for (let i = 0; i < pts.length; i++) {
+        const yi = pts[i][1], yj = pts[j][1];
+        const xi = pts[i][0], xj = pts[j][0];
+        if ((yi < y + 0.5 && yj >= y + 0.5) || (yj < y + 0.5 && yi >= y + 0.5)) {
+          nodes.push(xi + ((y + 0.5 - yi) / (yj - yi)) * (xj - xi));
+        }
+        j = i;
+      }
+      nodes.sort((a, b) => a - b);
+      for (let i = 0; i < nodes.length; i += 2) {
+        if (i + 1 >= nodes.length) break;
+        const xStart = Math.max(0, Math.round(nodes[i]));
+        const xEnd = Math.min(this.n - 1, Math.round(nodes[i + 1]));
+        for (let x = xStart; x <= xEnd; x++) {
+          this.set(x, y, ch, depth);
+        }
+      }
+    }
+  }
+
+  drawLine(x0, y0, x1, y1, ch, depth = 0, thick = 1) {
+    x0 = Math.round(x0); y0 = Math.round(y0);
+    x1 = Math.round(x1); y1 = Math.round(y1);
+    const dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+    const dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+    let err = dx + dy;
+    while (true) {
+      this.set(x0, y0, ch, depth);
+      if (thick > 1) {
+        this.set(x0 + 1, y0, ch, depth);
+        this.set(x0, y0 + 1, ch, depth);
+      }
+      if (x0 === x1 && y0 === y1) break;
+      const e2 = 2 * err;
+      if (e2 >= dy) { err += dy; x0 += sx; }
+      if (e2 <= dx) { err += dx; y0 += sy; }
+    }
+  }
+
+  fillCapsule(x0, y0, x1, y1, r0, r1, ch, depth = 0) {
+    const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1) * 2;
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps;
+      const cx = x0 + (x1 - x0) * t;
+      const cy = y0 + (y1 - y0) * t;
+      const r = r0 + (r1 - r0) * t;
+      const r2 = r * r;
+      for (let dy = -Math.ceil(r); dy <= Math.ceil(r); dy++) {
+        for (let dx = -Math.ceil(r); dx <= Math.ceil(r); dx++) {
+          if (dx * dx + dy * dy <= r2) {
+            this.set(cx + dx, cy + dy, ch, depth);
+          }
+        }
+      }
+    }
+  }
+
+  toRows() {
+    return this.grid.map(r => r.join(""));
+  }
+}
+
+/* ============================================================================
+   3. CONSTRUCCIÓN DE COPA DE HOJAS Y ROSTRO TERCO DE TRONZANO
+   ============================================================================ */
+function buildTronzanoHeadAndCrown(pb, ox, oy, frameIdx, blink) {
+  const canopySway = [0, 1, 1, 0, -1, -1, 0, 0][frameIdx];
+
+  // --- A. Ramitas secas sobresaliendo de la copa ---
+  pb.drawLine(ox + 26 + canopySway, oy + 14, ox + 19 + canopySway, oy + 7, "b", 11.5, 2);
+  pb.drawLine(ox + 22 + canopySway, oy + 10, ox + 17 + canopySway, oy + 11, "d", 11.5);
+  pb.drawLine(ox + 68 + canopySway, oy + 15, ox + 76 + canopySway, oy + 8, "b", 11.5, 2);
+  pb.drawLine(ox + 72 + canopySway, oy + 11, ox + 77 + canopySway, oy + 13, "d", 11.5);
+
+  // --- B. Copa frondosa de hojas (cúmulos orgánicos estratificados) ---
+  // Masa base oscura de la copa
+  pb.fillPoly([
+    [ox + 18 + canopySway, oy + 26],
+    [ox + 23 + canopySway, oy + 13],
+    [ox + 38 + canopySway, oy + 7],
+    [ox + 58 + canopySway, oy + 7],
+    [ox + 73 + canopySway, oy + 14],
+    [ox + 77 + canopySway, oy + 27],
+    [ox + 67 + canopySway, oy + 32],
+    [ox + 27 + canopySway, oy + 31]
+  ], "F", 12);
+
+  // Sombra inferior y derecha de la copa
+  pb.fillPoly([
+    [ox + 61 + canopySway, oy + 10],
+    [ox + 73 + canopySway, oy + 14],
+    [ox + 77 + canopySway, oy + 27],
+    [ox + 65 + canopySway, oy + 32],
+    [ox + 26 + canopySway, oy + 30],
+    [ox + 28 + canopySway, oy + 26],
+    [ox + 63 + canopySway, oy + 25]
+  ], "V", 12.2);
+
+  // Cúmulos de hojas iluminadas (volumen botánico superior)
+  pb.fillPoly([
+    [ox + 33 + canopySway, oy + 14],
+    [ox + 45 + canopySway, oy + 8],
+    [ox + 57 + canopySway, oy + 11],
+    [ox + 54 + canopySway, oy + 19],
+    [ox + 35 + canopySway, oy + 19]
+  ], "f", 12.4);
+  pb.drawLine(ox + 38 + canopySway, oy + 10, ox + 52 + canopySway, oy + 10, "L", 12.6, 2);
+
+  // Cúmulo iluminado izquierdo
+  pb.fillPoly([
+    [ox + 20 + canopySway, oy + 22],
+    [ox + 26 + canopySway, oy + 14],
+    [ox + 36 + canopySway, oy + 17],
+    [ox + 33 + canopySway, oy + 25],
+    [ox + 21 + canopySway, oy + 25]
+  ], "f", 12.4);
+  pb.drawLine(ox + 24 + canopySway, oy + 16, ox + 32 + canopySway, oy + 17, "L", 12.6);
+
+  // Cúmulo medio derecho
+  pb.fillPoly([
+    [ox + 55 + canopySway, oy + 16],
+    [ox + 67 + canopySway, oy + 14],
+    [ox + 72 + canopySway, oy + 21],
+    [ox + 58 + canopySway, oy + 23]
+  ], "f", 12.4);
+  pb.drawLine(ox + 59 + canopySway, oy + 16, ox + 66 + canopySway, oy + 16, "L", 12.6);
+
+  // Hojas individuales colgando sobre la frente de corteza
+  pb.fillPoly([
+    [ox + 26 + canopySway, oy + 26],
+    [ox + 22 + canopySway, oy + 32],
+    [ox + 30 + canopySway, oy + 29]
+  ], "F", 17.5);
+  pb.fillPoly([
+    [ox + 64 + canopySway, oy + 26],
+    [ox + 71 + canopySway, oy + 32],
+    [ox + 60 + canopySway, oy + 29]
+  ], "V", 17.5);
+
+  // --- C. Bloque Superior del Tronco / Cabeza de Corteza Gruesa ---
+  // La cabeza está integrada en la parte alta del tronco robusto
+  pb.fillPoly([
+    [ox + 26, oy + 26], // sien izq bajo copa
+    [ox + 66, oy + 26], // sien der bajo copa
+    [ox + 69, oy + 49], // mejilla / corteza der
+    [ox + 56, oy + 55], // mentón leñoso der
+    [ox + 29, oy + 54], // mentón leñoso izq
+    [ox + 24, oy + 44]  // mejilla izq
+  ], "b", 15);
+
+  // Placa de corteza iluminada en la parte frontal-izquierda
+  pb.fillPoly([
+    [ox + 26, oy + 27],
+    [ox + 37, oy + 27],
+    [ox + 35, oy + 52],
+    [ox + 25, oy + 45]
+  ], "q", 15.2);
+  pb.drawLine(ox + 27, oy + 29, ox + 27, oy + 44, "l", 15.4);
+
+  // Sombra profunda en el flanco derecho de la cabeza-tronco
+  pb.fillPoly([
+    [ox + 58, oy + 27],
+    [ox + 66, oy + 27],
+    [ox + 69, oy + 49],
+    [ox + 56, oy + 55],
+    [ox + 57, oy + 40]
+  ], "d", 15.2);
+  pb.fillPoly([
+    [ox + 64, oy + 30],
+    [ox + 69, oy + 49],
+    [ox + 62, oy + 51]
+  ], "e", 15.3);
+
+  // Surcos verticales de corteza en frente y mejillas
+  pb.drawLine(ox + 32, oy + 26, ox + 32, oy + 31, "o", 15.5);
+  pb.drawLine(ox + 44, oy + 25, ox + 44, oy + 33, "o", 15.5);
+  pb.drawLine(ox + 56, oy + 26, ox + 56, oy + 31, "o", 15.5);
+  pb.drawLine(ox + 28, oy + 44, ox + 28, oy + 52, "o", 15.5);
+  pb.drawLine(ox + 61, oy + 43, ox + 61, oy + 52, "o", 15.5);
+
+  // --- D. Cejas Gruesas de Corteza (gesto serio y terco, no malvado) ---
+  // Ceja izquierda (placa de corteza gruesa y horizontal-terca)
+  pb.fillPoly([
+    [ox + 26, oy + 32],
+    [ox + 35, oy + 31],
+    [ox + 40, oy + 33],
+    [ox + 40, oy + 36],
+    [ox + 34, oy + 35],
+    [ox + 26, oy + 35]
+  ], "l", 18);
+  pb.drawLine(ox + 27, oy + 32, ox + 36, oy + 32, "H", 18.2);
+  // Sombra proyectada por ceja izquierda
+  pb.fillPoly([[ox + 26, oy + 35], [ox + 40, oy + 36], [ox + 39, oy + 37], [ox + 27, oy + 36]], "e", 18.3);
+
+  // Ceja derecha (placa de corteza gruesa fruncida con determinación)
+  pb.fillPoly([
+    [ox + 46, oy + 33],
+    [ox + 53, oy + 31],
+    [ox + 62, oy + 32],
+    [ox + 62, oy + 35],
+    [ox + 53, oy + 35],
+    [ox + 46, oy + 36]
+  ], "l", 18);
+  pb.drawLine(ox + 51, oy + 32, ox + 60, oy + 32, "H", 18.2);
+  pb.fillPoly([[ox + 46, oy + 36], [ox + 62, oy + 35], [ox + 61, oy + 36], [ox + 47, oy + 37]], "e", 18.3);
+
+  // --- E. Ojos Profundos Color Savia-Ámbar (mirada firme y honesta) ---
+  if (blink) {
+    pb.drawLine(ox + 28, oy + 39, ox + 38, oy + 40, "o", 20);
+    pb.drawLine(ox + 29, oy + 40, ox + 37, oy + 40, "d", 19.8);
+    pb.drawLine(ox + 48, oy + 40, ox + 59, oy + 39, "o", 20);
+    pb.drawLine(ox + 49, oy + 40, ox + 58, oy + 40, "d", 19.8);
+  } else {
+    // Ojo izquierdo (3/4 perfil, 9×7 px, encajado bajo la ceja de corteza)
+    pb.fillPoly([[ox + 28, oy + 36], [ox + 38, oy + 36], [ox + 38, oy + 42], [ox + 28, oy + 42]], "o", 19);
+    // Esclerótica acotada al borde izquierdo
+    pb.fillPoly([[ox + 28, oy + 37], [ox + 30, oy + 37], [ox + 30, oy + 41], [ox + 28, oy + 41]], "w", 19.2);
+    pb.drawLine(ox + 28, oy + 37, ox + 30, oy + 37, "s", 19.3);
+    // Iris savia-ámbar
+    pb.fillPoly([[ox + 31, oy + 37], [ox + 37, oy + 37], [ox + 37, oy + 41], [ox + 31, oy + 41]], "i", 19.2);
+    pb.fillPoly([[ox + 31, oy + 40], [ox + 37, oy + 40], [ox + 37, oy + 41], [ox + 31, oy + 41]], "I", 19.3);
+    // Pupila
+    pb.fillPoly([[ox + 33, oy + 38], [ox + 35, oy + 38], [ox + 35, oy + 40], [ox + 33, oy + 40]], "p", 19.4);
+    // Brillo puntual
+    pb.set(ox + 30, oy + 38, "w", 19.7);
+    pb.set(ox + 31, oy + 38, "w", 19.7);
+
+    // Ojo derecho (frontal-3/4, 10×7 px)
+    pb.fillPoly([[ox + 48, oy + 36], [ox + 59, oy + 36], [ox + 59, oy + 42], [ox + 48, oy + 42]], "o", 19);
+    // Esclerótica acotada al borde derecho
+    pb.fillPoly([[ox + 57, oy + 37], [ox + 59, oy + 37], [ox + 59, oy + 41], [ox + 57, oy + 41]], "w", 19.2);
+    pb.drawLine(ox + 57, oy + 37, ox + 59, oy + 37, "s", 19.3);
+    // Iris savia-ámbar
+    pb.fillPoly([[ox + 49, oy + 37], [ox + 56, oy + 37], [ox + 56, oy + 41], [ox + 49, oy + 41]], "i", 19.2);
+    pb.fillPoly([[ox + 49, oy + 40], [ox + 56, oy + 40], [ox + 56, oy + 41], [ox + 49, oy + 41]], "I", 19.3);
+    // Pupila
+    pb.fillPoly([[ox + 51, oy + 38], [ox + 54, oy + 38], [ox + 54, oy + 40], [ox + 51, oy + 40]], "p", 19.4);
+    // Brillo puntual
+    pb.set(ox + 50, oy + 38, "w", 19.7);
+    pb.set(ox + 51, oy + 38, "w", 19.7);
+  }
+
+  // --- F. Nudo Nasal de Corteza y Boca Terca y Firme ---
+  // Nudo nasal prominente entre los ojos
+  pb.fillPoly([
+    [ox + 39, oy + 38],
+    [ox + 46, oy + 38],
+    [ox + 45, oy + 43],
+    [ox + 37, oy + 43]
+  ], "q", 20.2);
+  pb.drawLine(ox + 39, oy + 39, ox + 44, oy + 39, "H", 20.4);
+  pb.drawLine(ox + 38, oy + 43, ox + 45, oy + 43, "o", 20.4);
+
+  // Boca de tronco antiguo: línea firme y ligeramente arqueada hacia abajo (terca, sin colmillos malvados)
+  pb.drawLine(ox + 32, oy + 48, ox + 38, oy + 47, "o", 20.8, 2);
+  pb.drawLine(ox + 38, oy + 47, ox + 48, oy + 47, "o", 20.8, 2);
+  pb.drawLine(ox + 48, oy + 47, ox + 53, oy + 49, "o", 20.8, 2);
+  // Relieve de corteza bajo el labio inferior
+  pb.drawLine(ox + 36, oy + 51, ox + 49, oy + 51, "q", 20.9);
+  pb.drawLine(ox + 37, oy + 52, ox + 48, oy + 52, "e", 20.9);
+}
+
+/* ============================================================================
+   4. CONSTRUCCIÓN DE TRONCO TANQUE, BRAZOS-RAMA Y RAÍCES ANCLADAS (8 FRAMES)
+   ============================================================================ */
+function buildTronzanoFrame(frameIdx, blink = false) {
+  const pb = new PixelBuffer(N);
+
+  // Respiración pesada y lenta de árbol tanque (8 frames)
+  const trunkY   = [0, 0, -1, -1, -1, 0, 0, 0][frameIdx];
+  const headY    = [0, 0, 0, -1, -1, -1, 0, 0][frameIdx];
+  const armSway  = [0, 0, 1, 1, 0, 0, -1, 0][frameIdx];
+
+  // --- A. HOJA SECA CAYENDO SUAVEMENTE ---
+  const leafY = 28 + frameIdx * 6;
+  const leafX = 81 + Math.round(Math.sin(frameIdx * 1.1) * 3);
+  if (leafY < 80) {
+    pb.fillPoly([[leafX, leafY], [leafX + 3, leafY + 1], [leafX + 1, leafY + 3]], "f", 2);
+  }
+
+  // --- B. BRAZO IZQUIERDO COMO RAMA NUDOSA (al fondo) ---
+  pb.fillCapsule(26, 48 + trunkY, 15, 62 + trunkY - armSway, 6.2, 5.2, "d", 6);
+  pb.fillCapsule(24, 47 + trunkY, 14, 61 + trunkY - armSway, 3.5, 3.0, "b", 6.2);
+  // Ramita lateral con hoja en el codo izquierdo
+  pb.drawLine(18, 52 + trunkY, 11, 47 + trunkY - armSway, "b", 6.3, 2);
+  pb.fillPoly([[11, 47 + trunkY - armSway], [7, 45 + trunkY - armSway], [10, 50 + trunkY - armSway]], "F", 6.4);
+  // Garras de madera izquierda
+  pb.fillPoly([[11, 63 + trunkY - armSway], [14, 61 + trunkY - armSway], [13, 67 + trunkY - armSway]], "B", 6.5);
+  pb.fillPoly([[15, 64 + trunkY - armSway], [18, 62 + trunkY - armSway], [17, 68 + trunkY - armSway]], "a", 6.5);
+
+  // --- C. TRONCO MACIZO DE ROBLE (cuerpo tanque ancho y cilindrico) ---
+  pb.fillPoly([
+    [25, 44 + trunkY],
+    [68, 44 + trunkY],
+    [73, 76],
+    [21, 76]
+  ], "b", 9);
+
+  // Luz cálida en el flanco izquierdo del tronco
+  pb.fillPoly([
+    [25, 45 + trunkY],
+    [35, 45 + trunkY],
+    [33, 75],
+    [22, 75]
+  ], "q", 9.2);
+  pb.drawLine(26, 48 + trunkY, 24, 73, "l", 9.4);
+
+  // Sombra profunda en el flanco derecho del tronco
+  pb.fillPoly([
+    [57, 45 + trunkY],
+    [68, 45 + trunkY],
+    [73, 76],
+    [59, 76]
+  ], "d", 9.2);
+  pb.fillPoly([
+    [64, 46 + trunkY],
+    [68, 46 + trunkY],
+    [73, 76],
+    [66, 76]
+  ], "e", 9.3);
+
+  // Surcos profundos verticales de la corteza (textura leñosa creíble)
+  [
+    [31, 55 + trunkY, 30, 74],
+    [39, 56 + trunkY, 39, 75],
+    [47, 55 + trunkY, 48, 76],
+    [55, 56 + trunkY, 56, 75],
+    [63, 55 + trunkY, 65, 74]
+  ].forEach(([x0, y0, x1, y1]) => {
+    pb.drawLine(x0, y0, x1, y1, "o", 9.5);
+    pb.drawLine(x0 + 1, y0 + 2, x1 + 1, y1 - 2, "q", 9.5);
+  });
+
+  // Parches de musgo viejo en hombro izquierdo y base del tronco
+  pb.fillPoly([[24, 44 + trunkY], [33, 44 + trunkY], [30, 49 + trunkY], [24, 48 + trunkY]], "M", 9.6);
+  pb.drawLine(25, 44 + trunkY, 32, 44 + trunkY, "f", 9.7);
+
+  // --- D. RAÍCES GRUESAS ANCLADAS AL SUELO (base de tanque inamovible) ---
+  // Raíz trasera derecha
+  pb.fillCapsule(66, 72, 81, 83, 5.5, 3.6, "d", 8.5);
+  pb.drawLine(70, 74, 80, 82, "e", 8.7);
+
+  // Raíz delantera izquierda (muy robusta)
+  pb.fillCapsule(27, 73, 14, 85, 6.8, 4.2, "b", 11);
+  pb.fillCapsule(25, 72, 14, 83, 3.8, 2.5, "q", 11.2);
+  pb.drawLine(23, 74, 15, 82, "l", 11.4);
+  pb.fillPoly([[21, 73], [27, 73], [25, 77], [19, 77]], "M", 11.5); // musgo en raíz
+
+  // Raíz central delantera
+  pb.fillCapsule(43, 74, 41, 87, 6.5, 4.5, "b", 11.5);
+  pb.fillCapsule(41, 74, 39, 86, 3.6, 2.6, "q", 11.6);
+  pb.drawLine(45, 75, 44, 86, "o", 11.7);
+
+  // Raíz delantera derecha
+  pb.fillCapsule(60, 74, 71, 86, 6.4, 4.2, "b", 11);
+  pb.fillCapsule(62, 74, 72, 85, 3.6, 2.5, "d", 11.2);
+  pb.drawLine(58, 76, 67, 85, "o", 11.4);
+
+  // --- E. BRAZO DERECHO COMO RAMA PESADA EN PRIMER PLANO ---
+  const ay = armSway;
+  // Hombro de corteza maciza
+  pb.fillCapsule(67, 48 + trunkY, 76, 58 + trunkY + ay, 7.2, 6.4, "b", 13);
+  pb.fillCapsule(66, 47 + trunkY, 74, 57 + trunkY + ay, 4.2, 3.6, "q", 13.2);
+  // Antebrazo de rama nudosa hacia adelante
+  pb.fillCapsule(76, 58 + trunkY + ay, 71, 71 + trunkY + ay, 6.5, 5.8, "b", 13.5);
+  pb.fillCapsule(74, 58 + trunkY + ay, 69, 70 + trunkY + ay, 3.6, 3.2, "q", 13.6);
+  pb.fillCapsule(78, 59 + trunkY + ay, 74, 71 + trunkY + ay, 3.4, 3.0, "d", 13.6);
+  // Surco de corteza en el brazo
+  pb.drawLine(72, 51 + trunkY, 76, 64 + trunkY + ay, "o", 13.8);
+
+  // Ramita viva con dos hojas brotando del codo derecho
+  pb.drawLine(79, 55 + trunkY + ay, 87, 49 + trunkY + ay, "b", 12.8, 2);
+  pb.fillPoly([
+    [86, 49 + trunkY + ay],
+    [92, 46 + trunkY + ay],
+    [90, 52 + trunkY + ay]
+  ], "f", 12.9);
+  pb.fillPoly([
+    [84, 51 + trunkY + ay],
+    [89, 54 + trunkY + ay],
+    [85, 56 + trunkY + ay]
+  ], "F", 12.9);
+
+  // Corte transversal de madera / albura en la muñeca y 3 garras de rama
+  pb.fillPoly([
+    [66, 70 + trunkY + ay],
+    [75, 70 + trunkY + ay],
+    [74, 73 + trunkY + ay],
+    [67, 73 + trunkY + ay]
+  ], "B", 13.9);
+  // 3 dedos/garras de madera gruesa
+  [
+    [65, 72 + trunkY + ay],
+    [69, 73 + trunkY + ay],
+    [73, 72 + trunkY + ay]
+  ].forEach(([gx, gy]) => {
+    pb.fillPoly([
+      [gx, gy],
+      [gx + 3, gy],
+      [gx + 2, gy + 5],
+      [gx - 1, gy + 5]
+    ], "B", 14.1);
+    pb.drawLine(gx, gy, gx - 1, gy + 4, "W", 14.2);
+  });
+
+  // --- F. COPA DE HOJAS Y ROSTRO DE TRONZANO ---
+  buildTronzanoHeadAndCrown(pb, 0, headY, frameIdx, blink);
+
+  return pb.toRows();
+}
+
+/* ============================================================================
+   5. RENDERIZADO CON SEL-OUT (CONTORNO SELECTIVO FORESTAL-LEÑOSO)
+   ============================================================================ */
+function renderRowsToCanvas(rows, palette = PALETTE, silhouette = false) {
+  const raw = document.createElement("canvas");
+  raw.width = raw.height = N;
+  const rg = raw.getContext("2d");
+
+  for (let y = 0; y < N; y++) {
+    const row = rows[y];
+    for (let x = 0; x < N; x++) {
+      const ch = row[x];
+      if (!ch || ch === ".") continue;
+      rg.fillStyle = silhouette ? "#a6e87d" : (palette[ch] || "#ff00ff");
+      rg.fillRect(x, y, 1, 1);
+    }
+  }
+
+  const src = rg.getImageData(0, 0, N, N).data;
+  const out = document.createElement("canvas");
+  out.width = out.height = N;
+  const og = out.getContext("2d");
+  const img = og.createImageData(N, N);
+  const d = img.data;
+
+  const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const i = (y * N + x) * 4;
+      if (src[i + 3] > 0) continue;
+
+      let lit = 0, shadow = 0;
+      for (const [dx, dy] of dirs) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue;
+        const j = (ny * N + nx) * 4;
+        if (src[j + 3] < 100) continue;
+        if (dy > 0 || dx > 0) lit++;
+        else shadow++;
+      }
+
+      if (!lit && !shadow) continue;
+
+      if (silhouette) {
+        d[i] = 166; d[i + 1] = 232; d[i + 2] = 125; d[i + 3] = 255;
+      } else {
+        let r, g, b;
+        if (lit && !shadow) { r = 82; g = 58; b = 40; }         // sel-out madera cálida
+        else if (shadow && !lit) { r = 20; g = 13; b = 9; }     // sel-out tierra profunda
+        else { r = 46; g = 33; b = 22; }                        // sel-out medio
+        d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255;
+      }
+    }
+  }
+
+  og.putImageData(img, 0, 0);
+  og.drawImage(raw, 0, 0);
+  return out;
+}
+
+/* ============================================================================
+   6. CONTROL DE FOTOGRAMAS, INTERFAZ Y EXPORTACIÓN
+   ============================================================================ */
+const FRAMES = Array.from({ length: 8 }, (_, i) => buildTronzanoFrame(i, false));
+const BLINK_FRAME = buildTronzanoFrame(0, true);
+
+let state = {
+  paused: false,
+  grid: false,
+  silhouette: false,
+  fps: 7,
+  lockedFrame: null,
+  currentIdx: 0
+};
+
+let renderedFrames = [];
+let renderedBlink = null;
+
+function rebuildCanvases() {
+  renderedFrames = FRAMES.map(rows => renderRowsToCanvas(rows, PALETTE, state.silhouette));
+  renderedBlink = renderRowsToCanvas(BLINK_FRAME, PALETTE, state.silhouette);
+
+  const gridEl = document.getElementById("framesGrid");
+  gridEl.innerHTML = "";
+  const all = [...renderedFrames, renderedBlink];
+  all.forEach((cv, idx) => {
+    const item = document.createElement("div");
+    item.className = "frame-item" + (state.lockedFrame === idx ? " current" : "");
+    const thumb = document.createElement("canvas");
+    thumb.width = thumb.height = N;
+    thumb.getContext("2d").drawImage(cv, 0, 0);
+    const label = document.createElement("small");
+    label.textContent = idx < 8 ? `Idle ${idx + 1}` : "Parpadeo";
+    item.appendChild(thumb);
+    item.appendChild(label);
+    item.addEventListener("click", () => {
+      if (state.lockedFrame === idx) {
+        state.lockedFrame = null;
+        state.paused = false;
+        document.getElementById("btnPause").textContent = "Pausar";
+        document.getElementById("btnPause").classList.remove("active");
+      } else {
+        state.lockedFrame = idx;
+        state.paused = true;
+        document.getElementById("btnPause").textContent = "Reanudar";
+        document.getElementById("btnPause").classList.add("active");
+      }
+      rebuildCanvases();
+      drawMain();
+    });
+    gridEl.appendChild(item);
+  });
+
+  const real = document.getElementById("real");
+  real.width = real.height = N;
+  const rctx = real.getContext("2d");
+  rctx.clearRect(0, 0, N, N);
+  rctx.drawImage(renderedFrames[0], 0, 0);
+}
+
+const big = document.getElementById("big");
+big.width = big.height = 384;
+const bg = big.getContext("2d");
+
+function drawMain() {
+  const size = 384;
+  const activeCanvas = state.currentIdx === 8 ? renderedBlink : renderedFrames[state.currentIdx];
+
+  bg.clearRect(0, 0, size, size);
+  bg.imageSmoothingEnabled = false;
+  bg.drawImage(activeCanvas, 0, 0, size, size);
+
+  if (state.grid) {
+    bg.strokeStyle = "rgba(183, 232, 153, 0.14)";
+    bg.lineWidth = 1;
+    const step = size / N;
+    for (let i = 1; i < N; i++) {
+      const p = Math.round(i * step) + 0.5;
+      bg.beginPath(); bg.moveTo(p, 0); bg.lineTo(p, size); bg.stroke();
+      bg.beginPath(); bg.moveTo(0, p); bg.lineTo(size, p); bg.stroke();
+    }
+  }
+
+  document.getElementById("frameLabel").textContent =
+    state.currentIdx === 8 ? "Parpadeo" : `Frame ${state.currentIdx + 1} / 8`;
+}
+
+let lastTime = 0, acc = 0, blinkTimer = 0;
+function loop(now) {
+  if (!lastTime) lastTime = now;
+  const dt = now - lastTime;
+  lastTime = now;
+
+  if (!state.paused && state.lockedFrame === null) {
+    acc += dt;
+    blinkTimer = (blinkTimer + dt) % 4700;
+    const frameDuration = 1000 / state.fps;
+    if (acc >= frameDuration) {
+      acc %= frameDuration;
+      const baseIdx = Math.floor((now / frameDuration) % 8);
+      state.currentIdx = (blinkTimer < 160) ? 8 : baseIdx;
+    }
+  } else if (state.lockedFrame !== null) {
+    state.currentIdx = state.lockedFrame;
+  }
+
+  drawMain();
+  requestAnimationFrame(loop);
+}
+
+function notify(msg) {
+  const el = document.getElementById("status");
+  el.textContent = msg;
+  setTimeout(() => { if (el.textContent === msg) el.textContent = ""; }, 2600);
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+document.getElementById("expPng").addEventListener("click", () => {
+  renderRowsToCanvas(FRAMES[0], PALETTE, false).toBlob(blob => {
+    downloadBlob(blob, "tronzano-v5-idle0-96x96.png");
+    notify("PNG 96×96 descargado");
+  }, "image/png");
+});
+
+document.getElementById("expSheet").addEventListener("click", () => {
+  const allRows = [...FRAMES, BLINK_FRAME];
+  const sheet = document.createElement("canvas");
+  sheet.width = N * allRows.length;
+  sheet.height = N;
+  const sctx = sheet.getContext("2d");
+  sctx.imageSmoothingEnabled = false;
+  allRows.forEach((rows, idx) => {
+    sctx.drawImage(renderRowsToCanvas(rows, PALETTE, false), idx * N, 0);
+  });
+  sheet.toBlob(blob => {
+    downloadBlob(blob, "tronzano-v5-spritesheet-9x96x96.png");
+    notify("Spritesheet (9 frames) descargado");
+  }, "image/png");
+});
+
+function exportAnimatedGif(canvases, delayCs) {
+  const width = N, height = N;
+  const colorMap = new Map();
+  const paletteRGB = [[0, 0, 0]];
+
+  const indexedFrames = canvases.map(cv => {
+    const data = cv.getContext("2d").getImageData(0, 0, width, height).data;
+    const pixels = new Uint8Array(width * height);
+    for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+      if (data[i + 3] < 128) {
+        pixels[p] = 0;
+      } else {
+        const key = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
+        let idx = colorMap.get(key);
+        if (idx === undefined) {
+          idx = paletteRGB.length;
+          if (idx < 256) {
+            colorMap.set(key, idx);
+            paletteRGB.push([data[i], data[i + 1], data[i + 2]]);
+          } else idx = 1;
+        }
+        pixels[p] = idx;
+      }
+    }
+    return pixels;
+  });
+
+  let colorDepth = 1;
+  while ((1 << colorDepth) < paletteRGB.length) colorDepth++;
+  const tableSize = 1 << colorDepth;
+
+  const bytes = [];
+  const writeStr = s => { for (let i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i)); };
+  const writeU16 = v => { bytes.push(v & 0xff, (v >> 8) & 0xff); };
+
+  writeStr("GIF89a");
+  writeU16(width); writeU16(height);
+  bytes.push(0x80 | ((colorDepth - 1) << 4) | (colorDepth - 1), 0, 0);
+
+  for (let i = 0; i < tableSize; i++) {
+    const rgb = paletteRGB[i] || [0, 0, 0];
+    bytes.push(rgb[0], rgb[1], rgb[2]);
+  }
+
+  bytes.push(0x21, 0xff, 0x0b);
+  writeStr("NETSCAPE2.0");
+  bytes.push(0x03, 0x01, 0x00, 0x00, 0x00);
+
+  function lzwEncode(pixels, minCodeSize) {
+    const clearCode = 1 << minCodeSize;
+    const eoiCode = clearCode + 1;
+    let codeSize = minCodeSize + 1;
+    let nextCode = eoiCode + 1;
+    let dict = new Map();
+    const out = [];
+    let bitBuf = 0, bitCnt = 0;
+    const emit = code => {
+      bitBuf |= (code << bitCnt);
+      bitCnt += codeSize;
+      while (bitCnt >= 8) {
+        out.push(bitBuf & 0xff);
+        bitBuf >>= 8;
+        bitCnt -= 8;
+      }
+    };
+    emit(clearCode);
+    let prefix = pixels[0];
+    for (let i = 1; i < pixels.length; i++) {
+      const k = pixels[i];
+      const key = (prefix << 8) | k;
+      if (dict.has(key)) prefix = dict.get(key);
+      else {
+        emit(prefix);
+        if (nextCode < 4096) {
+          dict.set(key, nextCode++);
+          if (nextCode > (1 << codeSize) && codeSize < 12) codeSize++;
+        } else {
+          emit(clearCode); dict.clear();
+          codeSize = minCodeSize + 1; nextCode = eoiCode + 1;
+        }
+        prefix = k;
+      }
+    }
+    emit(prefix); emit(eoiCode);
+    if (bitCnt > 0) out.push(bitBuf & 0xff);
+    return out;
+  }
+
+  const lzwMin = Math.max(2, colorDepth);
+  indexedFrames.forEach(pixels => {
+    bytes.push(0x21, 0xf9, 0x04, 0x09);
+    writeU16(delayCs);
+    bytes.push(0x00, 0x00, 0x2c);
+    writeU16(0); writeU16(0); writeU16(width); writeU16(height);
+    bytes.push(0x00, lzwMin);
+    const compressed = lzwEncode(pixels, lzwMin);
+    for (let i = 0; i < compressed.length; i += 255) {
+      const chunk = compressed.slice(i, i + 255);
+      bytes.push(chunk.length, ...chunk);
+    }
+    bytes.push(0x00);
+  });
+  bytes.push(0x3b);
+  return new Blob([new Uint8Array(bytes)], { type: "image/gif" });
+}
+
+document.getElementById("expGif").addEventListener("click", () => {
+  const sequence = [
+    ...FRAMES,
+    ...FRAMES.slice(0, 4),
+    BLINK_FRAME,
+    ...FRAMES.slice(5)
+  ].map(r => renderRowsToCanvas(r, PALETTE, false));
+  const delayCs = Math.max(4, Math.round(100 / state.fps));
+  downloadBlob(exportAnimatedGif(sequence, delayCs), "tronzano-v5-idle-96x96.gif");
+  notify("GIF animado descargado");
+});
+
+const payload = {
+  character: "Tronzano",
+  type: "Planta",
+  role: "Tanque",
+  version: "5.0",
+  resolution: N,
+  fps: state.fps,
+  palette: PALETTE,
+  frames: FRAMES,
+  blink: BLINK_FRAME
+};
+const jsonStr = JSON.stringify(payload, null, 2);
+document.getElementById("mapJson").value = jsonStr;
+
+document.getElementById("copyJson").addEventListener("click", () => {
+  navigator.clipboard.writeText(jsonStr).then(() => notify("JSON copiado al portapapeles"));
+});
+document.getElementById("expJson").addEventListener("click", () => {
+  downloadBlob(new Blob([jsonStr], { type: "application/json" }), "tronzano-v5-96x96.json");
+  notify("JSON descargado");
+});
+
+document.getElementById("btnPause").addEventListener("click", e => {
+  state.paused = !state.paused;
+  if (!state.paused) state.lockedFrame = null;
+  e.target.textContent = state.paused ? "Reanudar" : "Pausar";
+  e.target.classList.toggle("active", state.paused);
+  rebuildCanvases();
+});
+document.getElementById("btnGrid").addEventListener("click", e => {
+  state.grid = !state.grid;
+  e.target.classList.toggle("active", state.grid);
+});
+document.getElementById("btnSilhouette").addEventListener("click", e => {
+  state.silhouette = !state.silhouette;
+  e.target.classList.toggle("active", state.silhouette);
+  rebuildCanvases();
+});
+document.getElementById("speedRange").addEventListener("input", e => {
+  state.fps = Number(e.target.value);
+  document.getElementById("speedVal").textContent = `${state.fps} FPS`;
+});
+
+rebuildCanvases();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
