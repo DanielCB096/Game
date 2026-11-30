@@ -167,6 +167,27 @@ Roster ampliado a **12 criaturas** y tres roles nuevos/ampliados.
 - Efectos visuales: lluvia, tintes, rayos, meteoros y anillos de impacto.
 - Los eventos usan el RNG de la batalla, por lo que son reproducibles con la misma semilla.
 
+### 3.10 Animaciones visuales de ataque
+
+La mecánica de proyectiles ya existía; se añadió una capa de **estilos visuales** sin cambiar el daño ni las colisiones.
+
+- **Ola:** `Ola de marea` se dibuja como un frente de agua ovalado que avanza hacia los rivales, con espuma y estela.
+- **Rayo:** `Rayo` y `Descarga` se dibujan como una línea quebrada eléctrica con núcleo blanco.
+- **Meteoro:** `Erupción` y `Meteoro` llevan una estela de fuego y un núcleo incandescente.
+- **Bola de fuego/chispa:** orbes con estela y brillo.
+- **Burbuja:** esfera translúcida con borde y reflejo.
+- **Esporas:** grupo de partículas verdes que gira.
+- **Espina/raíz:** proyectil alargado con punta y vetas.
+- **Chorro:** chorro alargado con degradado y punta blanca.
+- **Slash:** los cuerpo a cuerpo siguen usando el arco de corte.
+- **Áreas:** anillos expansivos y partículas.
+- **Curas/buffs:** haz curvo luminoso entre lanzador y aliado, con un punto que recorre la trayectoria.
+- **Eventos:** meteoros, rayos y lluvia con capas de pantalla.
+
+**Viabilidad:** alta. Cada proyectil lleva un campo `visual`; el render elige el dibujo y la simulación no se toca. Se pueden añadir más estilos sin reescribir la IA.
+
+**Estado:** implementado y probado con ola, meteoro, rayo, bolas de fuego y haces de curación.
+
 ---
 
 ## 4. Personalidades
@@ -280,7 +301,7 @@ Cada criatura puede evolucionar **una vez por combate**.
 - **Estadísticas:** +18% PV máximos, +12% ataque, +10% defensa y +5% velocidad. Se cura un 22% de la nueva vida máxima al evolucionar.
 - **Ataques:** la evolución concede además la mejora de un ataque (si ya están todos mejorados, +2 ataque).
 - **Formas:** nombre de forma por especie (Brasal Ígneo, Magmón Volcánico, Aqualis Abisal, Salpico Tormenta, Verdín Florecido, Tronzano Ancestral, Lumín Radiante, Chispín Tormenta, Voltán Galvánico).
-- **Visual:** sprite más grande, aura dorada, halo, corona de tres puntas, estrella junto al nombre y tarjeta dorada en el panel “Equipos y mentes”.
+- **Visual:** **sprite evolucionado propio para cada una de las 12 especies** (silueta, alas, llamas, cristales, flores, espinas, etc.), más grande, aura dorada, halo, estrella junto al nombre y tarjeta dorada en el panel “Equipos y mentes”. La cinemática usa ese sprite evolucionado.
 - **Aviso:** cinemática a pantalla completa con retrato grande, anillo, rayos, chispas, nombre antiguo → forma nueva, bonus y barra de progreso.
 - **La simulación se congela** durante la cinemática (2.6 s reales, independiente de la velocidad 2×/4×). La partida no avanza hasta que termina o se pulsa **Saltar**.
 - Varias evoluciones simultáneas se encolan: se muestran una detrás de otra y el juego sigue congelado entre ellas.
@@ -443,7 +464,9 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 | Tipos, ventaja/desventaja, suelo | ✅ 4 tipos: Fuego, Agua, Planta, Eléctrico |
 | Eléctrico: Chispín, Voltán, arena Tormenta | ✅ implementado |
 | Pira, Nimbo y Zarza (Artillera/Sanadora/Controladora) | ✅ implementado |
+| Sprites evolucionados únicos para las 12 especies | ✅ implementado |
 | Eventos vivos: meteoros, tormenta y lluvia vital | ✅ implementado |
+| Animaciones de ataque: ola, rayo, meteoro, haz y más | ✅ implementado |
 | Semillas, enlaces de repetición y paso fijo determinista | ✅ implementado |
 | 4 movimientos por especie | ✅ |
 | Efectos: quemar, ralentizar, aturdir, curar, defender, empujar | ✅ |
@@ -508,6 +531,9 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 - Semilla 123456789 simulada dos veces: mismo ganador, tiempo, daño y HP por criatura.
 - Enlace `#replay` cargado: equipos, arena, semilla y batalla automática correctos; hash limpiado después.
 - Pruebas de laboratorio con paso fijo actualizadas.
+- Sprites evolucionados de Aqualis/Pira/Chispín comprobados en combate; siluetas y ornamentos distintos al sprite base.
+- Animaciones de ola, meteoro y rayo comprobadas en una captura con los tres proyectiles simultáneos.
+- Haces de curación/buff añadidos y renderizados.
 
 ---
 
@@ -548,6 +574,8 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 - Se amplía el roster con Pira, Nimbo y Zarza (roles Artillera, Sanadora, Controladora).
 - Se añaden eventos vivos de arena: meteoros, tormenta eléctrica y lluvia vital.
 - Se añaden semillas manuales, enlaces de repetición y paso fijo determinista.
+- Se añaden sprites evolucionados únicos para las 12 especies.
+- Se añaden estilos visuales de ataque (ola, rayo, meteoro, burbuja, esporas, espina/raíz, chorro y haces de apoyo).
 - Se publica el proyecto en GitHub: https://github.com/DanielCB096/Game
 - Se crea este documento para conservar todas las decisiones.
 

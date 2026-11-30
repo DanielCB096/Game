@@ -1866,6 +1866,29 @@ const MOVES = {
   },
 };
 
+const MOVE_VISUALS = {
+  ascua: "spark",
+  llamarada: "fire",
+  erupcion: "meteor",
+  chorro: "jet",
+  olaMarea: "wave",
+  burbuja: "bubble",
+  dardoAgua: "jet",
+  polen: "spores",
+  esporas: "spores",
+  lanzaSavia: "thorn",
+  raices: "root",
+  chispazo: "spark",
+  rayo: "lightning",
+  descarga: "lightning",
+  coheteFuego: "fire",
+  bolaFuego: "fire",
+  meteoroFuego: "meteor",
+  gotita: "bubble",
+  espina: "thorn",
+  lazoRaices: "root",
+};
+
 const SPECIES = {
   brasal: {
     id: "brasal", name: "Brasal", type: "fuego", role: "Equilibrado",
@@ -2397,6 +2420,7 @@ function createBattle(setup) {
     eventTimer: 13 + battleRng() * 8,
     eventFx: [],
     lightningFx: [],
+    beams: [],
     log: [],
     logDirty: true,
     logSeq: 0,
@@ -2773,6 +2797,7 @@ function applyMoveEffect(source, target, move, battle, ctx) {
       if (source.id !== target.id) {
         source.actionText = "protejo a " + shortName(target.name);
         source.actionUntil = battle.time + 0.95;
+        addBeam(battle, source, target, "#9be7ff", "defup");
         if (!wasActive) pushLog(battle, "🛡 " + source.name + " protege a " + target.name, "buff");
       } else {
         source.actionText = "me protejo";
@@ -2799,6 +2824,7 @@ function applyMoveEffect(source, target, move, battle, ctx) {
       if (source.id !== target.id) {
         source.actionText = "potencio a " + shortName(target.name);
         source.actionUntil = battle.time + 0.95;
+        addBeam(battle, source, target, "#ffd166", "atkup");
         if (!wasActive) pushLog(battle, "⚔ " + source.name + " potencia a " + target.name, "buff");
       } else {
         source.actionText = "me potencio";
@@ -2819,6 +2845,7 @@ function applyMoveEffect(source, target, move, battle, ctx) {
         if (source.id !== target.id) {
           source.actionText = "curo a " + shortName(target.name);
           source.actionUntil = battle.time + 0.95;
+          addBeam(battle, source, target, "#7df0a4", "heal");
           pushLog(battle, "✚ " + source.name + " cura a " + target.name + " (+" + healed + ")", "heal");
         } else {
           source.actionText = "me curo";
@@ -2895,11 +2922,13 @@ function fireProjectile(c, move, target, battle) {
     ownerId: c.id,
     team: c.team,
     targetId: target ? target.id : null,
+    visual: MOVE_VISUALS[move.id] || "orb",
     color: move.color,
     life: move.range / Math.max(1, move.speed) + 0.18,
     age: 0,
     aoe: move.radius > 24 ? move.radius : 0,
     radius: move.radius > 24 ? 10 : Math.max(8, move.radius),
+    visualSize: move.radius > 24 ? Math.min(82, move.radius) : Math.max(8, move.radius),
     trail: 0,
   });
   addImpact(battle, c.x + dir.x * 20, c.y - 7 + dir.y * 18, move.color, 5);
@@ -3067,6 +3096,15 @@ function addText(battle, x, y, text, color, size, life) {
   battle.texts.push({ x, y, text, color, size: size || 14, life: life || 0.8, maxLife: life || 0.8 });
 }
 
+function addBeam(battle, source, target, color, kind) {
+  battle.beams.push({
+    x1: source.x, y1: source.y - 10,
+    x2: target.x, y2: target.y - 10,
+    color: color || "#9be7ff", kind: kind || "heal",
+    t: 0, life: 0.55,
+  });
+}
+
 function updateParticles(battle, dt) {
   for (let i = battle.particles.length - 1; i >= 0; i--) {
     const p = battle.particles[i];
@@ -3085,6 +3123,11 @@ function updateParticles(battle, dt) {
     t.life -= dt;
     t.y -= 32 * dt;
     if (t.life <= 0) battle.texts.splice(i, 1);
+  }
+  for (let i = battle.beams.length - 1; i >= 0; i--) {
+    const b = battle.beams[i];
+    b.t += dt;
+    if (b.t >= b.life) battle.beams.splice(i, 1);
   }
 }
 
@@ -5046,13 +5089,163 @@ function drawSpriteDetails(g, id, P) {
   }
 }
 
-function makeSprite(id) {
+function drawEvolvedBack(g, id, P) {
+  if (id === "brasal") {
+    ell(g, 4, 29, 5, 4, P.flame2);
+    ell(g, 1.5, 22, 3.2, 5.5, P.flame);
+    rotEll(g, 7, 24, 4, 7, -0.5, P.flame2);
+    rotEll(g, 33, 24, 4, 7, 0.5, P.flame);
+  } else if (id === "magmon") {
+    poly(g, [[7, 25], [2, 13], [11, 23]], P.dark);
+    poly(g, [[33, 25], [38, 13], [29, 23]], P.dark);
+    ell(g, 20, 7, 5, 4, P.lava);
+  } else if (id === "aqualis") {
+    poly(g, [[6, 29], [1, 18], [12, 27]], P.shellLight);
+    poly(g, [[34, 29], [39, 18], [28, 27]], P.shellLight);
+    poly(g, [[17, 21], [23, 8], [27, 21]], P.shellLight);
+  } else if (id === "salpico") {
+    poly(g, [[14, 8], [20, 0], [26, 8], [22, 10], [18, 10]], P.fin);
+    poly(g, [[7, 27], [0, 20], [9, 24]], P.light);
+    poly(g, [[33, 27], [40, 20], [31, 24]], P.light);
+  } else if (id === "verdin") {
+    rotEll(g, 11, 7, 6, 3.5, -0.5, P.leafDark);
+    rotEll(g, 29, 6, 6, 3.5, 0.5, P.leafLight);
+    rotEll(g, 6, 28, 5, 2.8, -0.4, P.leaf);
+  } else if (id === "tronzano") {
+    ell(g, 9, 6, 8, 5, P.leafDark);
+    ell(g, 31, 6, 8, 5, P.leafDark);
+    ell(g, 20, 3, 9, 5, P.leafLight);
+    poly(g, [[8, 36], [4, 39], [12, 38]], P.barkDark);
+  } else if (id === "lumin") {
+    rotEll(g, 20, 7, 4.2, 3.2, 0, P.petal);
+    rotEll(g, 13, 10, 3.8, 2.8, -0.6, P.petal2);
+    rotEll(g, 27, 10, 3.8, 2.8, 0.6, P.petal);
+    rotEll(g, 11, 6, 4, 2.8, -0.4, P.petal2);
+  } else if (id === "chispin") {
+    poly(g, [[5, 32], [0, 23], [6, 24], [3, 16], [12, 22], [8, 27], [14, 28]], P.bolt);
+    poly(g, [[8, 11], [10, 0], [18, 8]], P.body);
+    poly(g, [[22, 8], [28, 0], [30, 11]], P.body);
+  } else if (id === "voltan") {
+    poly(g, [[10, 10], [7, 0], [13, 6], [16, 0], [20, 8]], P.coil);
+    poly(g, [[21, 8], [25, 0], [28, 6], [32, 1], [30, 11]], P.coil);
+    poly(g, [[7, 23], [2, 13], [12, 22]], P.dark);
+    poly(g, [[33, 23], [38, 13], [28, 22]], P.dark);
+  } else if (id === "pira") {
+    rotEll(g, 6, 23, 6.5, 8, -0.5, P.dark);
+    rotEll(g, 34, 23, 6.5, 8, 0.5, P.dark);
+    ell(g, 3, 30, 5, 4, P.flame2);
+    ell(g, 0.5, 24, 3, 5, P.flame);
+    ell(g, 17, 5, 3, 5, P.flame2);
+  } else if (id === "nimbo") {
+    ell(g, 9, 21, 7, 6, P.body);
+    ell(g, 31, 21, 7, 6, P.body);
+    ell(g, 15, 14, 5, 4, P.dark);
+    ell(g, 25, 14, 5, 4, P.light);
+  } else if (id === "zarza") {
+    poly(g, [[7, 25], [1, 17], [10, 24]], P.thorn);
+    poly(g, [[33, 25], [39, 17], [30, 24]], P.thorn);
+    rotEll(g, 7, 31, 5, 3, -0.4, P.leafDark);
+    rotEll(g, 33, 31, 5, 3, 0.4, P.leaf);
+  }
+}
+
+function drawEvolvedFront(g, id, P) {
+  if (id === "brasal") {
+    poly(g, [[12, 8], [8, 1], [15, 6]], P.light);
+    poly(g, [[24, 8], [28, 1], [25, 6]], P.light);
+    ell(g, 20, 31, 5, 3.5, P.flame);
+    rect(g, 27, 20, 1.5, 2, P.light);
+  } else if (id === "magmon") {
+    poly(g, [[9, 21], [6, 12], [14, 21]], P.light);
+    poly(g, [[31, 21], [34, 12], [26, 21]], P.light);
+    ell(g, 20, 29, 4.5, 3.5, P.lava2);
+    rect(g, 15, 24, 2, 7, P.lava);
+    rect(g, 24, 26, 2, 5, P.lava);
+  } else if (id === "aqualis") {
+    poly(g, [[17, 7], [20, 0], [23, 7]], P.light);
+    rect(g, 10, 27, 2, 5, P.shellLight);
+    rect(g, 28, 27, 2, 5, P.shellLight);
+    ell(g, 20, 28, 4, 3, P.shellLight);
+  } else if (id === "salpico") {
+    rect(g, 17, 24, 2, 6, P.fin);
+    rect(g, 23, 22, 2, 5, P.fin);
+    ell(g, 12, 9, 4.8, 4.8, P.light);
+    ell(g, 28, 9, 4.8, 4.8, P.light);
+  } else if (id === "verdin") {
+    rotEll(g, 20, 7, 4, 3, 0, P.leafLight);
+    rotEll(g, 14, 10, 3.4, 2.5, -0.6, P.leaf);
+    rotEll(g, 26, 10, 3.4, 2.5, 0.6, P.leaf);
+    rect(g, 19, 27, 2, 4, P.leafDark);
+  } else if (id === "tronzano") {
+    ell(g, 13, 9, 5, 3.5, P.leafLight);
+    ell(g, 27, 9, 5, 3.5, P.leafLight);
+    rect(g, 15, 15, 2, 6, P.barkDark);
+    rect(g, 24, 16, 2, 5, P.barkDark);
+    rect(g, 19, 7, 2, 4, P.moss);
+  } else if (id === "lumin") {
+    rotEll(g, 18, 4, 4.2, 3.2, 0, P.petal);
+    rotEll(g, 24, 5, 4, 3, 0.5, P.petal2);
+    ell(g, 20, 8, 4.5, 4.5, P.center);
+    rect(g, 8, 18, 1.8, 1.8, P.center);
+    rect(g, 31, 22, 1.8, 1.8, P.center);
+  } else if (id === "chispin") {
+    poly(g, [[10, 12], [6, 1], [16, 9]], P.dark);
+    poly(g, [[24, 9], [34, 1], [29, 12]], P.dark);
+    poly(g, [[18, 9], [21, 14], [19, 14], [21, 18], [16, 13], [18, 13]], P.bolt);
+    ell(g, 13, 21, 2.4, 1.3, P.cheek);
+    ell(g, 27, 21, 2.4, 1.3, P.cheek);
+  } else if (id === "voltan") {
+    rect(g, 11, 25, 3, 7, P.coil);
+    rect(g, 26, 24, 3, 8, P.coil);
+    ell(g, 20, 29, 5, 4.5, P.core);
+    poly(g, [[12, 8], [9, 2], [15, 8]], P.coilLight);
+    poly(g, [[25, 8], [31, 2], [28, 9]], P.coilLight);
+  } else if (id === "pira") {
+    ell(g, 14, 5, 3, 5, P.flame2);
+    ell(g, 18, 2, 3.2, 5.5, P.flame);
+    ell(g, 22, 5, 3, 5, P.flame2);
+    rect(g, 11, 29, 1.8, 4, P.beak);
+    rect(g, 27, 29, 1.8, 4, P.beak);
+  } else if (id === "nimbo") {
+    ell(g, 14, 15, 4.5, 3.6, P.light);
+    ell(g, 26, 15, 4.5, 3.6, P.body);
+    ell(g, 14, 9, 1.6, 2.6, P.droplet);
+    ell(g, 20, 7, 1.6, 2.6, P.droplet);
+    ell(g, 26, 9, 1.6, 2.6, P.droplet);
+  } else if (id === "zarza") {
+    poly(g, [[8, 18], [4, 10], [12, 17]], P.thorn);
+    poly(g, [[32, 18], [36, 10], [28, 17]], P.thorn);
+    poly(g, [[15, 8], [16, 0], [21, 8]], P.thorn);
+    ell(g, 13, 25, 2.8, 2.8, P.berry);
+    ell(g, 27, 24, 2.8, 2.8, P.berry);
+    ell(g, 20, 30, 2.2, 2.2, P.leafLight);
+  }
+}
+
+function drawEvolvedDetails(g, id, P) {
+  // Brillos y marcas comunes de la forma evolucionada.
+  rect(g, 6, 13, 1, 1, "#ffe9a3");
+  rect(g, 33, 18, 1, 1, "#ffe9a3");
+  rect(g, 20, 36, 1, 1, "#ffe9a3");
+  if (id === "voltan" || id === "chispin") {
+    rect(g, 20, 27, 1.5, 2, "#fff6b0");
+  } else if (id === "pira" || id === "brasal") {
+    rect(g, 20, 22, 1, 2, "#ffe9a3");
+  } else if (id === "lumin" || id === "verdin") {
+    rect(g, 17, 6, 1, 1, "#fff6d6");
+    rect(g, 24, 5, 1, 1, "#fff6d6");
+  }
+}
+
+function makeSprite(id, evolved) {
   const S = 40;
   const bodyCv = document.createElement("canvas");
   bodyCv.width = bodyCv.height = S;
   const bg = bodyCv.getContext("2d", { willReadFrequently: true });
   const P = SPRITE_PALETTES[id];
+  if (evolved) drawEvolvedBack(bg, id, P);
   drawSpriteBase(bg, id, P);
+  if (evolved) drawEvolvedFront(bg, id, P);
   quantizeCanvas(bodyCv);
 
   const bodyData = bg.getImageData(0, 0, S, S).data;
@@ -5083,17 +5276,23 @@ function makeSprite(id) {
   fg.putImageData(outline, 0, 0);
   fg.drawImage(bodyCv, 0, 0);
   drawSpriteDetails(fg, id, P);
+  if (evolved) drawEvolvedDetails(fg, id, P);
   quantizeCanvas(finalCv);
   return finalCv;
 }
 
 const SPRITE_CACHE = {};
 const SPRITE_URLS = {};
+const SPRITE_EVO_CACHE = {};
+const SPRITE_EVO_URLS = {};
 function buildSprites() {
   for (const id of SPECIES_IDS) {
-    const cv = makeSprite(id);
+    const cv = makeSprite(id, false);
     SPRITE_CACHE[id] = cv;
     try { SPRITE_URLS[id] = cv.toDataURL(); } catch (e) { SPRITE_URLS[id] = ""; }
+    const evo = makeSprite(id, true);
+    SPRITE_EVO_CACHE[id] = evo;
+    try { SPRITE_EVO_URLS[id] = evo.toDataURL(); } catch (e) { SPRITE_EVO_URLS[id] = ""; }
   }
 }
 
@@ -5256,6 +5455,7 @@ function drawBattle(battle, timeSec) {
 
   drawProjectiles(g, battle);
   drawParticles(g, battle);
+  drawBeams(g, battle);
   drawEventFx(g, battle, timeSec);
   drawHelpFx(g, battle);
   drawCoverBonds(g, battle);
@@ -5746,17 +5946,13 @@ function drawCreature(g, c, battle, t) {
   }
   g.scale(facing, 1);
   if (c.hurt > 0) g.filter = "brightness(2.4) saturate(.4)";
-  const spr = SPRITE_CACHE[c.speciesId];
+  const spr = c.evolved ? SPRITE_EVO_CACHE[c.speciesId] : SPRITE_CACHE[c.speciesId];
   const sprSize = c.evolved ? 58 : 52;
   if (spr) g.drawImage(spr, -sprSize / 2, c.evolved ? -33 : -30, sprSize, sprSize);
   g.filter = "none";
 
   if (c.alive && c.evolved) {
-    // corona de tres puntas sobre la criatura evolucionada
-    g.fillStyle = "#ffd166";
-    poly(g, [[-8, -32], [-5, -40], [-2, -32]], "#ffd166");
-    poly(g, [[-2, -33], [1, -43], [4, -33]], "#ffe08a");
-    poly(g, [[4, -32], [7, -39], [10, -32]], "#ffd166");
+    g.fillStyle = "#ffe08a";
     for (let i = 0; i < 2; i++) {
       const a = t * 2 + i * Math.PI + c.seedOffset;
       g.beginPath();
@@ -5873,21 +6069,194 @@ function drawCreatureUI(g, c, battle, t, labelRects, showLabel) {
 
 function drawProjectiles(g, battle) {
   for (const p of battle.projectiles) {
-    const r = p.radius;
+    const r = p.visualSize || p.radius;
+    const style = p.visual || "orb";
+    const angle = Math.atan2(p.vy, p.vx);
     g.save();
     g.globalCompositeOperation = "lighter";
-    const grad = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 2.6);
-    grad.addColorStop(0, "rgba(255,255,255,.95)");
-    grad.addColorStop(0.3, rgba(p.color, 0.9));
-    grad.addColorStop(1, rgba(p.color, 0));
-    g.fillStyle = grad;
+
+    if (style === "wave") {
+      g.translate(p.x, p.y);
+      g.rotate(angle);
+      const waveH = r * 1.35;
+      const grad = g.createLinearGradient(-r * 0.4, 0, r * 0.4, 0);
+      grad.addColorStop(0, rgba(p.color, 0.08));
+      grad.addColorStop(0.45, rgba(p.color, 0.5));
+      grad.addColorStop(1, rgba(p.color, 0.95));
+      g.fillStyle = grad;
+      g.beginPath();
+      g.ellipse(0, 0, r * 0.42, waveH, 0, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = "rgba(235,252,255,.9)";
+      g.lineWidth = 2;
+      for (let i = -1; i <= 1; i++) {
+        g.beginPath();
+        g.ellipse(r * 0.08, i * waveH * 0.55, r * 0.35, Math.max(2, waveH * 0.18), 0, 0, Math.PI * 2);
+        g.stroke();
+      }
+    } else if (style === "lightning") {
+      const bx = p.x - p.vx * 0.065;
+      const by = p.y - p.vy * 0.065;
+      g.strokeStyle = rgba(p.color, 0.35);
+      g.lineWidth = 9;
+      g.beginPath();
+      g.moveTo(bx, by);
+      for (let i = 1; i <= 6; i++) {
+        const k = i / 6;
+        const jitter = (hash2(i, Math.floor(p.age * 40), 7) - 0.5) * 22;
+        g.lineTo(p.px + (p.x - p.px) * k + Math.cos(angle + Math.PI / 2) * jitter,
+                 p.py + (p.y - p.py) * k + Math.sin(angle + Math.PI / 2) * jitter);
+      }
+      g.lineTo(p.x, p.y);
+      g.stroke();
+      g.strokeStyle = "#fffbe0";
+      g.lineWidth = 2;
+      g.stroke();
+      g.fillStyle = "#fff";
+      g.beginPath();
+      g.arc(p.x, p.y, 3.2, 0, Math.PI * 2);
+      g.fill();
+    } else if (style === "meteor") {
+      const tailX = p.x - Math.cos(angle) * 36;
+      const tailY = p.y - Math.sin(angle) * 36 - 14;
+      const grad = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 1.8);
+      grad.addColorStop(0, "#fff7d0");
+      grad.addColorStop(0.35, rgba(p.color, 0.95));
+      grad.addColorStop(1, rgba(p.color, 0));
+      g.fillStyle = grad;
+      g.beginPath();
+      g.arc(p.x, p.y, r * 1.8, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = rgba(p.color, 0.55);
+      g.lineWidth = 7;
+      g.beginPath();
+      g.moveTo(tailX, tailY);
+      g.lineTo(p.x, p.y);
+      g.stroke();
+      g.fillStyle = "#fff3c4";
+      g.beginPath();
+      g.arc(p.x, p.y, Math.max(4, r * 0.45), 0, Math.PI * 2);
+      g.fill();
+    } else if (style === "bubble") {
+      g.fillStyle = rgba(p.color, 0.25);
+      g.beginPath();
+      g.arc(p.x, p.y, r * 1.7, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = "rgba(235,252,255,.9)";
+      g.lineWidth = 1.5;
+      g.stroke();
+      g.fillStyle = "rgba(255,255,255,.85)";
+      g.beginPath();
+      g.arc(p.x - r * 0.35, p.y - r * 0.4, Math.max(1.5, r * 0.25), 0, Math.PI * 2);
+      g.fill();
+    } else if (style === "spores") {
+      for (let i = 0; i < 6; i++) {
+        const a = p.age * 4 + i * 1.7;
+        const rr = r * (0.35 + hash2(i, 3, 11) * 0.8);
+        g.fillStyle = rgba(p.color, 0.75);
+        g.beginPath();
+        g.arc(p.x + Math.cos(a) * rr, p.y + Math.sin(a * 1.3) * rr * 0.7, 2.1, 0, Math.PI * 2);
+        g.fill();
+      }
+    } else if (style === "thorn" || style === "root") {
+      g.translate(p.x, p.y);
+      g.rotate(angle);
+      g.fillStyle = rgba(p.color, 0.95);
+      g.beginPath();
+      g.moveTo(-26, -3);
+      g.lineTo(10, -r * 0.35);
+      g.lineTo(24, 0);
+      g.lineTo(10, r * 0.35);
+      g.lineTo(-26, 3);
+      g.closePath();
+      g.fill();
+      if (style === "root") {
+        g.strokeStyle = "rgba(220,245,180,.45)";
+        g.lineWidth = 1;
+        g.beginPath(); g.moveTo(-12, -5); g.lineTo(-18, -1); g.moveTo(-12, 5); g.lineTo(-18, 1); g.stroke();
+      }
+    } else if (style === "spark") {
+      g.fillStyle = rgba(p.color, 0.28);
+      g.beginPath();
+      g.arc(p.x, p.y, r * 2.2, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = "#fff8c9";
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(p.x - 7, p.y);
+      g.lineTo(p.x - 2, p.y - 5);
+      g.lineTo(p.x + 1, p.y + 4);
+      g.lineTo(p.x + 7, p.y - 2);
+      g.stroke();
+    } else if (style === "jet") {
+      g.translate(p.x, p.y);
+      g.rotate(angle);
+      const grad = g.createLinearGradient(-22, 0, 14, 0);
+      grad.addColorStop(0, rgba(p.color, 0));
+      grad.addColorStop(0.55, rgba(p.color, 0.85));
+      grad.addColorStop(1, "rgba(255,255,255,.95)");
+      g.fillStyle = grad;
+      g.beginPath();
+      g.ellipse(0, 0, 22, Math.max(4, r * 0.8), 0, 0, Math.PI * 2);
+      g.fill();
+    } else if (style === "fire") {
+      const grad = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 2.4);
+      grad.addColorStop(0, "#fffbe0");
+      grad.addColorStop(0.35, rgba(p.color, 0.95));
+      grad.addColorStop(1, rgba(p.color, 0));
+      g.fillStyle = grad;
+      g.beginPath();
+      g.arc(p.x, p.y, r * 2.4, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = rgba(p.color, 0.45);
+      g.lineWidth = 6;
+      g.beginPath();
+      g.moveTo(p.x - Math.cos(angle) * 26, p.y - Math.sin(angle) * 26);
+      g.lineTo(p.x, p.y);
+      g.stroke();
+    } else {
+      const grad = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 2.6);
+      grad.addColorStop(0, "rgba(255,255,255,.95)");
+      grad.addColorStop(0.3, rgba(p.color, 0.9));
+      grad.addColorStop(1, rgba(p.color, 0));
+      g.fillStyle = grad;
+      g.beginPath();
+      g.arc(p.x, p.y, r * 2.6, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = "#fff";
+      g.globalAlpha = 0.85;
+      g.beginPath();
+      g.arc(p.x, p.y, Math.max(1.6, r * 0.38), 0, Math.PI * 2);
+      g.fill();
+    }
+    g.restore();
+  }
+}
+
+function drawBeams(g, battle) {
+  for (const b of battle.beams) {
+    const k = clamp(b.t / b.life, 0, 1);
+    const alpha = Math.sin(k * Math.PI) * 0.9;
+    const mx = (b.x1 + b.x2) / 2 + (b.y2 - b.y1) * 0.12;
+    const my = (b.y1 + b.y2) / 2 - (b.x2 - b.x1) * 0.12;
+    g.save();
+    g.globalCompositeOperation = "lighter";
+    g.strokeStyle = rgba(b.color, alpha * 0.7);
+    g.lineWidth = 9;
+    g.lineCap = "round";
     g.beginPath();
-    g.arc(p.x, p.y, r * 2.6, 0, Math.PI * 2);
-    g.fill();
+    g.moveTo(b.x1, b.y1);
+    g.quadraticCurveTo(mx, my, b.x2, b.y2);
+    g.stroke();
+    g.strokeStyle = "rgba(255,255,255," + (alpha * 0.9) + ")";
+    g.lineWidth = 2;
+    g.stroke();
+    const t = k;
+    const px = (1 - t) * (1 - t) * b.x1 + 2 * (1 - t) * t * mx + t * t * b.x2;
+    const py = (1 - t) * (1 - t) * b.y1 + 2 * (1 - t) * t * my + t * t * b.y2;
     g.fillStyle = "#fff";
-    g.globalAlpha = 0.85;
     g.beginPath();
-    g.arc(p.x, p.y, Math.max(1.6, r * 0.38), 0, Math.PI * 2);
+    g.arc(px, py, 2.4, 0, Math.PI * 2);
     g.fill();
     g.restore();
   }
@@ -6662,7 +7031,7 @@ function showEvolutionOverlay(battle, data) {
   const duration = BALANCE.evolutionCinematic || 2.6;
   ov.style.setProperty("--evo-time", duration + "s");
   const portrait = document.getElementById("evoPortrait");
-  const url = SPRITE_URLS[data.speciesId] || "";
+  const url = SPRITE_EVO_URLS[data.speciesId] || SPRITE_URLS[data.speciesId] || "";
   portrait.style.backgroundImage = url ? 'url("' + url + '")' : "none";
   document.getElementById("evoOld").textContent = data.oldName || data.name || "";
   document.getElementById("evoNew").textContent = data.form || "";
@@ -7569,7 +7938,7 @@ function boot() {
 /* Hook de depuración / simulación sin render */
 window.BattleMon = {
   BALANCE, TYPES, PERSONALITIES, MOVES, SPECIES, ARENAS,
-  buildArena, createBattle, stepBattle, makeSprite, evolveCreature,
+  buildArena, createBattle, stepBattle, makeSprite, evolveCreature, castMove,
   typeMultiplier, groundMods,
   get app() { return app; },
   startBattle, startTournament, startTournamentRound,

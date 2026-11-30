@@ -48,7 +48,8 @@ Y entra en `http://127.0.0.1:8765/index.html`.
 - Cooperación: foco de equipo, llamadas de ayuda, tanques que se interponen y absorben daño, aliados que se cubren detrás de ellos.
 - Sanador Lumín: cura, potencia ataque, protege y ataca cuando puede.
 - Objetos periódicos: esencia de poder, guardia, néctar vital, energía y cristal de evolución.
-- Evolución de criatura por 2 bajas o 2 cristales: nueva forma, estadísticas, aura, corona y cinemática que pausa el combate.
+- Evolución de criatura por 2 bajas o 2 cristales: sprite evolucionado único por especie, estadísticas, aura y cinemática que pausa el combate.
+- Animaciones de ataque: olas, rayos, meteoros, burbujas, esporas, espinas y haces de curación.
 - **Modo torneo de 3 rondas:** equipo y vida persistentes, rivales automáticos, recompensas entre rondas, reintento y pantalla de campeón.
 - **Laboratorio de balance:** 20/50/100 simulaciones, winrate, duración, letales, evoluciones y rendimiento por criatura.
 - Registro, pausa, velocidad, resultado con MVP, guardado local y temas.
