@@ -127,6 +127,46 @@ Cada criatura tiene:
   - **Jaula de Faraday:** reduce el daño recibido.
 - Forma evolucionada: **Voltán Galvánico**.
 
+### 3.8 Especies adicionales: Pira, Nimbo y Zarza
+
+Roster ampliado a **12 criaturas** y tres roles nuevos/ampliados.
+
+#### Pira — Fuego, Artillera
+- 118 PV, 88 velocidad, 23 ataque, 8 defensa.
+- **Cohete:** proyectil básico de largo alcance.
+- **Bola de fuego:** explosión amplia que quema.
+- **Cortina de humo:** ralentiza en área.
+- **Meteoro:** artillería pesada con gran área.
+- Forma evolucionada: **Pira Solar**.
+
+#### Nimbo — Agua, Sanadora
+- 142 PV, 92 velocidad, 14 ataque, 12 defensa.
+- **Gotita:** ataque básico que ralentiza.
+- **Lluvia cura:** cura a un aliado.
+- **Marea protectora:** escudo y cura pequeña.
+- **Bruma:** ralentiza en área.
+- Forma evolucionada: **Nimbo Monzón**.
+
+#### Zarza — Planta, Controladora
+- 170 PV, 86 velocidad, 17 ataque, 15 defensa.
+- **Espina:** proyectil básico.
+- **Lazo de raíces:** aturde a distancia.
+- **Bosque de espinas:** daño y ralentización en área.
+- **Corteza espinosa:** reduce el daño recibido.
+- Forma evolucionada: **Zarza Espinada**.
+
+### 3.9 Eventos vivos de arena
+
+- El primer evento ocurre entre los **13 y 21 s**; después, cada 17–27 s si el combate sigue.
+- Aviso de 1,2–1,3 s con banner, tinte de pantalla, chip y registro; luego se activa.
+- **☄ Lluvia de meteoros:** 5,2 s de impactos en zonas aleatorias; daño, quemadura y empuje. Más probable en Volcán y Ruinas.
+- **⚡ Tormenta eléctrica:** 6,6 s de rayos sobre criaturas aleatorias; daño y aturdimiento. Las criaturas Eléctricas se cargan (+ataque temporal y energía). Más probable en Tormenta.
+- **✚ Lluvia vital:** 6,2 s curando a todos los combatientes y regenerando energía. Más probable en Laguna y Bosque.
+- El evento se pausa con la cinemática de evolución y con la pausa manual.
+- Participa en combates normales, torneo y laboratorio.
+- Efectos visuales: lluvia, tintes, rayos, meteoros y anillos de impacto.
+- Los eventos usan el RNG de la batalla, por lo que son reproducibles con la misma semilla.
+
 ---
 
 ## 4. Personalidades
@@ -286,6 +326,18 @@ Cada criatura puede evolucionar **una vez por combate**.
 
 **Estado:** implementado y verificado con 20 combates. En la muestra: Equipo A 35% / Equipo B 65%, duración media 0:25, 7 letales, 14 evoluciones y 27 objetos. El laboratorio confirma que el balance por defecto sigue siendo mejorable.
 
+### 6.8 Replays, semillas y enlaces compartibles (implementado)
+
+- La simulación usa **paso fijo de 1/60 s**. La velocidad 0.5×/1×/2×/4× solo cambia cuántos pasos se ejecutan por frame, no el orden de los pasos.
+- Esto hace que **misma semilla + mismos equipos + misma arena = mismo combate**, incluso tras pausas o cambios de velocidad.
+- **Campo de semilla** en configuración (solo combate único): se puede escribir, generar al azar o borrar.
+- La semilla usada se muestra en el resultado.
+- Botón **Copiar enlace** en el resultado: codifica en el hash de la URL la semilla, la arena real y ambos equipos.
+- Al abrir un enlace `#replay=...`, el juego carga equipos/arena/semilla y **lanza la repetición automáticamente**.
+- El enlace se copia al portapapeles si el navegador lo permite; si no, se muestra en un cuadro para copiarlo a mano.
+- El hash se limpia después de cargar para que recargar no reinicie la repetición.
+- Probado con la misma semilla dos veces: mismo ganador, tiempo, daño y HP de cada criatura.
+
 ---
 
 ## 7. Objetos del mapa (implementado)
@@ -390,6 +442,9 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 | Combate en tiempo real y proyectiles | ✅ |
 | Tipos, ventaja/desventaja, suelo | ✅ 4 tipos: Fuego, Agua, Planta, Eléctrico |
 | Eléctrico: Chispín, Voltán, arena Tormenta | ✅ implementado |
+| Pira, Nimbo y Zarza (Artillera/Sanadora/Controladora) | ✅ implementado |
+| Eventos vivos: meteoros, tormenta y lluvia vital | ✅ implementado |
+| Semillas, enlaces de repetición y paso fijo determinista | ✅ implementado |
 | 4 movimientos por especie | ✅ |
 | Efectos: quemar, ralentizar, aturdir, curar, defender, empujar | ✅ |
 | Letal 1% con aviso claro | ✅ |
@@ -448,6 +503,11 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 - Arena Tormenta generada con los 4 tipos de suelo; bonus eléctrico ×1.3/×1.15 y penalización de Agua ×0.85/×0.9.
 - Combate 3v3 con Chispín/Voltán/Lumín vs Aqualis/Salpico/Verdín en Tormenta: terminó, ganó A, sin errores de consola.
 - Sprites de Chispín y Voltán generados correctamente.
+- Pira, Nimbo y Zarza: sprites generados, roles Artillera/Sanadora/Controladora y combate 3v3 sin errores.
+- Eventos: aviso visual de Lluvia de meteoros verificado, chip y banner; los tres tipos participan en simulaciones.
+- Semilla 123456789 simulada dos veces: mismo ganador, tiempo, daño y HP por criatura.
+- Enlace `#replay` cargado: equipos, arena, semilla y batalla automática correctos; hash limpiado después.
+- Pruebas de laboratorio con paso fijo actualizadas.
 
 ---
 
@@ -485,6 +545,9 @@ Devuelve ganador, tiempo, supervivientes, daño, letales, semilla y estado de ca
 - Se añade el modo torneo de 3 rondas: equipo persistente, rivales automáticos, recompensas, reintento y campeón.
 - Se añade el laboratorio de balance con 20/50/100 simulaciones, winrate y rendimiento por criatura.
 - Se añade el cuarto tipo elemental Eléctrico, Chispín, Voltán y la arena Tormenta.
+- Se amplía el roster con Pira, Nimbo y Zarza (roles Artillera, Sanadora, Controladora).
+- Se añaden eventos vivos de arena: meteoros, tormenta eléctrica y lluvia vital.
+- Se añaden semillas manuales, enlaces de repetición y paso fijo determinista.
 - Se publica el proyecto en GitHub: https://github.com/DanielCB096/Game
 - Se crea este documento para conservar todas las decisiones.
 
