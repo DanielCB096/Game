@@ -1,0 +1,2681 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#060a12">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23060a12'/%3E%3Cpath d='M8 24V8h4l8 10V8h4v16h-4L12 14v10z' fill='%23ffc94c'/%3E%3C/svg%3E">
+<title>UMBRAL — Infiltración táctica</title>
+<style>
+  :root {
+    --bg: #060a12;
+    --panel: #0d1420;
+    --panel-2: #111b2a;
+    --panel-3: #162235;
+    --line: #243247;
+    --line-soft: rgba(140, 170, 210, .14);
+    --text: #e8eef8;
+    --muted: #91a2bb;
+    --faint: #61728a;
+    --accent: #ffc94c;
+    --accent-2: #ffe49b;
+    --cyan: #6ee7ff;
+    --green: #7df0a4;
+    --red: #ff5c7a;
+    --orange: #ff9a4d;
+    --violet: #c9a7ff;
+    --mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+    --font: "Segoe UI", system-ui, -apple-system, sans-serif;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0;
+    color: var(--text);
+    background:
+      radial-gradient(circle at 15% 0%, rgba(255, 201, 76, .08), transparent 34rem),
+      radial-gradient(circle at 92% 100%, rgba(110, 231, 255, .06), transparent 32rem),
+      var(--bg);
+    font-family: var(--font);
+  }
+  button, input { font: inherit; }
+  button { cursor: pointer; }
+  .hidden { display: none !important; }
+  .screen { min-height: 100vh; }
+  .kicker {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .muted { color: var(--muted); }
+
+  /* ---------- menú ---------- */
+  .menu-screen {
+    display: grid;
+    place-items: center;
+    padding: clamp(18px, 4vw, 52px);
+  }
+  .menu-card {
+    width: min(860px, 100%);
+    padding: clamp(24px, 4vw, 48px);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    background:
+      linear-gradient(145deg, rgba(255, 201, 76, .08), transparent 38%),
+      linear-gradient(315deg, rgba(110, 231, 255, .06), transparent 42%),
+      var(--panel);
+    box-shadow: 0 28px 80px rgba(0, 0, 0, .42);
+    position: relative;
+    overflow: hidden;
+  }
+  .menu-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), var(--cyan), transparent);
+    opacity: .8;
+  }
+  .menu-title {
+    margin: 12px 0 8px;
+    font-size: clamp(46px, 10vw, 104px);
+    line-height: .86;
+    letter-spacing: -.06em;
+    font-weight: 900;
+    color: var(--text);
+  }
+  .menu-title span { color: var(--accent); }
+  .menu-lead {
+    max-width: 620px;
+    margin: 18px 0 0;
+    color: var(--muted);
+    line-height: 1.65;
+    font-size: 14px;
+  }
+  .menu-grid {
+    display: grid;
+    grid-template-columns: 1.1fr .9fr;
+    gap: 22px;
+    align-items: end;
+    margin-top: 30px;
+  }
+  .brief {
+    padding: 16px;
+    border: 1px solid var(--line-soft);
+    border-radius: 12px;
+    background: rgba(255,255,255,.02);
+  }
+  .brief b { display: block; color: var(--text); font-size: 12px; margin-bottom: 8px; }
+  .brief ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 12px; line-height: 1.7; }
+  .brief li::marker { color: var(--accent); }
+  .seed-row { display: flex; gap: 8px; align-items: end; }
+  .seed-row label {
+    display: grid;
+    gap: 6px;
+    flex: 1;
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  .seed-row input {
+    width: 100%;
+    padding: 11px 12px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+  .seed-row input:focus { outline: none; border-color: var(--accent); }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--panel-2);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+    transition: border-color .15s ease, background .15s ease, transform .15s ease;
+  }
+  .btn:hover { border-color: #3b506c; background: var(--panel-3); }
+  .btn:active { transform: translateY(1px); }
+  .btn-primary {
+    border-color: transparent;
+    background: linear-gradient(150deg, var(--accent-2), var(--accent));
+    color: #17130a;
+    font-weight: 800;
+    box-shadow: 0 8px 24px rgba(255, 201, 76, .18);
+  }
+  .btn-primary:hover { background: linear-gradient(150deg, #fff0ba, #ffd166); }
+  .btn-ghost { background: transparent; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+  .music-btn {
+    width: 38px;
+    padding: 7px;
+    color: var(--cyan);
+    border-color: rgba(110, 231, 255, .28);
+    font-size: 16px;
+  }
+  .music-btn.off { color: var(--faint); opacity: .6; }
+  .music-toggle { flex: 0 0 auto; color: var(--cyan); border-color: rgba(110, 231, 255, .25); }
+  .music-toggle.off { color: var(--faint); opacity: .7; }
+  .menu-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .menu-actions .btn-primary { grid-column: 1 / -1; min-width: 0; }
+  .menu-foot {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-top: 26px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line-soft);
+    color: var(--faint);
+    font-size: 10px;
+    font-family: var(--mono);
+  }
+  .contracts {
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line-soft);
+  }
+  .contracts-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .contracts-head b {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  .contract-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 9px;
+  }
+  .contract-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+    min-height: 112px;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--panel-2);
+    color: var(--text);
+    text-align: left;
+    transition: border-color .15s ease, background .15s ease;
+  }
+  .contract-card:hover { border-color: #3b506c; background: var(--panel-3); }
+  .contract-card.active {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 8%, var(--panel-2));
+  }
+  .contract-card.done { border-color: rgba(125, 240, 164, .35); }
+  .contract-card.locked { opacity: .45; }
+  .contract-card:disabled { cursor: not-allowed; }
+  .contract-level, .contract-state {
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  .contract-card b { font-size: 11.5px; color: var(--text); }
+  .contract-card small { color: var(--muted); font-size: 9.5px; line-height: 1.35; }
+  .contract-reward {
+    margin-top: auto;
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--accent);
+  }
+  .contract-card.done .contract-state { color: var(--green); }
+  .upgrade-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .upgrade-btn {
+    padding: 5px 8px;
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .upgrade-btn small { color: var(--faint); font-family: var(--mono); font-size: 8px; margin-left: 3px; }
+  .upgrade-btn:disabled { opacity: .4; }
+
+  /* ---------- juego ---------- */
+  .game-screen { padding: 14px clamp(12px, 2vw, 24px) 22px; }
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .brand {
+    font-weight: 900;
+    letter-spacing: -.04em;
+    font-size: 22px;
+  }
+  .brand span { color: var(--accent); }
+  .top-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 8px;
+    border: 1px solid var(--line);
+    border-radius: 99px;
+    background: var(--panel);
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 9.5px;
+  }
+  .chip b { color: var(--text); font-weight: 700; }
+  .top-actions { margin-left: auto; display: flex; gap: 6px; }
+  .top-actions .btn { padding: 7px 10px; font-size: 11px; }
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 330px;
+    gap: 14px;
+    align-items: start;
+  }
+  .stage-wrap {
+    position: relative;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: #05080e;
+    overflow: hidden;
+    box-shadow: 0 18px 50px rgba(0,0,0,.32);
+    aspect-ratio: 23 / 15;
+  }
+  #stage { display: block; width: 100%; height: 100%; }
+  .stage-hint {
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    padding: 5px 8px;
+    border: 1px solid var(--line-soft);
+    border-radius: 7px;
+    background: rgba(5, 8, 14, .78);
+    color: var(--faint);
+    font-size: 9.5px;
+    font-family: var(--mono);
+    pointer-events: none;
+  }
+  .stage-hint b { color: var(--accent); }
+  .tutorial-tip {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 3;
+    max-width: min(560px, 92%);
+    padding: 8px 11px;
+    border: 1px solid rgba(255, 201, 76, .45);
+    border-radius: 8px;
+    background: rgba(5, 8, 14, .88);
+    color: var(--accent-2);
+    font-size: 10.5px;
+    line-height: 1.4;
+    text-align: center;
+    pointer-events: none;
+    box-shadow: 0 8px 20px rgba(0,0,0,.25);
+  }
+  .side { display: grid; gap: 10px; }
+  .panel {
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--panel);
+  }
+  .panel h2 {
+    margin: 0 0 9px;
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: var(--faint);
+    font-weight: 600;
+  }
+  .objective-text { margin: 0; font-size: 12px; line-height: 1.55; color: var(--text); }
+  .objective-text b { color: var(--accent); }
+  .meter {
+    height: 8px;
+    margin: 10px 0 6px;
+    border-radius: 99px;
+    background: var(--panel-3);
+    overflow: hidden;
+  }
+  .meter i {
+    display: block;
+    height: 100%;
+    width: 0;
+    border-radius: inherit;
+    background: var(--green);
+    transition: width .18s ease, background .18s ease;
+  }
+  .status-line { margin: 0; font-size: 10.5px; color: var(--muted); }
+  .status-line b { color: var(--text); }
+  .tool-grid { display: grid; gap: 6px; }
+  .tool-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 9px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--panel-2);
+    color: var(--text);
+    text-align: left;
+    font-size: 11px;
+  }
+  .tool-btn:hover { border-color: #3b506c; }
+  .tool-btn.active { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(255,201,76,.25) inset; }
+  .tool-btn:disabled { opacity: .4; cursor: not-allowed; }
+  .tool-btn small { color: var(--faint); font-family: var(--mono); font-size: 8px; }
+  .tool-btn b { color: var(--accent); }
+  .log-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 5px;
+    max-height: 160px;
+    overflow: auto;
+  }
+  .log-list li {
+    display: grid;
+    grid-template-columns: 34px 1fr;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 10px;
+    line-height: 1.4;
+  }
+  .log-list .lt { color: var(--faint); font-family: var(--mono); font-size: 8px; padding-top: 1px; }
+  .log-list .alert { color: var(--red); }
+  .log-list .good { color: var(--green); }
+  .log-list .tool { color: var(--cyan); }
+  .mobile-controls {
+    display: none;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px;
+    margin-top: 10px;
+  }
+  .mobile-controls button { padding: 11px 6px; font-size: 12px; }
+  .dpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; grid-column: span 2; }
+  .dpad button { min-height: 38px; }
+  .dpad .up { grid-column: 2; grid-row: 1; }
+  .dpad .left { grid-column: 1; grid-row: 2; }
+  .dpad .down { grid-column: 2; grid-row: 2; }
+  .dpad .right { grid-column: 3; grid-row: 2; }
+
+  /* ---------- resultado ---------- */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: grid;
+    place-items: center;
+    padding: 18px;
+    background: rgba(2, 5, 10, .78);
+    backdrop-filter: blur(6px);
+  }
+  .result-card {
+    width: min(650px, 100%);
+    padding: 28px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background:
+      linear-gradient(150deg, rgba(255, 201, 76, .08), transparent 38%),
+      var(--panel);
+    box-shadow: 0 30px 90px rgba(0,0,0,.5);
+    text-align: center;
+  }
+  .result-card h2 {
+    margin: 8px 0 10px;
+    font-size: clamp(30px, 6vw, 54px);
+    line-height: .95;
+    letter-spacing: -.05em;
+  }
+  .result-card p { color: var(--muted); line-height: 1.55; font-size: 13px; }
+  .result-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 18px 0;
+  }
+  .result-stat {
+    padding: 10px 8px;
+    border: 1px solid var(--line-soft);
+    border-radius: 9px;
+    background: rgba(255,255,255,.02);
+  }
+  .result-stat b { display: block; color: var(--accent); font-size: 18px; }
+  .result-stat small { color: var(--faint); font-family: var(--mono); font-size: 8px; text-transform: uppercase; letter-spacing: .1em; }
+  .result-actions { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    .side { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .side .panel:last-child { grid-column: 1 / -1; }
+    .mobile-controls { display: grid; }
+    .stage-hint { display: none; }
+  }
+  @media (max-width: 620px) {
+    .menu-grid { grid-template-columns: 1fr; }
+    .contract-list { grid-template-columns: 1fr; }
+    .side { grid-template-columns: 1fr; }
+    .top-actions {
+      width: 100%;
+      margin-left: 0;
+      display: grid;
+      grid-template-columns: 38px 1fr 1fr 1fr;
+    }
+    .top-actions .btn { width: 100%; padding: 7px 4px; }
+    .top-actions .music-btn { flex: 0 0 38px; }
+    .mobile-controls { grid-template-columns: 1fr 1fr; }
+    .dpad { grid-column: span 2; }
+    .result-stats { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<main>
+  <section id="menuScreen" class="screen menu-screen">
+    <div class="menu-card">
+      <div class="kicker">UMBRAL · infiltración táctica</div>
+      <h1 class="menu-title">Entra.<br><span>No te vean.</span></h1>
+      <p class="menu-lead">Contratos con guardias, centinelas, perros y cámaras en instalaciones generadas. Muévete por turnos, usa el ruido y llega a la extracción con los datos. Sin combate: si te detectan, se acabó.</p>
+
+      <div class="menu-grid">
+        <div class="brief">
+          <b>Contrato de infiltración</b>
+          <ul>
+            <li>Mapa procedural con semilla reproducible.</li>
+            <li>Guardias deterministas, conos de visión y alarmas.</li>
+            <li>Distractor, EMP y modo agachado.</li>
+            <li>Objetivo: copiar los datos y alcanzar la salida.</li>
+          </ul>
+        </div>
+        <div>
+          <div class="seed-row">
+            <label for="seedInput">Semilla de la instalación
+              <input id="seedInput" inputmode="numeric" maxlength="10" autocomplete="off" spellcheck="false">
+            </label>
+            <button class="btn" id="seedRandom" title="Generar semilla" aria-label="Generar semilla">🎲</button>
+          </div>
+          <div class="menu-actions">
+            <button class="btn btn-primary" id="btnStart">Comenzar contrato</button>
+            <button class="btn" id="btnTutorial">Tutorial</button>
+            <button class="btn music-toggle" id="musicMenu" aria-label="Activar o desactivar música">♪ Música</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="contracts">
+        <div class="contracts-head">
+          <b>Contratos</b>
+          <span id="profileLine">🪙 0 créditos · 0/3 contratos</span>
+        </div>
+        <div class="contract-list" id="contractList"></div>
+        <div class="upgrade-row" id="upgradeRow"></div>
+      </div>
+
+      <div class="menu-foot">
+        <span>WASD / flechas: mover</span>
+        <span>Shift: agacharse</span>
+        <span>Espacio: esperar</span>
+        <span>F: interactuar</span>
+        <span>Q: distractor</span>
+        <span>E: EMP</span>
+        <span>M: música</span>
+        <span>R: reiniciar</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="gameScreen" class="screen game-screen hidden">
+    <div class="topbar">
+      <div class="brand">UMB<span>R</span>AL</div>
+      <div class="top-chips">
+        <span class="chip">Turno <b id="turnChip">0</b></span>
+        <span class="chip">Semilla <b id="seedChip">—</b></span>
+        <span class="chip" id="crouchChip">De pie</span>
+        <span class="chip" id="cameraChip">Cámara activa</span>
+      </div>
+      <div class="top-actions">
+        <button class="btn music-btn" id="musicGame" title="Activar o desactivar música" aria-label="Activar o desactivar música">♪</button>
+        <button class="btn" id="btnRestart" title="Reintentar la misma semilla">↻ Reintentar</button>
+        <button class="btn" id="btnNew" title="Generar otra instalación">Nueva</button>
+        <button class="btn" id="btnMenu">Menú</button>
+      </div>
+    </div>
+
+    <div class="layout">
+      <div class="stage-wrap" id="stageWrap">
+        <canvas id="stage" aria-label="Instalación de infiltración"></canvas>
+        <div class="stage-hint" id="stageHint"><b>WASD</b> mover · <b>Shift</b> agacharse · <b>F</b> interactuar · <b>Q</b> distractor · <b>E</b> EMP</div>
+        <div class="tutorial-tip hidden" id="tutorialTip"></div>
+      </div>
+
+      <aside class="side">
+        <section class="panel">
+          <h2>Objetivo</h2>
+          <p class="objective-text" id="objectiveText">Copia los datos del terminal y llega a la extracción.</p>
+          <div class="meter"><i id="objectiveMeter"></i></div>
+          <p class="status-line" id="objectiveStatus">Datos pendientes</p>
+        </section>
+
+        <section class="panel">
+          <h2>Detección</h2>
+          <div class="meter"><i id="detectionBar"></i></div>
+          <p class="status-line" id="detectionText">Oculto</p>
+          <p class="status-line" id="guardStatus">Guardias en patrulla</p>
+        </section>
+
+        <section class="panel">
+          <h2>Herramientas</h2>
+          <div class="tool-grid">
+            <button class="tool-btn" id="toolDistract" data-act="distract">
+              <span>Q · Distractor <small>ruido a distancia</small></span><b id="distractCount">2</b>
+            </button>
+            <button class="tool-btn" id="toolEmp" data-act="emp">
+              <span>E · EMP <small>apaga cámaras 3 turnos</small></span><b id="empCount">1</b>
+            </button>
+          </div>
+          <p class="status-line" style="margin-top:8px">Agachado reduces el ruido de tus pasos. La cámara no perdona.</p>
+        </section>
+
+        <section class="panel">
+          <h2>Registro</h2>
+          <ol class="log-list" id="logList"></ol>
+        </section>
+      </aside>
+    </div>
+
+    <div class="mobile-controls" aria-label="Controles táctiles">
+      <div class="dpad">
+        <button class="btn up" data-act="up" aria-label="Mover arriba">↑</button>
+        <button class="btn left" data-act="left" aria-label="Mover izquierda">←</button>
+        <button class="btn down" data-act="down" aria-label="Mover abajo">↓</button>
+        <button class="btn right" data-act="right" aria-label="Mover derecha">→</button>
+      </div>
+      <button class="btn" data-act="wait">Esperar</button>
+      <button class="btn" data-act="crouch">Agacharse</button>
+      <button class="btn" data-act="interact">Interactuar</button>
+      <button class="btn" data-act="distract">Distractor</button>
+      <button class="btn" data-act="emp">EMP</button>
+    </div>
+  </section>
+</main>
+
+<div id="resultOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+  <div class="result-card">
+    <div class="kicker" id="resultKicker">Fin de la infiltración</div>
+    <h2 id="resultTitle">Detectado</h2>
+    <p id="resultSub"></p>
+    <div class="result-stats" id="resultStats"></div>
+    <div class="result-actions">
+      <button class="btn btn-primary" id="resRetry">Reintentar semilla</button>
+      <button class="btn hidden" id="resNext">Siguiente contrato</button>
+      <button class="btn" id="resNew">Nueva instalación</button>
+      <button class="btn" id="resMenu">Menú</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const CONFIG = {
+    cols: 23,
+    rows: 15,
+    guardRange: 5.2,
+    guardHalf: 0.54,
+    cameraRange: 6.2,
+    cameraHalf: 0.62,
+    guardDetect: 19,
+    cameraDetect: 10,
+    detectDecay: 8,
+    visionRays: 21,
+    noiseWalk: 3,
+    noiseCrouch: 1,
+    noiseDistract: 7,
+    empTurns: 3,
+    maxTurns: 90,
+    tools: { distract: 2, emp: 1 },
+  };
+
+  const DIRS = {
+    up: { x: 0, y: -1 },
+    down: { x: 0, y: 1 },
+    left: { x: -1, y: 0 },
+    right: { x: 1, y: 0 },
+  };
+
+  const CONTRACTS = [
+    {
+      id: "oficina",
+      name: "Oficina administrativa",
+      tag: "Nivel 1 · iniciación",
+      reward: 12,
+      guards: 2,
+      cameras: 1,
+      guardTypes: ["patrol", "sentinel"],
+      detectionMult: 1,
+      tools: { distract: 2, emp: 1 },
+    },
+    {
+      id: "centro",
+      name: "Centro de datos",
+      tag: "Nivel 2 · vigilancia",
+      reward: 22,
+      guards: 3,
+      cameras: 1,
+      guardTypes: ["patrol", "hound", "sentinel"],
+      detectionMult: 1.15,
+      tools: { distract: 2, emp: 1 },
+    },
+    {
+      id: "torre",
+      name: "Torre de seguridad",
+      tag: "Nivel 3 · alto riesgo",
+      reward: 36,
+      guards: 3,
+      cameras: 2,
+      guardTypes: ["sentinel", "hound", "patrol"],
+      detectionMult: 1.3,
+      tools: { distract: 2, emp: 1 },
+    },
+  ];
+
+  const TUTORIAL_CONTRACT = {
+    id: "tutorial",
+    name: "Tutorial de infiltración",
+    tag: "Aprende el bucle",
+    reward: 0,
+    guards: 1,
+    cameras: 0,
+    guardTypes: ["patrol"],
+    detectionMult: 0.8,
+    tools: { distract: 1, emp: 1 },
+    tutorial: true,
+  };
+
+  const TUTORIAL_HINTS = [
+    "Paso 1/4 · Muévete con WASD o los botones.",
+    "Paso 2/4 · Pulsa Shift o Agacharse para reducir el ruido.",
+    "Paso 3/4 · Pulsa Q y elige una celda para lanzar el distractor.",
+    "Paso 4/4 · Llega a DATOS, pulsa F y escapa por SALIDA.",
+    "Datos copiados. Llega a SALIDA y pulsa F.",
+  ];
+
+  const PROFILE_KEY = "umbral.profile.v1";
+
+  const UPGRADES = {
+    distract: { label: "+1 distractor", base: 20, step: 14, max: 2 },
+    emp: { label: "+1 EMP", base: 28, step: 16, max: 2 },
+  };
+
+  const app = {
+    screen: "menu",
+    game: null,
+    view: null,
+    lastSeed: null,
+    lastContract: null,
+    contractId: "oficina",
+    profile: { credits: 0, completed: [], best: {}, tutorialDone: false, upgrades: { distract: 0, emp: 0 } },
+    time: 0,
+    musicEnabled: true,
+  };
+
+  const MUSIC_KEY = "umbral.music";
+  const music = {
+    ctx: null,
+    master: null,
+    delay: null,
+    timer: null,
+    playing: false,
+    nextTime: 0,
+    step: 0,
+  };
+
+  const MUSIC_CHORDS = [
+    [146.83, 174.61, 220.00], // Dm
+    [116.54, 146.83, 174.61], // Bb
+    [98.00, 116.54, 146.83],  // Gm
+    [110.00, 138.59, 164.81], // A
+  ];
+
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0;
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function randInt(rng, min, max) {
+    return min + Math.floor(rng() * (max - min + 1));
+  }
+  function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+  function cellKey(x, y) { return x + "," + y; }
+  function distance(x1, y1, x2, y2) { return Math.hypot(x2 - x1, y2 - y1); }
+  function randomSeed() { return (Math.floor(Math.random() * 900000) + 100000) >>> 0; }
+  function esc(text) {
+    return String(text).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  /* ---------- generación ---------- */
+  function carveRect(tiles, x, y, w, h) {
+    for (let yy = y; yy < y + h; yy++) {
+      for (let xx = x; xx < x + w; xx++) {
+        if (tiles[yy] && tiles[yy][xx] !== undefined) tiles[yy][xx] = 1;
+      }
+    }
+  }
+
+  function carveHoriz(tiles, x1, x2, y) {
+    for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) {
+      if (tiles[y] && tiles[y][x] !== undefined) tiles[y][x] = 1;
+    }
+  }
+
+  function carveVert(tiles, y1, y2, x) {
+    for (let y = Math.min(y1, y2); y <= Math.max(y1, y2); y++) {
+      if (tiles[y] && tiles[y][x] !== undefined) tiles[y][x] = 1;
+    }
+  }
+
+  function carveCorridor(tiles, a, b) {
+    carveHoriz(tiles, a.cx, b.cx, a.cy);
+    carveVert(tiles, a.cy, b.cy, b.cx);
+  }
+
+  function roomOf(rooms, x, y) {
+    for (const room of rooms) {
+      if (x >= room.x && x < room.x + room.w && y >= room.y && y < room.y + room.h) return room;
+    }
+    return null;
+  }
+
+  function bfsDistances(tiles, w, h, start) {
+    const dist = Array.from({ length: h }, () => Array(w).fill(-1));
+    const queue = [[start.x, start.y]];
+    dist[start.y][start.x] = 0;
+    for (let head = 0; head < queue.length; head++) {
+      const [x, y] = queue[head];
+      const d = dist[y][x] + 1;
+      for (const dir of Object.values(DIRS)) {
+        const nx = x + dir.x;
+        const ny = y + dir.y;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        if (tiles[ny][nx] === 0 || dist[ny][nx] >= 0) continue;
+        dist[ny][nx] = d;
+        queue.push([nx, ny]);
+      }
+    }
+    return dist;
+  }
+
+  function hasLineOfSight(tiles, w, h, x0, y0, x1, y1) {
+    if (x0 === x1 && y0 === y1) return true;
+    let x = x0;
+    let y = y0;
+    const dx = Math.abs(x1 - x0);
+    const sx = x0 < x1 ? 1 : -1;
+    const dy = -Math.abs(y1 - y0);
+    const sy = y0 < y1 ? 1 : -1;
+    let err = dx + dy;
+    let guard = 0;
+    while (guard++ < 200) {
+      if (x === x1 && y === y1) return true;
+      if (!(x === x0 && y === y0)) {
+        if (x < 0 || y < 0 || x >= w || y >= h) return false;
+        if (tiles[y][x] === 0) return false;
+      }
+      const e2 = 2 * err;
+      if (e2 >= dy) { err += dy; x += sx; }
+      if (e2 <= dx) { err += dx; y += sy; }
+    }
+    return false;
+  }
+
+  function pointInCone(tiles, w, h, ox, oy, angle, range, half, tx, ty) {
+    const dx = tx - ox;
+    const dy = ty - oy;
+    const d = Math.hypot(dx, dy);
+    if (d > range) return false;
+    if (d < 0.05) return true;
+    const diff = Math.atan2(Math.sin(Math.atan2(dy, dx) - angle), Math.cos(Math.atan2(dy, dx) - angle));
+    if (Math.abs(diff) > half) return false;
+    return hasLineOfSight(tiles, w, h, ox, oy, tx, ty);
+  }
+
+  function castRay(tiles, w, h, ox, oy, angle, range) {
+    let last = { x: ox, y: oy };
+    for (let d = 0.12; d <= range; d += 0.07) {
+      const x = ox + Math.cos(angle) * d;
+      const y = oy + Math.sin(angle) * d;
+      const cx = Math.floor(x);
+      const cy = Math.floor(y);
+      if (cx < 0 || cy < 0 || cx >= w || cy >= h || tiles[cy][cx] === 0) break;
+      last = { x, y };
+    }
+    return last;
+  }
+
+  function generateMap(seed, options) {
+    const opts = options || {};
+    const wantGuards = clamp(opts.guards == null ? 2 : opts.guards, 0, 4);
+    const wantCameras = clamp(opts.cameras == null ? 1 : opts.cameras, 0, 3);
+    const guardTypes = Array.isArray(opts.guardTypes) && opts.guardTypes.length
+      ? opts.guardTypes
+      : ["patrol", "sentinel", "hound"];
+    const rng = mulberry32(seed ^ 0x9e3779b9);
+    const w = CONFIG.cols;
+    const h = CONFIG.rows;
+    const tiles = Array.from({ length: h }, () => Array(w).fill(0));
+    const leaves = [];
+
+    function splitNode(x, y, width, height, depth) {
+      if (depth <= 0 || (width < 9 && height < 9)) {
+        leaves.push({ x, y, w: width, h: height });
+        return;
+      }
+      let horizontal;
+      if (width > height * 1.22) horizontal = false;
+      else if (height > width * 1.22) horizontal = true;
+      else horizontal = rng() < 0.5;
+      if (horizontal) {
+        if (height < 9) { leaves.push({ x, y, w: width, h: height }); return; }
+        const cut = randInt(rng, 4, height - 4);
+        splitNode(x, y, width, cut, depth - 1);
+        splitNode(x, y + cut, width, height - cut, depth - 1);
+      } else {
+        if (width < 9) { leaves.push({ x, y, w: width, h: height }); return; }
+        const cut = randInt(rng, 4, width - 4);
+        splitNode(x, y, cut, height, depth - 1);
+        splitNode(x + cut, y, width - cut, height, depth - 1);
+      }
+    }
+
+    splitNode(1, 1, w - 2, h - 2, 3);
+    const rooms = [];
+    for (const leaf of leaves) {
+      const maxW = Math.min(7, leaf.w - 2);
+      const maxH = Math.min(5, leaf.h - 2);
+      if (maxW < 3 || maxH < 3) continue;
+      const rw = randInt(rng, 3, maxW);
+      const rh = randInt(rng, 3, maxH);
+      const rx = leaf.x + randInt(rng, 1, Math.max(1, leaf.w - rw - 1));
+      const ry = leaf.y + randInt(rng, 1, Math.max(1, leaf.h - rh - 1));
+      carveRect(tiles, rx, ry, rw, rh);
+      rooms.push({ x: rx, y: ry, w: rw, h: rh, cx: rx + Math.floor(rw / 2), cy: ry + Math.floor(rh / 2) });
+    }
+
+    if (rooms.length < 4) {
+      for (const row of tiles) row.fill(0);
+      rooms.length = 0;
+      const fallback = [
+        [2, 2, 5, 4], [9, 2, 5, 4], [16, 2, 4, 4],
+        [2, 8, 5, 4], [9, 8, 5, 4], [16, 8, 4, 4],
+      ];
+      for (const [x, y, rw, rh] of fallback) {
+        carveRect(tiles, x, y, rw, rh);
+        rooms.push({ x, y, w: rw, h: rh, cx: x + Math.floor(rw / 2), cy: y + Math.floor(rh / 2) });
+      }
+    }
+
+    const order = rooms.slice().sort((a, b) => (a.cx + a.cy) - (b.cx + b.cy));
+    for (let i = 1; i < order.length; i++) {
+      carveCorridor(tiles, order[i - 1], order[i]);
+    }
+
+    const startRoom = rooms[0];
+    const start = { x: startRoom.cx, y: startRoom.cy };
+    const dist = bfsDistances(tiles, w, h, start);
+    let objectiveRoom = null;
+    let best = -1;
+    for (const room of rooms) {
+      if (room === startRoom) continue;
+      const d = dist[room.cy][room.cx];
+      if (d > best) { best = d; objectiveRoom = room; }
+    }
+    if (!objectiveRoom) objectiveRoom = rooms[1] || startRoom;
+    const objective = { x: objectiveRoom.cx, y: objectiveRoom.cy };
+
+    const dist2 = bfsDistances(tiles, w, h, objective);
+    let exitRoom = null;
+    let best2 = -1;
+    for (const room of rooms) {
+      if (room === objectiveRoom || room === startRoom) continue;
+      const d = dist2[room.cy][room.cx];
+      if (d > best2) { best2 = d; exitRoom = room; }
+    }
+    if (!exitRoom) exitRoom = rooms.find(r => r !== objectiveRoom && r !== startRoom) || rooms[0];
+    const exit = { x: exitRoom.cx, y: exitRoom.cy };
+
+    const guardSpecs = [];
+    const usedGuardCells = new Set([cellKey(start.x, start.y), cellKey(objective.x, objective.y), cellKey(exit.x, exit.y)]);
+    for (const room of rooms) {
+      if (room === startRoom || room === objectiveRoom || room === exitRoom) continue;
+      let a = { x: room.x + 1, y: room.y + 1 };
+      let b = { x: room.x + room.w - 1, y: room.y + room.h - 1 };
+      if (!tiles[a.y] || tiles[a.y][a.x] === 0) a = { x: room.cx, y: room.cy };
+      if (!tiles[b.y] || tiles[b.y][b.x] === 0) b = { x: room.cx, y: room.cy };
+      if (a.x === b.x && a.y === b.y) b = { x: room.x + room.w - 1, y: room.y + 1 };
+      if (usedGuardCells.has(cellKey(a.x, a.y))) continue;
+      guardSpecs.push({ a, b });
+      usedGuardCells.add(cellKey(a.x, a.y));
+      usedGuardCells.add(cellKey(b.x, b.y));
+      if (guardSpecs.length >= wantGuards) break;
+    }
+    if (guardSpecs.length < wantGuards) {
+      const candidates = [];
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          if (tiles[y][x] === 0) continue;
+          if (usedGuardCells.has(cellKey(x, y))) continue;
+          const room = roomOf(rooms, x, y);
+          if (room === startRoom || room === objectiveRoom || room === exitRoom) continue;
+          if (distance(x, y, start.x, start.y) < 5) continue;
+          candidates.push({ x, y, d: distance(x, y, start.x, start.y) });
+        }
+      }
+      candidates.sort((a, b) => b.d - a.d);
+      for (const cand of candidates) {
+        if (guardSpecs.length >= wantGuards) break;
+        if (usedGuardCells.has(cellKey(cand.x, cand.y))) continue;
+        let b = null;
+        for (const dir of Object.values(DIRS)) {
+          const nx = cand.x + dir.x;
+          const ny = cand.y + dir.y;
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          if (tiles[ny][nx] === 0) continue;
+          if (usedGuardCells.has(cellKey(nx, ny))) continue;
+          b = { x: nx, y: ny };
+          break;
+        }
+        const a = { x: cand.x, y: cand.y };
+        guardSpecs.push({ a, b: b || a });
+        usedGuardCells.add(cellKey(a.x, a.y));
+        if (b) usedGuardCells.add(cellKey(b.x, b.y));
+      }
+    }
+    const guards = guardSpecs.slice(0, wantGuards).map((spec, i) => {
+      const a = spec.a;
+      const b = spec.b;
+      const type = guardTypes[i % guardTypes.length] || "patrol";
+      const stats = type === "hound"
+        ? { range: 3.6, half: 0.5, detect: 16, speed: 2 }
+        : type === "sentinel"
+          ? { range: 5.0, half: 0.62, detect: 17, speed: 0 }
+          : { range: CONFIG.guardRange, half: CONFIG.guardHalf, detect: 19, speed: 1 };
+      const dir = Math.atan2(b.y - a.y, b.x - a.x);
+      return {
+        id: "g" + i,
+        type,
+        x: a.x, y: a.y,
+        dir,
+        range: stats.range,
+        half: stats.half,
+        detect: stats.detect,
+        speed: stats.speed,
+        scanBase: dir,
+        phase: rng() * Math.PI * 2,
+        waypoints: [a, b],
+        wp: 1,
+        state: "patrol",
+        stateTurns: 0,
+        wait: 0,
+        target: null,
+        lastSeen: null,
+        alert: 0,
+      };
+    });
+
+    const cameraCells = new Set();
+    const cameras = [];
+    if (wantCameras > 0) {
+      const roomOrder = [objectiveRoom, exitRoom].concat(rooms.filter(r => r !== objectiveRoom && r !== exitRoom && r !== startRoom))
+        .filter((room, index, list) => list.indexOf(room) === index);
+      const roomSpots = [];
+      for (const room of roomOrder) {
+        const points = [];
+        for (let y = room.y; y < room.y + room.h; y++) {
+          for (let x = room.x; x < room.x + room.w; x++) {
+            if (tiles[y][x] !== 1) continue;
+            if (x === start.x && y === start.y) continue;
+            if (x === objective.x && y === objective.y) continue;
+            if (x === exit.x && y === exit.y) continue;
+            if (usedGuardCells.has(cellKey(x, y))) continue;
+            points.push({ x, y, score: Math.hypot(x - room.cx, y - room.cy) });
+          }
+        }
+        points.sort((a, b) => b.score - a.score || a.y - b.y || a.x - b.x);
+        if (points.length) roomSpots.push({ room, points });
+      }
+      const spots = [];
+      for (let round = 0; round < 12 && spots.length < wantCameras; round++) {
+        for (const entry of roomSpots) {
+          if (spots.length >= wantCameras) break;
+          const point = entry.points[round];
+          if (!point) continue;
+          if (cameraCells.has(cellKey(point.x, point.y))) continue;
+          cameraCells.add(cellKey(point.x, point.y));
+          spots.push({ x: point.x, y: point.y, room: entry.room });
+        }
+      }
+      for (let i = 0; i < wantCameras && i < spots.length; i++) {
+        const spot = spots[i];
+        const angle = Math.atan2(spot.room.cy - spot.y, spot.room.cx - spot.x);
+        cameras.push({
+          id: "cam" + i,
+          x: spot.x,
+          y: spot.y,
+          baseAngle: angle,
+          angle,
+          range: CONFIG.cameraRange,
+          half: CONFIG.cameraHalf,
+          disabled: 0,
+        });
+      }
+    }
+
+    return {
+      seed,
+      w, h,
+      tiles,
+      rooms,
+      start,
+      objective,
+      exit,
+      guards,
+      cameras,
+    };
+  }
+
+  /* ---------- estado y reglas ---------- */
+  function createGame(seed, contract, options) {
+    const c = contract || CONTRACTS[0];
+    const opts = options || {};
+    const upgrades = opts.upgrades || { distract: 0, emp: 0 };
+    const map = generateMap(seed >>> 0, {
+      guards: c.guards,
+      cameras: c.cameras,
+      guardTypes: c.guardTypes,
+    });
+    const game = {
+      seed: seed >>> 0,
+      contract: c,
+      contractId: c.id,
+      detectionMult: c.detectionMult || 1,
+      tutorial: !!(opts.tutorial || c.tutorial),
+      tutorialStep: 0,
+      rewarded: false,
+      creditReward: 0,
+      map,
+      player: { x: map.start.x, y: map.start.y, angle: -Math.PI / 2 },
+      turn: 0,
+      detection: 0,
+      stolen: false,
+      crouch: false,
+      tools: {
+        distract: (c.tools ? c.tools.distract : CONFIG.tools.distract) + (upgrades.distract || 0),
+        emp: (c.tools ? c.tools.emp : CONFIG.tools.emp) + (upgrades.emp || 0),
+      },
+      toolMode: null,
+      hover: null,
+      over: false,
+      won: false,
+      reason: "",
+      log: [],
+      noiseFx: [],
+      seenTurns: 0,
+    };
+    addLog(game, "Infiltración iniciada. Semilla " + game.seed + ".", "good");
+    if (game.tutorial) addLog(game, "Tutorial: sigue las indicaciones en pantalla.", "tool");
+    else addLog(game, "Contrato: " + c.name + " · " + c.tag + ".", "");
+    addLog(game, "Terminal y extracción marcados en el mapa.", "");
+    return game;
+  }
+
+  function setTutorialStep(game, step) {
+    if (!game || !game.tutorial) return;
+    if (step > game.tutorialStep) {
+      game.tutorialStep = step;
+      syncHud();
+    }
+  }
+
+  function addLog(game, text, cls) {
+    game.log.push({ turn: game.turn, text, cls: cls || "" });
+    if (game.log.length > 80) game.log.shift();
+  }
+
+  function tileAt(game, x, y) {
+    if (!game || x < 0 || y < 0 || x >= game.map.w || y >= game.map.h) return 0;
+    return game.map.tiles[y][x];
+  }
+
+  function isWalkable(game, x, y) {
+    return tileAt(game, x, y) !== 0;
+  }
+
+  function guardAt(game, x, y) {
+    return game.map.guards.find(g => g.x === x && g.y === y) || null;
+  }
+
+  function cameraAt(game, x, y) {
+    return game.map.cameras.find(c => c.x === x && c.y === y) || null;
+  }
+
+  function playerCanEnter(game, x, y) {
+    if (!isWalkable(game, x, y)) return false;
+    if (guardAt(game, x, y)) return false;
+    if (cameraAt(game, x, y)) return false;
+    return true;
+  }
+
+  function guardSees(game, guard) {
+    return pointInCone(
+      game.map.tiles, game.map.w, game.map.h,
+      guard.x, guard.y, guard.dir, guard.range || CONFIG.guardRange, guard.half || CONFIG.guardHalf,
+      game.player.x, game.player.y
+    );
+  }
+
+  function cameraSees(game, camera) {
+    if (camera.disabled > 0) return false;
+    return pointInCone(
+      game.map.tiles, game.map.w, game.map.h,
+      camera.x, camera.y, camera.angle, camera.range, camera.half,
+      game.player.x, game.player.y
+    );
+  }
+
+  function bfsStep(tiles, w, h, sx, sy, tx, ty, blocked) {
+    if (sx === tx && sy === ty) return null;
+    const key = (x, y) => x + "," + y;
+    const startKey = key(sx, sy);
+    const queue = [[sx, sy]];
+    const prev = new Map();
+    prev.set(startKey, null);
+    for (let head = 0; head < queue.length; head++) {
+      const [x, y] = queue[head];
+      for (const dir of Object.values(DIRS)) {
+        const nx = x + dir.x;
+        const ny = y + dir.y;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        if (tiles[ny][nx] === 0) continue;
+        const nk = key(nx, ny);
+        if (prev.has(nk)) continue;
+        if (blocked && blocked.has(nk) && !(nx === tx && ny === ty)) continue;
+        prev.set(nk, { x, y });
+        if (nx === tx && ny === ty) {
+          let cur = { x: nx, y: ny };
+          while (true) {
+            const parent = prev.get(key(cur.x, cur.y));
+            if (!parent || (parent.x === sx && parent.y === sy)) return cur;
+            cur = parent;
+          }
+        }
+        queue.push([nx, ny]);
+      }
+    }
+    return null;
+  }
+
+  function makeNoise(game, x, y, radius) {
+    game.noiseFx.push({ x: x + 0.5, y: y + 0.5, max: radius, born: performance.now() });
+    for (const guard of game.map.guards) {
+      if (guard.state === "chase") continue;
+      const hearing = guard.type === "hound" ? radius + 2 : radius;
+      if (distance(guard.x, guard.y, x, y) <= hearing + 0.35) {
+        guard.state = "investigate";
+        guard.target = { x, y };
+        guard.wait = 0;
+        if (guard.type === "sentinel") guard.scanBase = Math.atan2(y - guard.y, x - guard.x);
+      }
+    }
+  }
+
+  function updateGuards(game) {
+    for (const guard of game.map.guards) {
+      const sees = guardSees(game, guard);
+      if (sees) {
+        guard.state = "chase";
+        guard.lastSeen = { x: game.player.x, y: game.player.y };
+        guard.alert = 3;
+        guard.wait = 0;
+        if (guard.type === "sentinel") guard.scanBase = Math.atan2(game.player.y - guard.y, game.player.x - guard.x);
+      } else if (guard.state === "chase") {
+        guard.alert = Math.max(0, guard.alert - 1);
+        if (guard.alert <= 0) {
+          guard.state = "investigate";
+          guard.target = guard.lastSeen ? { ...guard.lastSeen } : null;
+          guard.wait = 0;
+          if (guard.type === "sentinel" && guard.target) {
+            guard.scanBase = Math.atan2(guard.target.y - guard.y, guard.target.x - guard.x);
+          }
+        }
+      }
+      moveGuard(game, guard);
+    }
+  }
+
+  function moveGuard(game, guard) {
+    if (guard.type === "sentinel") {
+      if (guard.state === "chase" && guard.lastSeen) {
+        guard.scanBase = Math.atan2(guard.lastSeen.y - guard.y, guard.lastSeen.x - guard.x);
+        guard.dir = guard.scanBase;
+      } else if (guard.state === "investigate" && guard.target) {
+        guard.scanBase = Math.atan2(guard.target.y - guard.y, guard.target.x - guard.x);
+        guard.dir = guard.scanBase;
+        guard.wait += 1;
+        if (guard.wait >= 2) {
+          guard.state = "patrol";
+          guard.target = null;
+          guard.wait = 0;
+        }
+      } else {
+        guard.dir = guard.scanBase + Math.sin((game.turn + guard.phase) * 0.55) * 0.85;
+      }
+      return;
+    }
+    let target = null;
+    if (guard.state === "patrol") {
+      target = guard.waypoints[guard.wp];
+    } else if (guard.state === "investigate") {
+      target = guard.target;
+    } else if (guard.state === "chase") {
+      target = guard.lastSeen || { x: game.player.x, y: game.player.y };
+    }
+    if (!target) return;
+    if (guard.x === target.x && guard.y === target.y) {
+      if (guard.state === "patrol") {
+        guard.wait += 1;
+        if (guard.wait >= 1) {
+          guard.wp = (guard.wp + 1) % guard.waypoints.length;
+          guard.wait = 0;
+        }
+      } else if (guard.state === "investigate") {
+        guard.wait += 1;
+        if (guard.wait >= 1) {
+          guard.state = "patrol";
+          guard.target = null;
+          guard.wait = 0;
+        }
+      } else if (guard.state === "chase") {
+        guard.state = "investigate";
+        guard.target = guard.lastSeen ? { ...guard.lastSeen } : null;
+        guard.wait = 0;
+      }
+      return;
+    }
+    const blocked = new Set();
+    for (const other of game.map.guards) {
+      if (other !== guard) blocked.add(other.x + "," + other.y);
+    }
+    const steps = guard.type === "hound" ? 2 : 1;
+    for (let i = 0; i < steps; i++) {
+      target = guard.state === "patrol" ? guard.waypoints[guard.wp]
+        : guard.state === "investigate" ? guard.target
+          : (guard.lastSeen || { x: game.player.x, y: game.player.y });
+      if (!target) return;
+      if (guard.x === target.x && guard.y === target.y) break;
+      const step = bfsStep(game.map.tiles, game.map.w, game.map.h, guard.x, guard.y, target.x, target.y, blocked);
+      if (!step) break;
+      guard.dir = Math.atan2(step.y - guard.y, step.x - guard.x);
+      guard.x = step.x;
+      guard.y = step.y;
+      guard.stateTurns += 1;
+      if (guard.x === target.x && guard.y === target.y) break;
+    }
+  }
+
+  function updateCameras(game) {
+    for (const camera of game.map.cameras) {
+      if (camera.disabled <= 0) {
+        camera.angle = camera.baseAngle + Math.sin((game.turn + 0.4) * 0.72) * 0.82;
+      }
+    }
+  }
+
+  function computeDetection(game) {
+    let guardGain = 0;
+    let seenByCamera = false;
+    for (const guard of game.map.guards) {
+      if (guardSees(game, guard)) guardGain = Math.max(guardGain, guard.detect || CONFIG.guardDetect);
+    }
+    for (const camera of game.map.cameras) if (cameraSees(game, camera)) seenByCamera = true;
+    const before = game.detection;
+    if (guardGain > 0 || seenByCamera) {
+      game.seenTurns += 1;
+      const gain = (guardGain + (seenByCamera ? CONFIG.cameraDetect : 0)) * (game.detectionMult || 1);
+      game.detection = Math.min(100, game.detection + Math.max(10, Math.round(gain)));
+    } else {
+      game.detection = Math.max(0, game.detection - CONFIG.detectDecay);
+    }
+    if (before < 35 && game.detection >= 35) addLog(game, "Los guardias sospechan. Revisa tu ruta.", "alert");
+    if (before < 70 && game.detection >= 70) addLog(game, "¡Alerta alta! Estás dejando de ser invisible.", "alert");
+    if (game.detection >= 100 && !game.over) {
+      endGame(game, false, "La seguridad ha completado la detección.");
+    }
+  }
+
+  function resolveTurn(game, noise) {
+    if (!game || game.over) return;
+    game.turn += 1;
+    updateCameras(game);
+    if (noise) makeNoise(game, noise.x, noise.y, noise.radius);
+    updateGuards(game);
+    computeDetection(game);
+    for (const camera of game.map.cameras) {
+      if (camera.disabled > 0) camera.disabled--;
+    }
+    if (!game.over) {
+      for (const guard of game.map.guards) {
+        if (guard.x === game.player.x && guard.y === game.player.y) {
+          endGame(game, false, "Un guardia te ha interceptado.");
+          break;
+        }
+      }
+    }
+    if (!game.over && game.turn >= CONFIG.maxTurns) {
+      endGame(game, false, "La instalación ha cerrado. No has llegado a la extracción.");
+    }
+    syncHud();
+  }
+
+  function movePlayer(game, dx, dy) {
+    if (!game || game.over) return false;
+    const nx = game.player.x + dx;
+    const ny = game.player.y + dy;
+    if (!playerCanEnter(game, nx, ny)) {
+      if (guardAt(game, nx, ny)) addLog(game, "No puedes atravesar a un guardia.", "alert");
+      return false;
+    }
+    game.player.x = nx;
+    game.player.y = ny;
+    game.player.angle = Math.atan2(dy, dx);
+    game.toolMode = null;
+    setTutorialStep(game, 1);
+    const radius = game.crouch ? CONFIG.noiseCrouch : CONFIG.noiseWalk;
+    resolveTurn(game, { x: nx, y: ny, radius });
+    return true;
+  }
+
+  function waitTurn(game) {
+    if (!game || game.over) return;
+    game.toolMode = null;
+    resolveTurn(game, null);
+  }
+
+  function toggleCrouch(game) {
+    if (!game || game.over) return;
+    game.crouch = !game.crouch;
+    addLog(game, game.crouch ? "Te agachas. Ruido mínimo." : "Te incorporas. Te mueves más rápido, pero haces ruido.", "tool");
+    if (game.crouch) setTutorialStep(game, 2);
+    syncHud();
+  }
+
+  function interact(game) {
+    if (!game || game.over) return;
+    const p = game.player;
+    const atObjective = p.x === game.map.objective.x && p.y === game.map.objective.y;
+    const atExit = p.x === game.map.exit.x && p.y === game.map.exit.y;
+    if (atObjective && !game.stolen) {
+      game.stolen = true;
+      setTutorialStep(game, 4);
+      addLog(game, "Datos copiados. Ahora llega a la extracción.", "good");
+      resolveTurn(game, null);
+      return;
+    }
+    if (atExit) {
+      if (game.stolen) {
+        endGame(game, true, "Datos asegurados. Extracción completada.");
+      } else {
+        addLog(game, "La salida está bloqueada. Necesitas los datos.", "alert");
+        syncHud();
+      }
+      return;
+    }
+    addLog(game, atObjective ? "El terminal ya está vacío." : "No hay nada que interactuar aquí.", "");
+    syncHud();
+  }
+
+  function useEmp(game) {
+    if (!game || game.over) return;
+    if (game.tools.emp <= 0) { addLog(game, "No te quedan EMP.", "alert"); syncHud(); return; }
+    game.tools.emp -= 1;
+    for (const camera of game.map.cameras) camera.disabled = CONFIG.empTurns;
+    game.toolMode = null;
+    addLog(game, "EMP detonado. Cámaras fuera de línea.", "tool");
+    resolveTurn(game, null);
+  }
+
+  function useDistractor(game, x, y) {
+    if (!game || game.over || game.toolMode !== "distract") return false;
+    if (game.tools.distract <= 0) { addLog(game, "No te quedan distractor.", "alert"); game.toolMode = null; syncHud(); return false; }
+    if (distance(game.player.x, game.player.y, x, y) > 6) {
+      addLog(game, "El distractor no llega tan lejos.", "alert");
+      return false;
+    }
+    if (!isWalkable(game, x, y)) {
+      addLog(game, "No puedes lanzar el distractor contra un muro.", "alert");
+      return false;
+    }
+    game.tools.distract -= 1;
+    game.toolMode = null;
+    setTutorialStep(game, 3);
+    addLog(game, "Distractor lanzado. Los guardias van a investigar.", "tool");
+    resolveTurn(game, { x, y, radius: CONFIG.noiseDistract });
+    return true;
+  }
+
+  function beginDistractor(game) {
+    if (!game || game.over) return;
+    if (game.tools.distract <= 0) { addLog(game, "No te quedan distractor.", "alert"); syncHud(); return; }
+    game.toolMode = game.toolMode === "distract" ? null : "distract";
+    addLog(game, game.toolMode ? "Selecciona una celda a 6 casillas para lanzar el distractor." : "Distractor cancelado.", "tool");
+    syncHud();
+  }
+
+  function endGame(game, won, reason) {
+    if (!game || game.over) return;
+    game.over = true;
+    game.won = won;
+    game.reason = reason;
+    addLog(game, reason, won ? "good" : "alert");
+    if (won) awardContract(game);
+    if (app.game === game) {
+      syncHud();
+      showResult(game);
+    }
+  }
+
+  /* ---------- música procedural ---------- */
+  function loadMusicPref() {
+    try {
+      const saved = localStorage.getItem(MUSIC_KEY);
+      if (saved === "off") app.musicEnabled = false;
+    } catch (e) { /* sin almacenamiento */ }
+  }
+
+  function initAudio() {
+    if (music.ctx) return true;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    try {
+      const ctx = new AC();
+      const master = ctx.createGain();
+      master.gain.value = 0.0001;
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -18;
+      comp.knee.value = 14;
+      comp.ratio.value = 3;
+      comp.attack.value = 0.01;
+      comp.release.value = 0.4;
+      master.connect(comp);
+      comp.connect(ctx.destination);
+      const delay = ctx.createDelay(1.2);
+      delay.delayTime.value = 0.37;
+      const feedback = ctx.createGain();
+      feedback.gain.value = 0.24;
+      const wet = ctx.createGain();
+      wet.gain.value = 0.18;
+      delay.connect(feedback);
+      feedback.connect(delay);
+      delay.connect(wet);
+      wet.connect(master);
+      music.ctx = ctx;
+      music.master = master;
+      music.delay = delay;
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function musicVoice(freq, at, duration, type, gain, attack, send) {
+    if (!music.ctx || !music.master) return;
+    const ctx = music.ctx;
+    const osc = ctx.createOscillator();
+    const env = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, at);
+    env.gain.setValueAtTime(0.0001, at);
+    env.gain.linearRampToValueAtTime(gain, at + (attack || 0.02));
+    env.gain.exponentialRampToValueAtTime(0.0001, at + duration);
+    osc.connect(env);
+    env.connect(music.master);
+    if (send && music.delay) env.connect(music.delay);
+    osc.start(at);
+    osc.stop(at + duration + 0.06);
+  }
+
+  function scheduleMusicStep(step, at) {
+    const bar = Math.floor(step / 8) % 4;
+    const pos = step % 8;
+    const chord = MUSIC_CHORDS[bar];
+    if (pos === 0) {
+      musicVoice(chord[0] / 2, at, 3.7, "sine", 0.052, 0.12, true);
+      for (const freq of chord) musicVoice(freq, at, 4.15, "triangle", 0.013, 0.9, true);
+    }
+    if (pos === 2) musicVoice(chord[2] * 2, at, 1.2, "sine", 0.028, 0.02, true);
+    if (pos === 3) musicVoice(chord[0] / 4, at, 1.1, "sine", 0.025, 0.03, true);
+    if (pos === 5) musicVoice(chord[1] * 2, at, 1.0, "triangle", 0.022, 0.02, true);
+    if (pos === 6) musicVoice(chord[2] * 1.5, at, 0.9, "sine", 0.019, 0.02, true);
+    if (pos === 7) musicVoice(chord[0] * 2, at, 1.35, "sine", 0.026, 0.03, true);
+  }
+
+  function scheduleMusic() {
+    if (!music.ctx || !music.playing) return;
+    if (music.nextTime < music.ctx.currentTime - 1.2) music.nextTime = music.ctx.currentTime + 0.05;
+    while (music.nextTime < music.ctx.currentTime + 1.4) {
+      scheduleMusicStep(music.step, music.nextTime);
+      music.nextTime += 0.52;
+      music.step++;
+    }
+  }
+
+  function startMusic() {
+    if (!app.musicEnabled || music.playing) return;
+    if (!initAudio()) return;
+    const ctx = music.ctx;
+    ctx.resume().catch(() => {});
+    music.playing = true;
+    music.nextTime = ctx.currentTime + 0.08;
+    music.step = 0;
+    const now = ctx.currentTime;
+    music.master.gain.cancelScheduledValues(now);
+    music.master.gain.setValueAtTime(Math.max(0.0001, music.master.gain.value), now);
+    music.master.gain.linearRampToValueAtTime(0.1, now + 1.2);
+    scheduleMusic();
+    clearInterval(music.timer);
+    music.timer = setInterval(scheduleMusic, 250);
+  }
+
+  function stopMusic() {
+    music.playing = false;
+    if (music.timer) {
+      clearInterval(music.timer);
+      music.timer = null;
+    }
+    if (music.ctx && music.master) {
+      const now = music.ctx.currentTime;
+      music.master.gain.cancelScheduledValues(now);
+      music.master.gain.setValueAtTime(Math.max(0.0001, music.master.gain.value), now);
+      music.master.gain.linearRampToValueAtTime(0.0001, now + 0.7);
+    }
+  }
+
+  function updateMusicUI() {
+    const menu = document.getElementById("musicMenu");
+    const button = document.getElementById("musicGame");
+    if (menu) {
+      menu.textContent = app.musicEnabled ? "♪ Música" : "♪ Música apagada";
+      menu.classList.toggle("off", !app.musicEnabled);
+      menu.setAttribute("aria-pressed", String(app.musicEnabled));
+    }
+    if (button) {
+      button.textContent = app.musicEnabled ? "♪" : "×";
+      button.classList.toggle("off", !app.musicEnabled);
+      button.title = app.musicEnabled ? "Música activada · pulsa para apagar" : "Música apagada · pulsa para activar";
+      button.setAttribute("aria-pressed", String(app.musicEnabled));
+    }
+  }
+
+  function toggleMusic() {
+    app.musicEnabled = !app.musicEnabled;
+    try { localStorage.setItem(MUSIC_KEY, app.musicEnabled ? "on" : "off"); } catch (e) { /* sin almacenamiento */ }
+    if (app.musicEnabled) startMusic();
+    else stopMusic();
+    updateMusicUI();
+  }
+
+  /* ---------- perfil, contratos y progresión ---------- */
+  function loadProfile() {
+    try {
+      const raw = localStorage.getItem(PROFILE_KEY);
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      if (!data || typeof data !== "object") return;
+      app.profile.credits = Math.max(0, Math.round(Number(data.credits) || 0));
+      app.profile.completed = Array.isArray(data.completed)
+        ? data.completed.filter(id => CONTRACTS.some(c => c.id === id))
+        : [];
+      app.profile.best = data.best && typeof data.best === "object" ? data.best : {};
+      app.profile.tutorialDone = !!data.tutorialDone;
+      app.profile.upgrades = {
+        distract: clamp(Math.round(Number(data.upgrades && data.upgrades.distract) || 0), 0, UPGRADES.distract.max),
+        emp: clamp(Math.round(Number(data.upgrades && data.upgrades.emp) || 0), 0, UPGRADES.emp.max),
+      };
+    } catch (e) { /* sin almacenamiento */ }
+  }
+
+  function saveProfile() {
+    try { localStorage.setItem(PROFILE_KEY, JSON.stringify(app.profile)); } catch (e) { /* sin almacenamiento */ }
+  }
+
+  function selectedContract() {
+    return CONTRACTS.find(c => c.id === app.contractId) || CONTRACTS[0];
+  }
+
+  function contractUnlocked(index) {
+    return index === 0 || app.profile.completed.includes(CONTRACTS[index - 1].id);
+  }
+
+  function contractSummary(contract) {
+    const names = { patrol: "guardia", sentinel: "centinela", hound: "perro" };
+    const counts = {};
+    (contract.guardTypes || []).slice(0, contract.guards).forEach(type => {
+      counts[type] = (counts[type] || 0) + 1;
+    });
+    const parts = Object.keys(counts).map(type => counts[type] + " " + (names[type] || type));
+    return parts.join(" + ") + " · " + contract.cameras + (contract.cameras === 1 ? " cámara" : " cámaras");
+  }
+
+  function renderUpgrades() {
+    const row = document.getElementById("upgradeRow");
+    if (!row) return;
+    row.innerHTML = Object.keys(UPGRADES).map(id => {
+      const def = UPGRADES[id];
+      const level = app.profile.upgrades[id] || 0;
+      const max = level >= def.max;
+      const cost = def.base + def.step * level;
+      const canBuy = !max && app.profile.credits >= cost;
+      return '<button class="btn upgrade-btn" data-upgrade="' + id + '"' + (canBuy ? "" : " disabled") + ">" +
+        def.label + " <small>" + (max ? "MÁX" : "🪙 " + cost) + "</small></button>";
+    }).join("");
+    row.querySelectorAll("[data-upgrade]").forEach(btn => {
+      btn.addEventListener("click", () => buyUpgrade(btn.dataset.upgrade));
+    });
+  }
+
+  function buyUpgrade(id) {
+    const def = UPGRADES[id];
+    if (!def) return;
+    const level = app.profile.upgrades[id] || 0;
+    if (level >= def.max) return;
+    const cost = def.base + def.step * level;
+    if (app.profile.credits < cost) return;
+    app.profile.credits -= cost;
+    app.profile.upgrades[id] = level + 1;
+    saveProfile();
+    renderContracts();
+  }
+
+  function renderContracts() {
+    const list = document.getElementById("contractList");
+    if (!list) return;
+    list.innerHTML = CONTRACTS.map((contract, index) => {
+      const unlocked = contractUnlocked(index);
+      const done = app.profile.completed.includes(contract.id);
+      const active = contract.id === app.contractId;
+      return '<button class="contract-card ' + (active ? "active " : "") + (done ? "done " : "") + (unlocked ? "" : "locked") +
+        '" data-contract="' + contract.id + '"' + (unlocked ? "" : " disabled") + ">" +
+        '<span class="contract-level">' + esc(contract.tag) + "</span>" +
+        "<b>" + esc(contract.name) + "</b>" +
+        "<small>" + esc(contractSummary(contract)) + "</small>" +
+        '<span class="contract-reward">+' + contract.reward + " créditos</span>" +
+        '<span class="contract-state">' + (done ? "Completado" : unlocked ? "Disponible" : "Bloqueado") + "</span>" +
+      "</button>";
+    }).join("");
+    list.querySelectorAll("[data-contract]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        app.contractId = btn.dataset.contract;
+        renderContracts();
+        updateStartButton();
+      });
+    });
+    const profile = document.getElementById("profileLine");
+    if (profile) {
+      profile.textContent = "🪙 " + app.profile.credits + " créditos · " +
+        app.profile.completed.length + "/" + CONTRACTS.length + " contratos";
+    }
+    const tutorial = document.getElementById("btnTutorial");
+    if (tutorial) tutorial.textContent = app.profile.tutorialDone ? "Tutorial ✓" : "Tutorial";
+    renderUpgrades();
+    updateStartButton();
+  }
+
+  function updateStartButton() {
+    const btn = document.getElementById("btnStart");
+    if (!btn) return;
+    const contract = selectedContract();
+    btn.textContent = contract ? "Comenzar contrato" : "Comenzar infiltración";
+    btn.title = contract ? contract.name + " · " + contractSummary(contract) : "";
+  }
+
+  function awardContract(game) {
+    if (!game || !game.won || !game.contract) return;
+    if (game.contract.tutorial) {
+      if (!app.profile.tutorialDone) {
+        app.profile.tutorialDone = true;
+        saveProfile();
+      }
+      return;
+    }
+    const contract = game.contract;
+    const first = !app.profile.completed.includes(contract.id);
+    if (first) app.profile.completed.push(contract.id);
+    const speed = Math.max(0, 18 - Math.floor(game.turn / 4));
+    const stealth = Math.max(0, 12 - game.seenTurns * 3);
+    const base = contract.reward + speed + stealth;
+    const reward = first ? base : Math.max(2, Math.round(base * 0.25));
+    game.creditReward = reward;
+    app.profile.credits += reward;
+    const best = app.profile.best[contract.id];
+    if (!best || game.turn < best) app.profile.best[contract.id] = game.turn;
+    saveProfile();
+  }
+
+  function nextContractFor(contract) {
+    if (!contract) return null;
+    if (contract.tutorial) return CONTRACTS[0];
+    const index = CONTRACTS.findIndex(c => c.id === contract.id);
+    if (index < 0 || index >= CONTRACTS.length - 1) return null;
+    return CONTRACTS[index + 1];
+  }
+
+  /* ---------- interfaz ---------- */
+  function showScreen(name) {
+    app.screen = name;
+    document.getElementById("menuScreen").classList.toggle("hidden", name !== "menu");
+    document.getElementById("gameScreen").classList.toggle("hidden", name !== "game");
+    if (name === "game") requestAnimationFrame(resizeCanvas);
+  }
+
+  function startGame(seed, contract, options) {
+    const s = Number(seed) >>> 0;
+    const c = contract || selectedContract();
+    app.lastSeed = s || randomSeed();
+    app.lastContract = c;
+    if (c && !c.tutorial) app.contractId = c.id;
+    const gameOptions = Object.assign({}, options || {}, { upgrades: app.profile.upgrades });
+    app.game = createGame(app.lastSeed, c, gameOptions);
+    hideResult();
+    showScreen("game");
+    syncHud();
+    if (app.musicEnabled) startMusic();
+    requestAnimationFrame(resizeCanvas);
+  }
+
+  function startTutorial() {
+    startGame(837212, TUTORIAL_CONTRACT, { tutorial: true });
+  }
+
+  function showMenu() {
+    hideResult();
+    app.game = null;
+    renderContracts();
+    showScreen("menu");
+  }
+
+  function hideResult() {
+    document.getElementById("resultOverlay").classList.add("hidden");
+  }
+
+  function showResult(game) {
+    const overlay = document.getElementById("resultOverlay");
+    const caught = !game.won && /interceptado|capturado/i.test(game.reason);
+    const tutorialWin = game.tutorial && game.won;
+    document.getElementById("resultKicker").textContent = game.contract
+      ? (game.won ? "Contrato completado" : "Contrato fallido")
+      : "Infiltración finalizada";
+    document.getElementById("resultTitle").textContent = tutorialWin ? "Tutorial completado" :
+      game.won ? "Datos asegurados" : caught ? "Te han interceptado" : "Te han detectado";
+    let sub = game.reason;
+    if (game.creditReward > 0) sub += " +" + game.creditReward + " créditos.";
+    if (tutorialWin) sub += " Ya puedes elegir contratos.";
+    document.getElementById("resultSub").textContent = sub;
+    document.getElementById("resultStats").innerHTML =
+      '<div class="result-stat"><b>' + game.turn + '</b><small>Turnos</small></div>' +
+      '<div class="result-stat"><b>' + game.seenTurns + '</b><small>Veces visto</small></div>' +
+      '<div class="result-stat"><b>' + game.seed + '</b><small>Semilla</small></div>';
+    const next = game.won ? nextContractFor(game.contract) : null;
+    const nextBtn = document.getElementById("resNext");
+    if (nextBtn) {
+      nextBtn.classList.toggle("hidden", !next);
+      if (next) {
+        nextBtn.textContent = game.tutorial ? "Empezar primer contrato" : "Siguiente: " + next.name;
+        nextBtn.onclick = () => startGame(randomSeed(), next);
+      }
+    }
+    overlay.classList.remove("hidden");
+    syncHud();
+  }
+
+  function detectionLabel(value) {
+    if (value >= 80) return "Crítico";
+    if (value >= 50) return "Alerta";
+    if (value >= 20) return "Sospecha";
+    return "Oculto";
+  }
+
+  function syncHud() {
+    const game = app.game;
+    if (!game) return;
+    document.getElementById("turnChip").textContent = game.turn;
+    document.getElementById("seedChip").textContent = game.seed;
+    document.getElementById("crouchChip").textContent = game.crouch ? "Agachado" : "De pie";
+    document.getElementById("crouchChip").style.color = game.crouch ? "var(--green)" : "";
+    const cameras = game.map.cameras;
+    const offCameras = cameras.filter(c => c.disabled > 0).length;
+    const cameraChip = document.getElementById("cameraChip");
+    if (!cameras.length) {
+      cameraChip.textContent = "Sin cámaras";
+      cameraChip.style.color = "var(--faint)";
+    } else if (offCameras === cameras.length) {
+      cameraChip.textContent = cameras.length === 1 ? "Cámara apagada" : "Cámaras apagadas";
+      cameraChip.style.color = "var(--green)";
+    } else if (offCameras > 0) {
+      cameraChip.textContent = offCameras + "/" + cameras.length + " cámaras off";
+      cameraChip.style.color = "var(--green)";
+    } else {
+      cameraChip.textContent = cameras.length === 1 ? "Cámara activa" : cameras.length + " cámaras activas";
+      cameraChip.style.color = "";
+    }
+    document.getElementById("objectiveText").textContent = game.stolen
+      ? "Datos robados. Llega a la extracción y pulsa F."
+      : "Copia los datos del terminal y llega a la extracción.";
+    document.getElementById("objectiveMeter").style.width = game.stolen ? "100%" : "0%";
+    document.getElementById("objectiveMeter").style.background = game.stolen ? "var(--green)" : "var(--accent)";
+    document.getElementById("objectiveStatus").textContent = game.stolen ? "Datos asegurados · busca la salida" : "Datos pendientes";
+    const tip = document.getElementById("tutorialTip");
+    if (tip) {
+      if (game.tutorial) {
+        tip.textContent = TUTORIAL_HINTS[Math.min(game.tutorialStep, TUTORIAL_HINTS.length - 1)];
+        tip.classList.remove("hidden");
+      } else {
+        tip.classList.add("hidden");
+      }
+    }
+    const detection = Math.round(game.detection);
+    const bar = document.getElementById("detectionBar");
+    bar.style.width = detection + "%";
+    bar.style.background = detection >= 80 ? "var(--red)" : detection >= 50 ? "var(--orange)" : detection >= 20 ? "var(--accent)" : "var(--green)";
+    document.getElementById("detectionText").textContent = detectionLabel(detection) + " · " + detection + "%";
+    const chasing = game.map.guards.some(g => g.state === "chase");
+    document.getElementById("guardStatus").textContent = chasing ? "Un guardia te está persiguiendo" : "Guardias en patrulla";
+    document.getElementById("guardStatus").style.color = chasing ? "var(--red)" : "";
+    document.getElementById("distractCount").textContent = game.tools.distract;
+    document.getElementById("empCount").textContent = game.tools.emp;
+    const distBtn = document.getElementById("toolDistract");
+    const empBtn = document.getElementById("toolEmp");
+    distBtn.disabled = game.tools.distract <= 0 || game.over;
+    empBtn.disabled = game.tools.emp <= 0 || game.over;
+    distBtn.classList.toggle("active", game.toolMode === "distract");
+    const hint = document.getElementById("stageHint");
+    hint.innerHTML = game.toolMode === "distract"
+      ? "<b>Distractor</b> · haz clic en una celda a 6 casillas"
+      : "<b>WASD</b> mover · <b>Shift</b> agacharse · <b>F</b> interactuar · <b>Q</b> distractor · <b>E</b> EMP";
+    const list = document.getElementById("logList");
+    list.innerHTML = game.log.slice(-10).map(entry =>
+      '<li class="' + entry.cls + '"><span class="lt">' + entry.turn + 't</span><span>' + esc(entry.text) + "</span></li>"
+    ).join("");
+    list.scrollTop = list.scrollHeight;
+  }
+
+  /* ---------- render ---------- */
+  function resizeCanvas() {
+    const wrap = document.getElementById("stageWrap");
+    const canvas = document.getElementById("stage");
+    if (!wrap || !canvas) return;
+    const rect = wrap.getBoundingClientRect();
+    if (!rect.width) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const width = Math.max(320, Math.floor(rect.width));
+    const height = Math.max(220, Math.floor(rect.height || rect.width * CONFIG.rows / CONFIG.cols));
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    app.view = { canvas, ctx, w: width, h: height, dpr };
+  }
+
+  function cellFromEvent(event) {
+    if (!app.view || !app.game) return null;
+    const rect = app.view.canvas.getBoundingClientRect();
+    const x = (event.clientX - rect.left) / rect.width * app.view.w;
+    const y = (event.clientY - rect.top) / rect.height * app.view.h;
+    const map = app.game.map;
+    const tile = Math.min((app.view.w - 18) / map.w, (app.view.h - 18) / map.h);
+    const ox = (app.view.w - map.w * tile) / 2;
+    const oy = (app.view.h - map.h * tile) / 2;
+    return { x: Math.floor((x - ox) / tile), y: Math.floor((y - oy) / tile) };
+  }
+
+  function drawCone(ctx, map, originX, originY, angle, range, half, color, tile, ox, oy) {
+    const px = ox + (originX + 0.5) * tile;
+    const py = oy + (originY + 0.5) * tile;
+    ctx.beginPath();
+    ctx.moveTo(px, py);
+    for (let i = 0; i <= CONFIG.visionRays; i++) {
+      const a = angle - half + (2 * half * i / CONFIG.visionRays);
+      const end = castRay(map.tiles, map.w, map.h, originX + 0.5, originY + 0.5, a, range);
+      ctx.lineTo(ox + end.x * tile, oy + end.y * tile);
+    }
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+
+  function rr(ctx, x, y, w, h, r) {
+    const radius = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + w, y, x + w, y + h, radius);
+    ctx.arcTo(x + w, y + h, x, y + h, radius);
+    ctx.arcTo(x, y + h, x, y, radius);
+    ctx.arcTo(x, y, x + w, y, radius);
+    ctx.closePath();
+  }
+
+  function drawShadow(ctx, px, py, tile, wide) {
+    ctx.save();
+    ctx.fillStyle = "rgba(0,0,0,.38)";
+    ctx.beginPath();
+    ctx.ellipse(px, py + tile * 0.3, tile * (wide || 0.33), tile * 0.13, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawPlayerAgent(ctx, px, py, tile, game, time) {
+    const s = tile / 28;
+    const crouch = game.crouch;
+    const angle = game.player.angle == null ? -Math.PI / 2 : game.player.angle;
+    drawShadow(ctx, px, py, tile, crouch ? 0.28 : 0.34);
+    ctx.save();
+    ctx.translate(px, py + (crouch ? 2 * s : 0));
+    ctx.rotate(angle + Math.PI / 2);
+    const bob = crouch ? 0 : Math.sin(time * 3.2) * 0.8 * s;
+    ctx.translate(0, bob);
+
+    // piernas
+    ctx.fillStyle = "#081b23";
+    ctx.strokeStyle = "rgba(110,231,255,.18)";
+    ctx.lineWidth = 1;
+    const legH = crouch ? 4 * s : 6.5 * s;
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.ellipse(side * 4.6 * s, 7.2 * s, 2.7 * s, legH, side * 0.12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // mochila
+    ctx.fillStyle = "#08252d";
+    ctx.strokeStyle = "#1d5965";
+    ctx.lineWidth = 1.2;
+    rr(ctx, -7 * s, 1.8 * s, 14 * s, 9 * s, 3 * s);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "rgba(110,231,255,.28)";
+    ctx.fillRect(-4.5 * s, 4 * s, 1.4 * s, 3.4 * s);
+    ctx.fillRect(3.1 * s, 4 * s, 1.4 * s, 3.4 * s);
+
+    // capa / torso
+    ctx.fillStyle = "#0d3a44";
+    ctx.strokeStyle = "#2aa9bc";
+    ctx.lineWidth = 1.3;
+    rr(ctx, -8.5 * s, -7.2 * s, 17 * s, 15.5 * s, 6 * s);
+    ctx.fill();
+    ctx.stroke();
+
+    // hombros
+    ctx.fillStyle = "#0a2c35";
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.ellipse(side * 8.1 * s, -2.7 * s, 2.7 * s, 4.5 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // capucha / cabeza
+    ctx.fillStyle = "#0b2b34";
+    ctx.strokeStyle = "#3ac4d8";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(0, -7.8 * s, 5.1 * s, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // visor
+    ctx.fillStyle = "#6ee7ff";
+    ctx.shadowColor = "#6ee7ff";
+    ctx.shadowBlur = 7 * s;
+    rr(ctx, -3.6 * s, -11.3 * s, 7.2 * s, 2.2 * s, 1.1 * s);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // luz de pecho
+    ctx.fillStyle = game.stolen ? "#ffc94c" : "#7df0a4";
+    ctx.beginPath();
+    ctx.arc(0, 1.2 * s, 1.5 * s, 0, Math.PI * 2);
+    ctx.fill();
+
+    // chip de datos robado
+    if (game.stolen) {
+      ctx.fillStyle = "#ffc94c";
+      ctx.save();
+      ctx.translate(0, 7.4 * s);
+      ctx.rotate(Math.PI / 4);
+      ctx.fillRect(-2.2 * s, -2.2 * s, 4.4 * s, 4.4 * s);
+      ctx.restore();
+    }
+    ctx.restore();
+
+    if (crouch) {
+      ctx.strokeStyle = "rgba(125,240,164,.55)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(px, py + 2 * s, tile * 0.44, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  function drawHoundAgent(ctx, guard, px, py, tile, time) {
+    const s = tile / 28;
+    const isChasing = guard.state === "chase";
+    const isInvestigating = guard.state === "investigate";
+    drawShadow(ctx, px, py, tile, 0.34);
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(guard.dir + Math.PI / 2);
+    const bob = Math.sin(time * 5 + guard.phase) * 0.7 * s;
+    ctx.translate(0, bob);
+
+    // cola
+    ctx.strokeStyle = "#3a1a20";
+    ctx.lineWidth = 2.2 * s;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(0, 7 * s);
+    ctx.quadraticCurveTo(5 * s, 12 * s, 8 * s, 9 * s);
+    ctx.stroke();
+
+    // patas
+    ctx.fillStyle = "#251317";
+    for (const [lx, ly] of [[-4.8, -3], [4.8, -3], [-4.8, 6], [4.8, 6]]) {
+      ctx.beginPath();
+      ctx.ellipse(lx * s, ly * s, 2.1 * s, 3.6 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // cuerpo
+    ctx.fillStyle = "#5a2932";
+    ctx.strokeStyle = "#1b0d10";
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.ellipse(0, 1 * s, 6.4 * s, 10 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // cabeza
+    ctx.fillStyle = "#71353f";
+    ctx.beginPath();
+    ctx.arc(0, -8 * s, 4.4 * s, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // orejas
+    ctx.fillStyle = "#3a1a20";
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(side * 2.5 * s, -10.5 * s);
+      ctx.lineTo(side * 5.5 * s, -13.5 * s);
+      ctx.lineTo(side * 5.2 * s, -8.5 * s);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // ojos
+    ctx.fillStyle = isChasing ? "#ff3b5c" : isInvestigating ? "#ffb347" : "#ff8080";
+    ctx.shadowColor = ctx.fillStyle;
+    ctx.shadowBlur = 5 * s;
+    ctx.beginPath();
+    ctx.arc(-1.7 * s, -9.2 * s, 0.95 * s, 0, Math.PI * 2);
+    ctx.arc(1.7 * s, -9.2 * s, 0.95 * s, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // collar
+    ctx.strokeStyle = "#ffc94c";
+    ctx.lineWidth = 1.3 * s;
+    ctx.beginPath();
+    ctx.arc(0, -5.4 * s, 4.2 * s, 0.15, Math.PI - 0.15);
+    ctx.stroke();
+    ctx.restore();
+
+    if (isChasing) {
+      ctx.fillStyle = "#ff5c7a";
+      ctx.font = "900 " + Math.max(10, tile * 0.44) + 'px "Segoe UI", sans-serif';
+      ctx.textAlign = "center";
+      ctx.fillText("!", px, py - tile * 0.5);
+    } else if (isInvestigating) {
+      ctx.fillStyle = "#ff9a4d";
+      ctx.font = "900 " + Math.max(8, tile * 0.32) + 'px "Segoe UI", sans-serif';
+      ctx.textAlign = "center";
+      ctx.fillText("?", px, py - tile * 0.48);
+    }
+  }
+
+  function drawGuardAgent(ctx, guard, px, py, tile, time) {
+    if (guard.type === "hound") {
+      drawHoundAgent(ctx, guard, px, py, tile, time);
+      return;
+    }
+    const s = tile / 28;
+    const angle = guard.dir;
+    const isChasing = guard.state === "chase";
+    const isInvestigating = guard.state === "investigate";
+    const sentinel = guard.type === "sentinel";
+    const accent = sentinel ? "#ffc94c" : guard.id === "g0" ? "#ff9a4d" : "#ff6b6b";
+    const uniform = sentinel ? "#352b1b" : guard.id === "g0" ? "#40271d" : "#38212a";
+    drawShadow(ctx, px, py, tile, 0.36);
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(angle + Math.PI / 2);
+    const bob = Math.sin(time * 2.4 + (guard.id === "g0" ? 0 : 2)) * 0.7 * s;
+    ctx.translate(0, bob);
+
+    // piernas
+    ctx.fillStyle = "#1b1511";
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.ellipse(side * 4.8 * s, 8 * s, 2.8 * s, 6.3 * s, side * 0.08, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // torso táctico
+    ctx.fillStyle = uniform;
+    ctx.strokeStyle = "#1b1110";
+    ctx.lineWidth = 1.4;
+    rr(ctx, -8 * s, -7.4 * s, 16 * s, 15.5 * s, 5 * s);
+    ctx.fill();
+    ctx.stroke();
+
+    // chaleco
+    ctx.fillStyle = guard.id === "g0" ? "#5a3323" : "#4a2930";
+    rr(ctx, -6.2 * s, -4.8 * s, 12.4 * s, 9 * s, 2.5 * s);
+    ctx.fill();
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    if (sentinel) {
+      ctx.fillStyle = "#4a3a1f";
+      rr(ctx, -7 * s, -6.4 * s, 14 * s, 2.7 * s, 1.2 * s);
+      ctx.fill();
+      ctx.strokeStyle = accent;
+      ctx.stroke();
+    }
+
+    // hombreras
+    ctx.fillStyle = "#241713";
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.ellipse(side * 8.2 * s, -2.2 * s, 2.8 * s, 4.3 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // cabeza / casco
+    if (guard.id === "g0") {
+      ctx.fillStyle = "#c48a5a";
+      ctx.beginPath();
+      ctx.arc(0, -7.8 * s, 5 * s, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#2b1a13";
+      rr(ctx, -5.2 * s, -10.8 * s, 10.4 * s, 2.4 * s, 1 * s);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = "#2b1f23";
+      ctx.strokeStyle = "#6b3a42";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(0, -7.8 * s, 5.4 * s, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#1a1114";
+      rr(ctx, -4.1 * s, -10.8 * s, 8.2 * s, 2.2 * s, 1 * s);
+      ctx.fill();
+    }
+
+    // visor / mirada
+    ctx.fillStyle = isChasing ? "#ff3b5c" : isInvestigating ? "#ffb347" : accent;
+    ctx.shadowColor = ctx.fillStyle;
+    ctx.shadowBlur = 5 * s;
+    rr(ctx, -3.2 * s, -11.2 * s, 6.4 * s, 1.8 * s, 0.9 * s);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // linterna delantera
+    ctx.fillStyle = "#ffe6a3";
+    ctx.beginPath();
+    ctx.arc(0, -12.5 * s, 1.5 * s, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+
+    if (isChasing) {
+      ctx.strokeStyle = "rgba(255,59,92,.55)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(px, py, tile * 0.46, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = "#ff5c7a";
+      ctx.font = "900 " + Math.max(10, tile * 0.44) + 'px "Segoe UI", sans-serif';
+      ctx.textAlign = "center";
+      ctx.fillText("!", px, py - tile * 0.5);
+    } else if (isInvestigating) {
+      ctx.fillStyle = "#ff9a4d";
+      ctx.font = "900 " + Math.max(8, tile * 0.32) + 'px "Segoe UI", sans-serif';
+      ctx.textAlign = "center";
+      ctx.fillText("?", px, py - tile * 0.48);
+    }
+  }
+
+  function drawCameraUnit(ctx, camera, px, py, tile, time) {
+    const s = tile / 28;
+    const disabled = camera.disabled > 0;
+    drawShadow(ctx, px, py, tile, 0.3);
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(camera.angle + Math.PI / 2);
+    ctx.fillStyle = disabled ? "#3b4655" : "#2a1b3b";
+    ctx.strokeStyle = disabled ? "#6a7485" : "#c9a7ff";
+    ctx.lineWidth = 1.4;
+    rr(ctx, -7.5 * s, -7 * s, 15 * s, 15 * s, 3.5 * s);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = disabled ? "#1d242d" : "#7a4fa3";
+    rr(ctx, -5.8 * s, -10.5 * s, 11.6 * s, 5 * s, 2 * s);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = disabled ? "#111820" : "#100818";
+    ctx.beginPath();
+    ctx.arc(0, -8 * s, 2.9 * s, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = disabled ? "#5a6578" : "#e8d6ff";
+    ctx.beginPath();
+    ctx.arc(0, -8 * s, 1.15 * s, 0, Math.PI * 2);
+    ctx.fill();
+    const blink = Math.sin(time * 3.6 + camera.x) > 0.2;
+    ctx.fillStyle = disabled ? "#5a6578" : blink ? "#ff5c7a" : "rgba(255,92,122,.25)";
+    ctx.beginPath();
+    ctx.arc(5.6 * s, 5.6 * s, 1.2 * s, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawTerminal(ctx, px, py, tile, game, time) {
+    const s = tile / 28;
+    const active = !game.stolen;
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.fillStyle = "rgba(0,0,0,.35)";
+    ctx.beginPath();
+    ctx.ellipse(0, tile * 0.27, tile * 0.32, tile * 0.12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#1a1410";
+    ctx.strokeStyle = active ? "#ffc94c" : "#7df0a4";
+    ctx.lineWidth = 1.3;
+    rr(ctx, -11 * s, -4 * s, 22 * s, 15 * s, 3 * s);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = active ? "#3a2a16" : "#123328";
+    rr(ctx, -8.5 * s, -10 * s, 17 * s, 8 * s, 1.5 * s);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = active ? "#ffd166" : "#7df0a4";
+    ctx.shadowColor = ctx.fillStyle;
+    ctx.shadowBlur = 6 * s;
+    ctx.fillRect(-6.5 * s, -8 * s, 5 * s, 1.2 * s);
+    ctx.fillRect(-6.5 * s, -5.6 * s, 9 * s, 1.2 * s);
+    ctx.fillRect(-6.5 * s, -3.2 * s, 3.5 * s, 1.2 * s);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#2b2117";
+    for (let i = -2; i <= 2; i++) ctx.fillRect(i * 3.1 * s - 1 * s, 6 * s, 1.8 * s, 1.8 * s);
+    ctx.restore();
+
+    ctx.fillStyle = active ? "#ffc94c" : "#7df0a4";
+    ctx.font = "800 " + Math.max(6, tile * 0.15) + 'px "Cascadia Code", monospace';
+    ctx.textAlign = "center";
+    ctx.fillText(active ? "DATOS" : "OK", px, py + tile * 0.44);
+    if (active) {
+      ctx.strokeStyle = "rgba(255,201,76," + (0.18 + 0.08 * Math.sin(time * 3)) + ")";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(px, py, tile * 0.46, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  function drawExitPad(ctx, px, py, tile, game, time) {
+    const s = tile / 28;
+    const ready = game.stolen;
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.fillStyle = ready ? "rgba(125,240,164,.2)" : "rgba(125,240,164,.08)";
+    rr(ctx, -11 * s, -10 * s, 22 * s, 20 * s, 4 * s);
+    ctx.fill();
+    ctx.strokeStyle = ready ? "#7df0a4" : "rgba(125,240,164,.4)";
+    ctx.lineWidth = 1.4;
+    rr(ctx, -11 * s, -10 * s, 22 * s, 20 * s, 4 * s);
+    ctx.stroke();
+    ctx.strokeStyle = ready ? "#7df0a4" : "rgba(125,240,164,.35)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-6 * s, -5 * s);
+    ctx.lineTo(0, 1 * s);
+    ctx.lineTo(6 * s, -5 * s);
+    ctx.moveTo(-6 * s, 2 * s);
+    ctx.lineTo(0, 8 * s);
+    ctx.lineTo(6 * s, 2 * s);
+    ctx.stroke();
+    if (ready) {
+      ctx.fillStyle = "rgba(125,240,164," + (0.15 + 0.07 * Math.sin(time * 4)) + ")";
+      ctx.beginPath();
+      ctx.arc(0, 0, tile * 0.47, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    ctx.fillStyle = ready ? "#7df0a4" : "rgba(125,240,164,.5)";
+    ctx.font = "800 " + Math.max(6, tile * 0.15) + 'px "Cascadia Code", monospace';
+    ctx.textAlign = "center";
+    ctx.fillText("SALIDA", px, py + tile * 0.45);
+  }
+
+  function draw(time) {
+    if (app.screen !== "game" || !app.game) return;
+    if (!app.view) resizeCanvas();
+    const game = app.game;
+    const ctx = app.view.ctx;
+    const map = game.map;
+    const w = app.view.w;
+    const h = app.view.h;
+    if (!ctx) return;
+    const tile = Math.min((w - 18) / map.w, (h - 18) / map.h);
+    const ox = (w - map.w * tile) / 2;
+    const oy = (h - map.h * tile) / 2;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#05080e";
+    ctx.fillRect(0, 0, w, h);
+
+    for (let y = 0; y < map.h; y++) {
+      for (let x = 0; x < map.w; x++) {
+        const px = ox + x * tile;
+        const py = oy + y * tile;
+        if (map.tiles[y][x] === 0) {
+          ctx.fillStyle = "#080d15";
+          ctx.fillRect(px, py, tile, tile);
+          ctx.fillStyle = "rgba(120,160,210,.06)";
+          ctx.fillRect(px, py, tile, Math.max(1, tile * 0.07));
+          ctx.strokeStyle = "rgba(0,0,0,.32)";
+          ctx.strokeRect(px + 0.5, py + 0.5, tile - 1, tile - 1);
+        } else {
+          const shade = (x * 3 + y * 5) % 7;
+          ctx.fillStyle = shade === 0 ? "#1b3046" : shade === 1 ? "#172a3f" : "#142538";
+          ctx.fillRect(px, py, tile, tile);
+          ctx.fillStyle = "rgba(110,231,255,.045)";
+          ctx.fillRect(px + 1, py + 1, tile - 2, 1);
+          ctx.strokeStyle = "rgba(110,231,255,.055)";
+          ctx.strokeRect(px + 0.5, py + 0.5, tile - 1, tile - 1);
+        }
+      }
+    }
+
+    const exit = map.exit;
+    const objective = map.objective;
+    drawExitPad(ctx, ox + (exit.x + 0.5) * tile, oy + (exit.y + 0.5) * tile, tile, game, time);
+    drawTerminal(ctx, ox + (objective.x + 0.5) * tile, oy + (objective.y + 0.5) * tile, tile, game, time);
+
+    for (const camera of map.cameras) {
+      if (camera.disabled > 0) {
+        drawCone(ctx, map, camera.x, camera.y, camera.angle, camera.range, camera.half, "rgba(201,167,255,.035)", tile, ox, oy);
+      } else {
+        drawCone(ctx, map, camera.x, camera.y, camera.angle, camera.range, camera.half, "rgba(201,167,255,.10)", tile, ox, oy);
+      }
+    }
+    for (const guard of map.guards) {
+      const coneColor = guard.type === "hound" ? "rgba(255,92,122,.10)" : guard.type === "sentinel" ? "rgba(255,201,76,.10)" : "rgba(255,154,77,.10)";
+      drawCone(ctx, map, guard.x, guard.y, guard.dir, guard.range || CONFIG.guardRange, guard.half || CONFIG.guardHalf, coneColor, tile, ox, oy);
+    }
+
+    for (const camera of map.cameras) {
+      drawCameraUnit(ctx, camera, ox + (camera.x + 0.5) * tile, oy + (camera.y + 0.5) * tile, tile, time);
+    }
+
+    for (const guard of map.guards) {
+      drawGuardAgent(ctx, guard, ox + (guard.x + 0.5) * tile, oy + (guard.y + 0.5) * tile, tile, time);
+    }
+
+    const p = game.player;
+    const px = ox + (p.x + 0.5) * tile;
+    const py = oy + (p.y + 0.5) * tile;
+    if (game.toolMode === "distract" && game.hover) {
+      const hx = ox + (game.hover.x + 0.5) * tile;
+      const hy = oy + (game.hover.y + 0.5) * tile;
+      const ok = distance(game.player.x, game.player.y, game.hover.x, game.hover.y) <= 6 && isWalkable(game, game.hover.x, game.hover.y);
+      ctx.strokeStyle = ok ? "#6ee7ff" : "#ff5c7a";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(ox + game.hover.x * tile + 2, oy + game.hover.y * tile + 2, tile - 4, tile - 4);
+      ctx.beginPath();
+      ctx.arc(hx, hy, tile * 0.18, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(hx - tile * 0.35, hy);
+      ctx.lineTo(hx + tile * 0.35, hy);
+      ctx.moveTo(hx, hy - tile * 0.35);
+      ctx.lineTo(hx, hy + tile * 0.35);
+      ctx.stroke();
+    }
+    drawPlayerAgent(ctx, px, py, tile, game, time);
+
+    const now = performance.now();
+    game.noiseFx = game.noiseFx.filter(fx => now - fx.born < 900);
+    for (const fx of game.noiseFx) {
+      const t = (now - fx.born) / 900;
+      ctx.strokeStyle = "rgba(110,231,255," + (0.5 * (1 - t)) + ")";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(ox + fx.x * tile, oy + fx.y * tile, fx.max * tile * t, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    if (game.detection > 0) {
+      const alpha = Math.min(0.28, game.detection / 340);
+      const grad = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.28, w / 2, h / 2, Math.max(w, h) * 0.7);
+      grad.addColorStop(0, "rgba(255,92,122,0)");
+      grad.addColorStop(1, "rgba(255,92,122," + alpha + ")");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    if (game.toolMode === "distract") {
+      const range = 6 * tile;
+      ctx.strokeStyle = "rgba(110,231,255,.16)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(px, py, range, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  function loop(now) {
+    app.time = now;
+    if (app.screen === "game") {
+      if (app.view && (app.view.w === 0 || app.view.h === 0)) resizeCanvas();
+      draw(now / 1000);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  /* ---------- eventos ---------- */
+  function bind() {
+    const seedInput = document.getElementById("seedInput");
+    seedInput.value = String(randomSeed());
+    document.getElementById("seedRandom").addEventListener("click", () => {
+      seedInput.value = String(randomSeed());
+    });
+    document.getElementById("btnStart").addEventListener("click", () => {
+      const seed = Number(seedInput.value) >>> 0;
+      startGame(seed || randomSeed(), selectedContract());
+    });
+    const tutorialBtn = document.getElementById("btnTutorial");
+    if (tutorialBtn) tutorialBtn.addEventListener("click", startTutorial);
+    document.getElementById("btnRestart").addEventListener("click", () => {
+      if (app.lastSeed != null) startGame(app.lastSeed, app.lastContract);
+    });
+    document.getElementById("btnNew").addEventListener("click", () => startGame(randomSeed(), app.lastContract));
+    document.getElementById("btnMenu").addEventListener("click", showMenu);
+    document.getElementById("resRetry").addEventListener("click", () => {
+      if (app.lastSeed != null) startGame(app.lastSeed, app.lastContract);
+    });
+    document.getElementById("resNew").addEventListener("click", () => startGame(randomSeed(), app.lastContract));
+    document.getElementById("resMenu").addEventListener("click", showMenu);
+    for (const id of ["musicMenu", "musicGame"]) {
+      const btn = document.getElementById(id);
+      if (btn) btn.addEventListener("click", toggleMusic);
+    }
+
+    document.querySelectorAll("[data-act]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const act = btn.dataset.act;
+        const game = app.game;
+        if (!game || app.screen !== "game" || game.over) return;
+        if (act === "up") movePlayer(game, 0, -1);
+        else if (act === "down") movePlayer(game, 0, 1);
+        else if (act === "left") movePlayer(game, -1, 0);
+        else if (act === "right") movePlayer(game, 1, 0);
+        else if (act === "wait") waitTurn(game);
+        else if (act === "crouch") toggleCrouch(game);
+        else if (act === "interact") interact(game);
+        else if (act === "distract") beginDistractor(game);
+        else if (act === "emp") useEmp(game);
+      });
+    });
+
+    document.addEventListener("keydown", (event) => {
+      const target = event.target;
+      if (target && target.matches && target.matches("input, textarea, select")) return;
+      if (app.screen === "menu") {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          startGame(Number(seedInput.value) >>> 0 || randomSeed());
+        } else if (event.key === "m" || event.key === "M") {
+          event.preventDefault();
+          toggleMusic();
+        }
+        return;
+      }
+      const game = app.game;
+      if (!game) return;
+      if (game.over) {
+        if (event.key === "Enter" || event.key === "r" || event.key === "R") {
+          event.preventDefault();
+          startGame(app.lastSeed);
+        } else if (event.key === "m" || event.key === "M") {
+          event.preventDefault();
+          toggleMusic();
+        }
+        return;
+      }
+      if (event.key === "ArrowUp" || event.key === "w" || event.key === "W") { event.preventDefault(); movePlayer(game, 0, -1); }
+      else if (event.key === "ArrowDown" || event.key === "s" || event.key === "S") { event.preventDefault(); movePlayer(game, 0, 1); }
+      else if (event.key === "ArrowLeft" || event.key === "a" || event.key === "A") { event.preventDefault(); movePlayer(game, -1, 0); }
+      else if (event.key === "ArrowRight" || event.key === "d" || event.key === "D") { event.preventDefault(); movePlayer(game, 1, 0); }
+      else if (event.key === " ") { event.preventDefault(); waitTurn(game); }
+      else if (event.key === "f" || event.key === "F") { event.preventDefault(); interact(game); }
+      else if (event.key === "q" || event.key === "Q") { event.preventDefault(); beginDistractor(game); }
+      else if (event.key === "e" || event.key === "E") { event.preventDefault(); useEmp(game); }
+      else if (event.key === "m" || event.key === "M") { event.preventDefault(); toggleMusic(); }
+      else if (event.key === "Shift") { if (!event.repeat) { event.preventDefault(); toggleCrouch(game); } }
+      else if (event.key === "r" || event.key === "R") { event.preventDefault(); startGame(app.lastSeed); }
+      else if (event.key === "Escape") { event.preventDefault(); showMenu(); }
+    });
+
+    const canvas = document.getElementById("stage");
+    canvas.addEventListener("mousemove", (event) => {
+      if (!app.game || app.game.over) return;
+      const cell = cellFromEvent(event);
+      if (cell) app.game.hover = cell;
+    });
+    canvas.addEventListener("mouseleave", () => { if (app.game) app.game.hover = null; });
+    canvas.addEventListener("click", (event) => {
+      if (!app.game || app.game.over || app.game.toolMode !== "distract") return;
+      const cell = cellFromEvent(event);
+      if (cell) useDistractor(app.game, cell.x, cell.y);
+    });
+
+    window.addEventListener("resize", () => {
+      if (app.screen === "game") {
+        resizeCanvas();
+        draw(app.time / 1000);
+      }
+    });
+  }
+
+  /* ---------- arranque ---------- */
+  loadMusicPref();
+  loadProfile();
+  bind();
+  updateMusicUI();
+  showMenu();
+  requestAnimationFrame(loop);
+
+  window.UMBRAL = {
+    CONFIG,
+    CONTRACTS,
+    TUTORIAL_CONTRACT,
+    generateMap,
+    createGame,
+    resolveTurn,
+    movePlayer,
+    waitTurn,
+    toggleCrouch,
+    interact,
+    useEmp,
+    useDistractor,
+    beginDistractor,
+    endGame,
+    hasLineOfSight,
+    pointInCone,
+    bfsDistances,
+    get app() { return app; },
+    get game() { return app.game; },
+    get music() { return music; },
+    startMusic,
+    stopMusic,
+    toggleMusic,
+  };
+})();
+</script>
+</body>
+</html>

@@ -4,6 +4,12 @@ Simulador de combate en tiempo real entre dos equipos de criaturas controladas p
 
 Repositorio: https://github.com/DanielCB096/Game
 
+Este repositorio reúne tres juegos independientes, todos de un solo archivo:
+
+- **Battle Mon** — este `index.html`, en la raíz.
+- [**UMBRAL**](Umbral/) — sigilo táctico con mapas procedurales.
+- [**CONTRAPESO**](Contrapeso/) — puzzle determinista de equilibrio.
+
 ## Abrir
 
 Abre `index.html` en un navegador moderno (Chrome, Edge, Firefox). No hace falta servidor.
