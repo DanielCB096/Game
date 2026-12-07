@@ -10,6 +10,12 @@ Este repositorio reúne tres juegos independientes, todos de un solo archivo:
 - [**UMBRAL**](Umbral/) — sigilo táctico con mapas procedurales.
 - [**CONTRAPESO**](Contrapeso/) — puzzle determinista de equilibrio.
 
+## Jugar online
+
+- [Battle Mon](https://danielcb096.github.io/Game/)
+- [UMBRAL](https://danielcb096.github.io/Game/Umbral/)
+- [CONTRAPESO](https://danielcb096.github.io/Game/Contrapeso/)
+
 ## Abrir
 
 Abre `index.html` en un navegador moderno (Chrome, Edge, Firefox). No hace falta servidor.
